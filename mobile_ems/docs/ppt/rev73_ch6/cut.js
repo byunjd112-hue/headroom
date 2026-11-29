@@ -10,7 +10,7 @@ const dimH = (x1, x2, y, t, c = "#ffd84d") => `<line x1="${x1}" y1="${y}" x2="${
 const dimV = (x, y1, y2, t, c = "#ffd84d", side = 1) => `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${c}" stroke-width="2.5"/><line x1="${x - 7}" y1="${y1}" x2="${x + 7}" y2="${y1}" stroke="${c}" stroke-width="2.5"/><line x1="${x - 7}" y1="${y2}" x2="${x + 7}" y2="${y2}" stroke="${c}" stroke-width="2.5"/>` + T(x + side * 8, (y1 + y2) / 2 + 5, t, { b: 1, c, a: side > 0 ? "start" : "end" });
 let g = `<image href="${img}" x="0" y="${IY}" width="${IW}" height="${IH}"/>`;
 g += dimH(X(150), X(1283), Y(118), "내부 길이 5.90 m");
-g += dimH(X(165), X(350), Y(640), "전방 1.20 m", "#6FB6FF") + dimH(X(360), X(975), Y(640), "카세트 0.85 m × 4 = 3.40 m", "#7CFF4D") + dimH(X(983), X(1283), Y(640), "후방 1.20 m", "#6FB6FF");
+g += dimH(X(165), X(350), Y(640), "전방 1.10 m", "#6FB6FF") + dimH(X(360), X(975), Y(640), "카세트 0.85 m × 4 = 3.40 m", "#7CFF4D") + dimH(X(983), X(1283), Y(640), "후방 1.30 m", "#6FB6FF");
 g += dimV(X(1000), Y(258), Y(603), "2층 1.80 m", "#7CFF4D") + dimV(X(1000), Y(160), Y(250), "여유 0.59 m", "#ff6b5a");
 g += T(X(668), Y(236), "호이스트 주행 공간", { b: 1, c: "#ff6b5a" });
 const D = "#1b2733", LV = "#1f3a5f", RED = "#b3261e"; const TT = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.s || 13}" font-weight="${o.b ? 700 : 400}" fill="${o.c || D}" text-anchor="${o.a || "start"}">${t}</text>`;
@@ -18,7 +18,7 @@ g += TT(W / 2, 34, "2호 컨테이너 절단면과 치수 검토", { s: 21, b: 1
 const px = 780, pw = 392; let y = 96;
 const hd = t => { g += `<rect x="${px}" y="${y}" width="${pw}" height="28" fill="${LV}"/>` + TT(px + 10, y + 19, t, { s: 13.5, b: 1, c: "#fff" }); y += 28; };
 const row = (a, b, c, col) => { g += `<rect x="${px}" y="${y}" width="${pw}" height="27" fill="#fff" stroke="#c9d1d9" stroke-width="0.8"/>` + TT(px + 10, y + 18, a, { b: 1 }) + TT(px + 128, y + 18, b) + TT(px + pw - 10, y + 18, c, { b: 1, a: "end", c: col || D }); y += 27; };
-hd("길이 방향"); row("전방 + 후방 구역", "1.20 + 1.20", "2.40 m"); row("카세트 4조각", "플랜지 0.85 m × 4", "3.40 m"); row("여유", "5.90 에서 5.80 을 뺌", "0.10 m(1.7 %)", RED);
+hd("길이 방향"); row("전방 + 후방 구역", "1.10 + 1.30", "2.40 m"); row("카세트 4조각", "플랜지 0.85 m × 4", "3.40 m"); row("여유", "5.90 에서 5.80 을 뺌", "0.10 m(1.7 %)", RED);
 y += 10; hd("높이 방향"); row("바닥 틀 + 2층", "0.10 + 0.85 × 2", "1.80 m"); row("여유", "2.39 에서 1.80 을 뺌", "0.59 m(25 %)", RED);
 y += 10; hd("폭 방향"); row("카세트 길이", "릴 9개 × 0.22 + 틀 0.22", "2.20 m"); row("문 개구 여유", "2.34 에서 2.20 을 뺌", "0.14 m(6.0 %)", RED);
 y += 10; g += `<rect x="${px}" y="${y}" width="${pw}" height="112" fill="#fff7e6" stroke="#c98a1a" stroke-width="1.2"/>` + TT(px + 12, y + 21, "판정", { s: 14, b: 1, c: "#8a4b12" }) + TT(px + 12, y + 42, "2층 × 4조각 = 카세트 8개(환망 8구간) 수납", { s: 12.5 }) + TT(px + 12, y + 61, "3층은 2.65 m 가 필요해 불가", { s: 12.5, b: 1, c: RED }) + TT(px + 12, y + 80, "릴 폭을 0.10 에서 0.22 m 로 넓혀 지름을 0.85 m 로 줄임", { s: 12.5 }) + TT(px + 12, y + 99, "위쪽 여유는 호이스트가 카세트를 들어 옮기는 공간", { s: 12.5 });
