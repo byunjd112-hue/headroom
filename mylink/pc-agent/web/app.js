@@ -1,0 +1,673 @@
+'use strict';
+// MyLink web UI. One bundle, two roles:
+//   device (phone, over TLS)  -> remote screen + PC files (/api/fs)
+//   admin  (PC, loopback)     -> pairing/devices + phone files (/api/phone)
+// File and folder names are untrusted input: they only ever reach the DOM as text nodes.
+
+const $view = document.getElementById('view');
+const $tabs = document.getElementById('tabs');
+const $modal = document.getElementById('modal');
+const $toast = document.getElementById('toast');
+
+const ICONS = {
+  screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  download: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>',
+  check: '<path d="M5 12l5 5 9-10"/>',
+  select: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
+  sort: '<path d="M7 5v14M4 16l3 3 3-3M14 7h6M14 12h4M14 17h2"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  move: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+  keys: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 15V9l3 4 3-4v6"/>',
+  fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  right: '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7h6"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+};
+function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 24 24');
+  s.innerHTML = ICONS[name] || '';
+  return s;
+}
+
+/** Tiny DOM builder. Strings become text nodes, never HTML. */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k in el && k !== 'list') el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+
+let toastTimer;
+function toast(msg) {
+  $toast.textContent = msg; $toast.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $toast.hidden = true; }, 2600);
+}
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  let res;
+  try { res = await fetch(path, opt); } catch { throw new Error('연결할 수 없습니다. 네트워크를 확인해 주세요'); }
+  let data = null;
+  try { data = await res.json(); } catch { /* non-JSON body */ }
+  if (!res.ok) throw new Error((data && data.error) || `요청 실패 (${res.status})`);
+  return data;
+}
+
+// ---------- modal helpers ----------
+function closeModal() { $modal.hidden = true; $modal.replaceChildren(); }
+function openSheet(...kids) {
+  const sheet = h('div', { class: 'sheet' }, ...kids);
+  $modal.replaceChildren(sheet); $modal.hidden = false;
+  $modal.onclick = (e) => { if (e.target === $modal) closeModal(); };
+  return sheet;
+}
+function confirmBox(title, text, okLabel, danger) {
+  return new Promise((resolve) => {
+    openSheet(h('h3', {}, title), text && h('p', {}, text), h('div', { class: 'btns' },
+      h('button', { class: 'btn', onclick: () => { closeModal(); resolve(false); } }, '취소'),
+      h('button', { class: 'btn primary' + (danger ? ' danger' : ''), onclick: () => { closeModal(); resolve(true); } }, okLabel || '확인')));
+  });
+}
+function promptBox(title, value, okLabel) {
+  return new Promise((resolve) => {
+    const input = h('input', { type: 'text', value: value || '', autocomplete: 'off' });
+    const done = (v) => { closeModal(); resolve(v); };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(input.value.trim()); });
+    openSheet(h('h3', {}, title), input, h('div', { class: 'btns' },
+      h('button', { class: 'btn', onclick: () => done(null) }, '취소'),
+      h('button', { class: 'btn primary', onclick: () => done(input.value.trim()) }, okLabel || '확인')));
+    input.focus();
+    const dot = input.value.lastIndexOf('.');
+    input.setSelectionRange(0, dot > 0 ? dot : input.value.length);
+  });
+}
+function menuSheet(title, items) {
+  openSheet(h('h3', {}, title), h('div', { class: 'menu' }, items.filter(Boolean).map((it) =>
+    h('button', { class: it.danger ? 'danger' : '', onclick: () => { closeModal(); it.run(); } }, icon(it.icon), it.label))));
+}
+
+// ---------- formatting ----------
+function fmtSize(n) {
+  if (n < 1024) return n + ' B';
+  const u = ['KB', 'MB', 'GB', 'TB']; let i = -1;
+  do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
+  return n.toFixed(n < 10 ? 1 : 0) + ' ' + u[i];
+}
+function fmtDate(sec) {
+  if (!sec) return '';
+  const d = new Date(sec * 1000), p = (v) => String(v).padStart(2, '0');
+  return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+const IMG_RE = /\.(jpe?g|png|gif|webp|bmp|heic|avif)$/i;
+
+// =====================================================================
+// File manager (shared by "PC files" on the phone and "phone files" on the PC)
+// =====================================================================
+function FileManager(base, rootLabel) {
+  const st = { listing: null, sel: new Set(), selecting: false, clip: null, sort: 'name', filter: '', searching: false };
+  const root = h('div', { class: 'fm' });
+  const picker = h('input', { type: 'file', multiple: true, hidden: true });
+  picker.addEventListener('change', () => { uploadFiles([...picker.files]); picker.value = ''; });
+
+  const q = (p) => encodeURIComponent(p);
+  const dlURL = (p, inline) => `${base}/download?path=${q(p)}${inline ? '&inline=1' : ''}`;
+
+  async function load(path) {
+    try {
+      st.listing = await api(`${base}/list?path=${q(path || '')}`);
+      st.sel.clear(); st.selecting = false; st.filter = ''; st.searching = false;
+      render();
+    } catch (e) {
+      if (!st.listing) renderError(e.message); else toast(e.message);
+    }
+  }
+  const reload = () => load(st.listing ? st.listing.path : '');
+
+  function renderError(msg) {
+    root.replaceChildren(h('div', { class: 'center' }, h('p', { class: 'muted' }, msg),
+      h('button', { class: 'btn primary', onclick: () => load('') }, '다시 시도')));
+  }
+
+  function download(paths) {
+    paths.forEach((p, i) => setTimeout(() => {
+      const a = h('a', { href: dlURL(p), download: '' });
+      document.body.append(a); a.click(); a.remove();
+    }, i * 600));
+    if (paths.length) toast(paths.length > 1 ? `${paths.length}개 내려받기를 시작합니다` : '내려받기를 시작합니다');
+  }
+
+  let bar; // progress element
+  function uploadOne(file, dir, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${base}/upload?dir=${q(dir)}&name=${q(file.name)}`);
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) return resolve();
+        let msg = `업로드 실패 (${xhr.status})`;
+        try { msg = JSON.parse(xhr.responseText).error || msg; } catch { /* keep default */ }
+        reject(new Error(msg));
+      };
+      xhr.onerror = () => reject(new Error('업로드 중 연결이 끊어졌습니다'));
+      xhr.send(file);
+    });
+  }
+  async function uploadFiles(files) {
+    if (!files.length || !st.listing || st.listing.isRoot) return;
+    const dir = st.listing.path;
+    let done = 0;
+    try {
+      for (const f of files) {
+        await uploadOne(f, dir, (frac) => { if (bar) bar.style.width = ((done + frac) / files.length * 100) + '%'; });
+        done++;
+      }
+      toast(`${done}개 파일을 보냈습니다`);
+    } catch (e) {
+      toast(e.message);
+    }
+    if (bar) bar.style.width = '0';
+    if (st.listing && st.listing.path === dir) reload();
+  }
+
+  async function act(op, body, okMsg) {
+    try { await api(`${base}/${op}`, body); if (okMsg) toast(okMsg); } catch (e) { toast(e.message); }
+    reload();
+  }
+  async function newFolder() {
+    const name = await promptBox('새 폴더 이름', '새 폴더', '만들기');
+    if (name) act('mkdir', { dir: st.listing.path, name });
+  }
+  async function rename(e) {
+    const name = await promptBox('이름 바꾸기', e.name, '바꾸기');
+    if (name && name !== e.name) act('rename', { path: e.path, name });
+  }
+  async function remove(paths) {
+    const ok = await confirmBox(`${paths.length}개 항목을 삭제할까요?`, base === '/api/fs' ? 'PC의 휴지통으로 이동합니다.' : '폰에서 완전히 삭제되며 되돌릴 수 없습니다.', '삭제', true);
+    if (ok) act('delete', { paths }, '삭제했습니다');
+  }
+  function toClip(mode, paths) { st.clip = { mode, paths }; st.sel.clear(); st.selecting = false; render(); }
+  function paste() {
+    const c = st.clip; st.clip = null;
+    act(c.mode, { paths: c.paths, dest: st.listing.path }, c.mode === 'move' ? '이동했습니다' : '복사했습니다');
+  }
+
+  function itemMenu(e) {
+    menuSheet(e.name, [
+      !e.dir && IMG_RE.test(e.name) && { icon: 'image', label: '미리 보기', run: () => preview(e) },
+      { icon: 'download', label: e.dir && base === '/api/fs' ? 'ZIP으로 내려받기' : '내려받기', run: () => download([e.path]) },
+      { icon: 'edit', label: '이름 바꾸기', run: () => rename(e) },
+      { icon: 'move', label: '이동', run: () => toClip('move', [e.path]) },
+      { icon: 'copy', label: '복사', run: () => toClip('copy', [e.path]) },
+      { icon: 'select', label: '여러 개 선택', run: () => { st.selecting = true; st.sel.add(e.path); render(); } },
+      { icon: 'trash', label: '삭제', danger: true, run: () => remove([e.path]) },
+    ].filter((it) => it && !(e.dir && base !== '/api/fs' && it.icon === 'download')));
+  }
+  function preview(e) {
+    const box = h('div', { class: 'preview', onclick: () => box.remove() }, h('img', { src: dlURL(e.path, true), alt: '' }));
+    document.body.append(box);
+  }
+
+  function sorted(entries) {
+    const f = st.filter.toLowerCase();
+    const list = f ? entries.filter((e) => e.name.toLowerCase().includes(f)) : entries.slice();
+    const cmp = { name: null, date: (a, b) => b.mtime - a.mtime, size: (a, b) => b.size - a.size }[st.sort];
+    if (cmp) list.sort((a, b) => (a.dir !== b.dir ? (a.dir ? -1 : 1) : cmp(a, b)));
+    return list;
+  }
+
+  function render() {
+    const L = st.listing;
+    const isRoot = !!L.isRoot;
+    const name = isRoot ? rootLabel : (L.path.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || L.path);
+    const list = h('div', { class: 'fm-list' });
+    const entries = sorted(L.entries || []);
+
+    for (const e of entries) {
+      const selected = st.sel.has(e.path);
+      let pressTimer, longPressed = false;
+      const row = h('button', {
+        class: 'fm-item' + (selected ? ' sel' : ''),
+        onclick: () => {
+          if (longPressed) { longPressed = false; return; }
+          if (st.selecting) { selected ? st.sel.delete(e.path) : st.sel.add(e.path); render(); return; }
+          if (e.dir) load(e.path); else itemMenu(e);
+        },
+        oncontextmenu: (ev) => { ev.preventDefault(); if (!isRoot) itemMenu(e); },
+        onpointerdown: () => { longPressed = false; pressTimer = setTimeout(() => { if (!isRoot && !st.selecting) { longPressed = true; itemMenu(e); } }, 550); },
+        onpointerup: () => clearTimeout(pressTimer), onpointerleave: () => clearTimeout(pressTimer), onpointercancel: () => clearTimeout(pressTimer),
+      },
+        h('span', { class: 'fm-ico' + (e.dir ? ' dir' : '') }, icon(e.dir ? 'folder' : IMG_RE.test(e.name) ? 'image' : 'file')),
+        h('span', { class: 'fm-meta' }, h('b', {}, e.name),
+          h('span', {}, e.dir ? fmtDate(e.mtime) : `${fmtSize(e.size)} · ${fmtDate(e.mtime)}`)),
+        st.selecting && h('span', { class: 'fm-check' }, icon('check')));
+      list.append(row);
+    }
+    if (!entries.length) list.append(h('div', { class: 'center muted' }, st.filter ? '검색 결과가 없습니다' : '비어 있는 폴더입니다'));
+
+    const progress = h('div', { class: 'progress' }, bar = h('i'));
+    const top = h('div', { class: 'fm-bar' },
+      !isRoot && h('button', { class: 'icon-btn', title: '상위 폴더', onclick: () => load(L.parent) }, icon('back')),
+      h('div', { class: 'fm-title' }, h('b', {}, name), !isRoot && h('span', {}, L.path)),
+      h('button', { class: 'icon-btn' + (st.searching ? ' on' : ''), title: '정렬/검색', onclick: () => { st.searching = !st.searching; if (!st.searching) st.filter = ''; render(); } }, icon('sort')),
+      !isRoot && h('button', { class: 'icon-btn' + (st.selecting ? ' on' : ''), title: '선택', onclick: () => { st.selecting = !st.selecting; st.sel.clear(); render(); } }, icon('select')),
+      !isRoot && h('button', { class: 'icon-btn', title: '새 폴더', onclick: newFolder }, icon('plus')),
+      !isRoot && h('button', { class: 'icon-btn', title: '파일 보내기', onclick: () => picker.click() }, icon('upload')),
+      h('button', { class: 'icon-btn', title: '새로 고침', onclick: reload }, icon('refresh')));
+
+    let search = null;
+    if (st.searching) {
+      const input = h('input', { type: 'search', placeholder: '이 폴더에서 이름으로 찾기', value: st.filter });
+      input.addEventListener('input', () => {
+        st.filter = input.value;
+        const pos = input.selectionStart; render();
+        const again = root.querySelector('.fm-search input'); if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+      });
+      const seg = h('div', { class: 'row' }, ['name', 'date', 'size'].map((k) =>
+        h('button', { class: 'btn' + (st.sort === k ? ' primary' : ''), onclick: () => { st.sort = k; render(); } }, { name: '이름순', date: '최신순', size: '크기순' }[k])));
+      seg.style.marginTop = '8px';
+      search = h('div', { class: 'fm-search' }, input, seg);
+    }
+
+    let actions = null;
+    if (st.clip) {
+      actions = h('div', { class: 'fm-actions' },
+        h('span', { class: 'label' }, `${st.clip.paths.length}개 ${st.clip.mode === 'move' ? '이동' : '복사'}`),
+        h('button', { class: 'btn', onclick: () => { st.clip = null; render(); } }, '취소'),
+        h('button', { class: 'btn primary', disabled: isRoot, onclick: paste }, '여기에 붙여넣기'));
+    } else if (st.selecting) {
+      const paths = [...st.sel], none = !paths.length;
+      const files = (L.entries || []).filter((e) => st.sel.has(e.path) && (!e.dir || base === '/api/fs')).map((e) => e.path);
+      actions = h('div', { class: 'fm-actions' },
+        h('span', { class: 'label' }, `${paths.length}개 선택`),
+        h('button', { class: 'btn', onclick: () => { (L.entries || []).forEach((e) => st.sel.add(e.path)); render(); } }, '전체'),
+        h('button', { class: 'btn', disabled: !files.length, onclick: () => download(files) }, '내려받기'),
+        h('button', { class: 'btn', disabled: none, onclick: () => toClip('move', paths) }, '이동'),
+        h('button', { class: 'btn', disabled: none, onclick: () => toClip('copy', paths) }, '복사'),
+        h('button', { class: 'btn danger', disabled: none, onclick: () => remove(paths) }, '삭제'));
+    }
+    root.replaceChildren(...[top, progress, search, list, actions, picker].filter(Boolean));
+  }
+
+  // Drag files from the desktop straight into the current folder.
+  root.addEventListener('dragover', (e) => { e.preventDefault(); root.classList.add('drop'); });
+  root.addEventListener('dragleave', () => root.classList.remove('drop'));
+  root.addEventListener('drop', (e) => { e.preventDefault(); root.classList.remove('drop'); uploadFiles([...e.dataTransfer.files]); });
+
+  load('');
+  return { el: root, stop() {} };
+}
+
+// =====================================================================
+// Remote screen
+// =====================================================================
+const VK = { Esc: 0x1B, Tab: 0x09, Enter: 0x0D, Back: 0x08, Del: 0x2E, Space: 0x20, Left: 0x25, Up: 0x26, Right: 0x27, Down: 0x28,
+  Home: 0x24, End: 0x23, PgUp: 0x21, PgDn: 0x22, Shift: 0x10, Ctrl: 0x11, Alt: 0x12, Win: 0x5B, Hangul: 0x15, F4: 0x73, F5: 0x74, F11: 0x7A };
+
+function RemoteView() {
+  const canvas = h('canvas');
+  const ctx = canvas.getContext('2d');
+  const cursor = h('div', { class: 'rm-cursor', hidden: true });
+  const screen = h('div', { class: 'rm-screen' }, canvas, cursor);
+  const status = h('div', { class: 'rm-status' }, '연결 중…');
+  const kb = h('textarea', { class: 'rm-kb', autocapitalize: 'off', autocomplete: 'off', spellcheck: false });
+  kb.setAttribute('autocorrect', 'off');
+  const stage = h('div', { class: 'rm-stage' }, screen, status, kb);
+
+  let ws = null, alive = true, retry = 0, control = true;
+  let mode = 'point';                      // point | drag | scroll
+  let cfg = { display: 0, maxw: 1280, q: 60 };
+  let imgW = 0, imgH = 0;
+  const view = { scale: 1, x: 0, y: 0 };   // local zoom/pan (CSS px)
+  const mods = new Set();
+
+  const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+  const setStatus = (t) => { status.textContent = t || ''; status.hidden = !t; };
+
+  // ----- layout: fit the remote screen into the stage, then apply zoom/pan -----
+  function layout() {
+    if (!imgW) return;
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    const fit = Math.min(sw / imgW, sh / imgH);
+    const w = imgW * fit, hgt = imgH * fit;
+    screen.style.width = w + 'px'; screen.style.height = hgt + 'px';
+    const zw = w * view.scale, zh = hgt * view.scale;
+    // Keep the picture on screen: centre when smaller than the stage, clamp when larger.
+    view.x = zw <= sw ? (sw - zw) / 2 : Math.min(0, Math.max(sw - zw, view.x));
+    view.y = zh <= sh ? (sh - zh) / 2 : Math.min(0, Math.max(sh - zh, view.y));
+    screen.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+  }
+  const ro = new ResizeObserver(layout); ro.observe(stage);
+
+  function setCursor(cx, cy) {
+    if (cx === 0xFFFF) { cursor.hidden = true; return; }
+    cursor.hidden = false;
+    cursor.style.left = (cx / 65534 * 100) + '%'; cursor.style.top = (cy / 65534 * 100) + '%';
+  }
+
+  // ----- connection -----
+  function connect() {
+    if (!alive) return;
+    setStatus(retry ? '다시 연결 중…' : '연결 중…');
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/remote`);
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => { retry = 0; send({ t: 'cfg', ...cfg }); };
+    ws.onmessage = async (ev) => {
+      if (typeof ev.data === 'string') {
+        const m = JSON.parse(ev.data);
+        if (m.t === 'info') { control = m.control; fillDisplays(m.displays); setStatus(control ? '' : '보기 전용 (PC에서 조작이 꺼져 있음)'); }
+        return;
+      }
+      const dv = new DataView(ev.data);
+      const kind = dv.getUint8(0);
+      setCursor(dv.getUint16(1), dv.getUint16(3));
+      if (kind !== 1) return;
+      try {
+        const bmp = await createImageBitmap(new Blob([new Uint8Array(ev.data, 5)], { type: 'image/jpeg' }));
+        if (bmp.width !== imgW || bmp.height !== imgH) {
+          imgW = canvas.width = bmp.width; imgH = canvas.height = bmp.height; layout();
+        }
+        ctx.drawImage(bmp, 0, 0); bmp.close();
+      } catch { /* drop a corrupt frame */ }
+      send({ t: 'ack' });
+    };
+    ws.onclose = () => {
+      if (!alive) return;
+      setStatus('연결이 끊어졌습니다. 다시 연결 중…');
+      retry++; setTimeout(connect, Math.min(5000, 500 * retry));
+    };
+  }
+
+  // ----- pointer / touch -----
+  const pts = new Map();
+  let tap = null, lastTap = null, longTimer = null, pinch = null, pendingMove = null, dragging = false, scrollAcc = 0;
+
+  function norm(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+  }
+  function flushMove() { if (pendingMove) { send({ t: 'm', ...pendingMove }); pendingMove = null; } }
+  function queueMove(p) { if (!pendingMove) requestAnimationFrame(flushMove); pendingMove = p; }
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target === kb) return;
+    e.preventDefault();
+    stage.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {                 // second finger: switch to zoom/pan of the local view
+      clearTimeout(longTimer); tap = null;
+      if (dragging) { send({ t: 'b', b: 0, d: false }); dragging = false; }
+      const [a, b] = [...pts.values()];
+      pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+      return;
+    }
+    if (pts.size > 2) return;
+    const p = norm(e);
+    tap = { x: e.clientX, y: e.clientY, t: performance.now(), p, moved: false, button: e.button === 2 ? 1 : 0 };
+    if (mode === 'drag') { send({ t: 'm', ...p }); send({ t: 'b', b: 0, d: true }); dragging = true; }
+    else if (mode === 'point') {
+      queueMove(p);
+      longTimer = setTimeout(() => {       // long press = right click
+        if (tap && !tap.moved) { send({ t: 'click', ...tap.p, b: 1, n: 1 }); tap = null; if (navigator.vibrate) navigator.vibrate(25); }
+      }, 550);
+    }
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    const prev = pts.get(e.pointerId);
+    if (!prev) { if (e.pointerType === 'mouse' && mode === 'point') queueMove(norm(e)); return; }
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const [a, b] = [...pts.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      const r = stage.getBoundingClientRect();
+      const ns = Math.min(6, Math.max(1, view.scale * dist / pinch.dist));
+      const fx = cx - r.left, fy = cy - r.top;
+      // Zoom about the pinch centre, then follow the fingers.
+      view.x = fx - (fx - view.x) * (ns / view.scale) + (cx - pinch.cx);
+      view.y = fy - (fy - view.y) * (ns / view.scale) + (cy - pinch.cy);
+      view.scale = ns; pinch = { dist, cx, cy }; layout();
+      return;
+    }
+    if (!tap) return;
+    if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) { tap.moved = true; clearTimeout(longTimer); }
+    if (mode === 'scroll') {
+      scrollAcc += dy * 5;                 // finger down -> content down -> wheel up
+      const step = Math.trunc(scrollAcc / 30) * 30;
+      if (step) { send({ t: 'w', y: step, x: 0 }); scrollAcc -= step; }
+    } else if (tap.moved || mode === 'drag') queueMove(norm(e));
+  });
+
+  function up(e) {
+    if (!pts.delete(e.pointerId)) return;
+    clearTimeout(longTimer);
+    if (pinch) { if (pts.size < 2) pinch = null; if (!pts.size) tap = null; return; }
+    if (dragging) { flushMove(); send({ t: 'b', b: 0, d: false }); dragging = false; tap = null; return; }
+    if (tap && !tap.moved && mode !== 'scroll' && performance.now() - tap.t < 500) {
+      let p = tap.p;
+      const now = performance.now();
+      // A quick second tap nearby reuses the first position so Windows sees a real double-click.
+      if (lastTap && now - lastTap.t < 400 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 30) p = lastTap.p;
+      lastTap = { t: now, x: tap.x, y: tap.y, p };
+      send({ t: 'click', ...p, b: tap.button, n: 1 });
+    } else flushMove();
+    tap = null;
+  }
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointercancel', up);
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+  stage.addEventListener('wheel', (e) => { e.preventDefault(); send({ t: 'w', y: -Math.sign(e.deltaY) * 120, x: 0 }); }, { passive: false });
+
+  // ----- keyboard -----
+  // The hidden textarea always holds a sentinel so Backspace has something to delete;
+  // the diff against the sentinel tells us what the on-screen keyboard did.
+  const SENT = '​​​​';
+  let composing = false;
+  const resetKb = () => { kb.value = SENT; kb.setSelectionRange(SENT.length, SENT.length); };
+  function key(vk) { send({ t: 'k', b: vk, d: true }); send({ t: 'k', b: vk, d: false }); releaseMods(); }
+  function releaseMods() {
+    for (const m of mods) send({ t: 'k', b: VK[m], d: false });
+    mods.clear(); renderKeys();
+  }
+  function typeText(s) {
+    if (mods.size && s.length === 1 && /[a-z0-9]/i.test(s)) { key(s.toUpperCase().charCodeAt(0)); return; } // e.g. Ctrl+C
+    for (const part of s.split(/(\n)/)) { if (part === '\n') key(VK.Enter); else if (part) send({ t: 'txt', s: part }); }
+    if (mods.size) releaseMods();
+  }
+  function flushKb() {
+    const v = kb.value;
+    if (v.length < SENT.length) { for (let i = v.length; i < SENT.length; i++) key(VK.Back); }
+    else if (v.length > SENT.length) typeText(v.slice(SENT.length).replace(/​/g, ''));
+    resetKb();
+  }
+  kb.addEventListener('compositionstart', () => { composing = true; });
+  kb.addEventListener('compositionend', () => { composing = false; flushKb(); });
+  kb.addEventListener('input', (e) => { if (!composing && !e.isComposing) flushKb(); });
+  kb.addEventListener('keydown', (e) => {
+    const map = { Escape: VK.Esc, Tab: VK.Tab, ArrowLeft: VK.Left, ArrowRight: VK.Right, ArrowUp: VK.Up, ArrowDown: VK.Down, Delete: VK.Del, Home: VK.Home, End: VK.End, PageUp: VK.PgUp, PageDown: VK.PgDn };
+    if (map[e.key]) { e.preventDefault(); key(map[e.key]); }
+  });
+  resetKb();
+
+  // ----- toolbars -----
+  const keysRow = h('div', { class: 'rm-keys', hidden: true });
+  const KEYS = [['Ctrl', 'mod'], ['Alt', 'mod'], ['Shift', 'mod'], ['Win', 'mod'], ['Esc'], ['Tab'], ['Enter'], ['⌫', 'Back'], ['Del'], ['←', 'Left'], ['↑', 'Up'], ['↓', 'Down'], ['→', 'Right'],
+    ['한/영', 'Hangul'], ['Home'], ['End'], ['PgUp'], ['PgDn'], ['F5'], ['F11'],
+    ['복사', ['Ctrl', 67]], ['붙여넣기', ['Ctrl', 86]], ['실행취소', ['Ctrl', 90]], ['전체선택', ['Ctrl', 65]], ['창 전환', ['Alt', VK.Tab]], ['바탕화면', ['Win', 68]], ['창 닫기', ['Alt', VK.F4]]];
+  function renderKeys() {
+    keysRow.replaceChildren(...KEYS.map(([label, spec]) => {
+      if (spec === 'mod') {
+        return h('button', { class: mods.has(label) ? 'on' : '', onclick: () => {
+          if (mods.has(label)) { mods.delete(label); send({ t: 'k', b: VK[label], d: false }); } else { mods.add(label); send({ t: 'k', b: VK[label], d: true }); }
+          renderKeys();
+        } }, label);
+      }
+      if (Array.isArray(spec)) {
+        return h('button', { onclick: () => { send({ t: 'k', b: VK[spec[0]], d: true }); send({ t: 'k', b: spec[1], d: true }); send({ t: 'k', b: spec[1], d: false }); send({ t: 'k', b: VK[spec[0]], d: false }); } }, label);
+      }
+      return h('button', { onclick: () => key(VK[spec || label]) }, label);
+    }));
+  }
+  renderKeys();
+
+  const modeSeg = h('div', { class: 'seg' });
+  function renderMode() {
+    modeSeg.replaceChildren(...[['point', '포인터'], ['drag', '드래그'], ['scroll', '스크롤']].map(([m, label]) =>
+      h('button', { class: mode === m ? 'on' : '', onclick: () => { mode = m; renderMode(); } }, label)));
+  }
+  renderMode();
+
+  const displaySel = h('select', { hidden: true, onchange: () => { cfg.display = +displaySel.value; view.scale = 1; send({ t: 'cfg', ...cfg }); } });
+  function fillDisplays(list) {
+    displaySel.replaceChildren(...list.map((d, i) => h('option', { value: i, selected: i === cfg.display }, `모니터 ${i + 1}`)));
+    displaySel.hidden = list.length < 2;
+  }
+  const qualitySel = h('select', { onchange: () => { const [maxw, q] = qualitySel.value.split(',').map(Number); cfg.maxw = maxw; cfg.q = q; send({ t: 'cfg', ...cfg }); } },
+    h('option', { value: '960,45' }, '빠르게'), h('option', { value: '1280,60', selected: true }, '보통'), h('option', { value: '1920,80' }, '선명하게'));
+
+  const keysBtn = h('button', { class: 'icon-btn', title: '특수 키', onclick: () => { keysRow.hidden = !keysRow.hidden; keysBtn.classList.toggle('on', !keysRow.hidden); } }, icon('keys'));
+  const bar = h('div', { class: 'rm-bar' }, modeSeg,
+    h('button', { class: 'icon-btn', title: '키보드', onclick: () => { resetKb(); kb.focus(); } }, icon('keyboard')),
+    keysBtn,
+    h('button', { class: 'icon-btn', title: '오른쪽 클릭', onclick: () => { send({ t: 'b', b: 1, d: true }); send({ t: 'b', b: 1, d: false }); } }, icon('right')),
+    h('button', { class: 'icon-btn', title: '화면에 맞춤', onclick: () => { view.scale = 1; layout(); } }, icon('fit')),
+    qualitySel, displaySel);
+
+  const el = h('div', { class: 'rm' }, stage, keysRow, bar);
+  connect();
+  return {
+    el,
+    stop() { alive = false; ro.disconnect(); releaseMods(); if (ws) ws.close(); },
+  };
+}
+
+// =====================================================================
+// Admin: pairing and devices (PC only)
+// =====================================================================
+function AdminView() {
+  const wrap = h('div', { class: 'wrap' });
+  const el = h('div', { class: 'page' }, wrap);
+  let timer = null, alive = true, lastKey = '';
+
+  async function post(path, body) { try { await api(path, body || {}); } catch (e) { toast(e.message); } refresh(); }
+
+  async function refresh() {
+    let s;
+    try { s = await api('/api/admin/status'); } catch (e) {
+      wrap.replaceChildren(h('div', { class: 'card' }, h('h2', {}, '관리 화면을 열 수 없습니다'), h('p', { class: 'muted' }, e.message)));
+      return;
+    }
+    // Only rebuild when something visible changed, so the QR image does not flicker.
+    const k = JSON.stringify([s.devices, s.pairing, s.code, s.allowControl, s.hosts]);
+    if (k === lastKey) { const t = wrap.querySelector('[data-left]'); if (t) t.textContent = left(s); return; }
+    lastKey = k;
+
+    const hosts = (s.hosts || []);
+    const first = hosts[0] ? `${hosts[0].ip}:${s.port}` : `(네트워크 없음):${s.port}`;
+    const status = h('div', { class: 'card' },
+      h('h2', {}, `${s.pcName} · MyLink 실행 중`),
+      h('dl', { class: 'kv' },
+        ...hosts.flatMap((x) => [h('dt', {}, x.kind), h('dd', {}, `${x.ip}:${s.port}`)]),
+        h('dt', {}, '보안코드'), h('dd', {}, s.fp.slice(0, 8).toUpperCase())),
+      !hosts.some((x) => x.kind.includes('Tailscale')) && h('p', { class: 'muted small' }, '집 밖에서도 쓰려면 PC와 폰 양쪽에 Tailscale을 설치해 같은 계정으로 로그인하세요. 그러면 이 화면에 "어디서든" 주소가 나타납니다.'));
+
+    let pair;
+    if (s.pairing) {
+      pair = h('div', { class: 'card' },
+        h('h2', {}, '폰에서 QR을 스캔하세요'),
+        h('p', { class: 'muted' }, '폰의 MyLink 앱 → "QR로 연결". 이 코드는 한 번만 쓸 수 있습니다.'),
+        h('div', { class: 'pair' },
+          h('img', { class: 'qr', src: '/api/admin/pair/qr.png?c=' + s.code, alt: '연결 QR' }),
+          h('div', {},
+            h('p', { class: 'muted small' }, 'QR을 쓸 수 없으면 직접 입력'),
+            h('dl', { class: 'kv' }, h('dt', {}, '주소'), h('dd', {}, first), h('dt', {}, '보안코드'), h('dd', {}, s.fp.slice(0, 8).toUpperCase())),
+            h('p', { class: 'code' }, s.code.slice(0, 4) + ' ' + s.code.slice(4)),
+            h('p', { class: 'muted small', 'data-left': '1' }, left(s)),
+            h('button', { class: 'btn', onclick: () => post('/api/admin/pair/stop') }, '닫기'))));
+    } else {
+      pair = h('div', { class: 'card' },
+        h('h2', {}, '새 기기 연결'),
+        h('p', { class: 'muted' }, '연결 창은 5분 동안만 열리고, 코드는 한 번 쓰면 사라집니다.'),
+        h('button', { class: 'btn primary', onclick: () => post('/api/admin/pair/start') }, '연결 QR 만들기'));
+    }
+
+    const devs = h('div', { class: 'card' }, h('h2', {}, '연결된 기기'),
+      s.devices.length ? s.devices.map((d) => h('div', { class: 'row' },
+        h('span', { class: 'dot' + (d.connected ? ' on' : '') }),
+        h('div', { class: 'grow' }, h('b', {}, d.name), h('div', { class: 'muted small' }, (d.connected ? '폰 파일 사용 가능 · ' : '') + '마지막 접속 ' + fmtDate(d.lastSeen))),
+        h('button', { class: 'btn danger', onclick: async () => {
+          if (await confirmBox(`'${d.name}' 연결을 해제할까요?`, '이 기기는 즉시 접속이 끊기고, 다시 쓰려면 QR 연결을 새로 해야 합니다.', '해제', true)) post('/api/admin/device/revoke', { id: d.id });
+        } }, '해제')))
+        : h('p', { class: 'muted' }, '아직 연결된 기기가 없습니다.'));
+    devs.querySelectorAll('.row').forEach((r) => { r.style.padding = '8px 0'; });
+
+    const toggle = h('input', { type: 'checkbox', checked: s.allowControl, onchange: () => post('/api/admin/control', { allow: toggle.checked }) });
+    const ctl = h('div', { class: 'card' }, h('div', { class: 'row' },
+      h('div', { class: 'grow' }, h('h2', {}, '폰에서 PC 조작 허용'), h('p', { class: 'muted' }, '끄면 폰에서는 화면 보기와 파일 사용만 가능하고 마우스·키보드 입력은 무시됩니다.')),
+      h('label', { class: 'switch' }, toggle, h('span'))));
+
+    wrap.replaceChildren(status, pair, devs, ctl);
+  }
+  function left(s) {
+    const sec = Math.max(0, s.expires - Math.floor(Date.now() / 1000));
+    return `남은 시간 ${Math.floor(sec / 60)}분 ${sec % 60}초`;
+  }
+
+  refresh();
+  timer = setInterval(() => { if (alive) refresh(); }, 2000);
+  return { el, stop() { alive = false; clearInterval(timer); } };
+}
+
+// =====================================================================
+// Shell
+// =====================================================================
+let current = null;
+function show(tabs, id) {
+  if (current) current.stop();
+  const tab = tabs.find((t) => t.id === id) || tabs[0];
+  current = tab.make();
+  $view.replaceChildren(current.el);
+  $tabs.replaceChildren(...tabs.map((t) => h('button', { class: t.id === tab.id ? 'on' : '', onclick: () => show(tabs, t.id) }, icon(t.icon), t.label)));
+  $tabs.hidden = false;
+  try { sessionStorage.setItem('tab', tab.id); } catch { /* storage may be unavailable */ }
+}
+
+async function boot() {
+  let who;
+  try { who = await api('/api/whoami'); } catch (e) {
+    $view.replaceChildren(h('div', { class: 'center' }, h('h2', {}, 'MyLink'),
+      h('p', { class: 'muted' }, location.protocol === 'https:' ? '이 기기는 아직 연결되지 않았습니다. 폰의 MyLink 앱에서 QR로 연결해 주세요.' : e.message)));
+    return;
+  }
+  document.title = `MyLink · ${who.pcName}`;
+  const tabs = who.role === 'admin'
+    ? [{ id: 'link', label: '연결', icon: 'link', make: AdminView },
+       { id: 'phone', label: '내 폰 파일', icon: 'phone', make: () => FileManager('/api/phone', '내 폰') }]
+    : [{ id: 'screen', label: '원격 화면', icon: 'screen', make: RemoteView },
+       { id: 'files', label: 'PC 파일', icon: 'folder', make: () => FileManager('/api/fs', '내 PC') }];
+  let saved = null;
+  try { saved = sessionStorage.getItem('tab'); } catch { /* ignore */ }
+  show(tabs, saved);
+}
+boot();

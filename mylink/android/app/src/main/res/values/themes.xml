@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MyLink" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">#2F6BFF</item>
+        <item name="colorAccent">#2F6BFF</item>
+        <item name="android:statusBarColor">#15181E</item>
+        <item name="android:navigationBarColor">#15181E</item>
+    </style>
+    <style name="Theme.MyLink.Dialog" parent="Theme.AppCompat.DayNight.Dialog.Alert">
+        <item name="colorAccent">#2F6BFF</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+</resources>
