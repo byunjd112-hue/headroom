@@ -315,7 +315,7 @@ const P_CTL = {
 const P_ALM = {
   tab: "list", sel: new Set(),
   mount(m) {
-    m.innerHTML = `<div class="pagehd"><h2>${t("alm.title", "경보 관리")}</h2><span class="sub">ISA-18.2 형식 — 우선순위 · 발생/복귀 · 확인. 감사 기록은 연쇄 HMAC으로 변조를 검출</span></div>
+    m.innerHTML = `<div class="pagehd"><h2>${t("alm.title", "경보 관리")}</h2><span class="sub">ISA-18.2 형식 — 우선순위 · 발생/복귀 · 확인. 복귀한 보통 · 참고 경보는 확인하지 않아도 일정 시간 뒤 목록에서 내리고 일지에 남김. 감사 기록은 연쇄 HMAC으로 변조를 검출</span></div>
     <div class="tabs" id="almTabs"><button data-t="list">${t("alm.active", "경보 목록")}</button><button data-t="journal">${t("alm.journal", "경보 이력")}</button><button data-t="audit">${t("alm.audit", "감사 기록")}</button><button data-t="guide">조치 안내</button></div><div id="almBody"></div>`;
     $$("#almTabs button").forEach(b => b.onclick = () => { this.tab = b.dataset.t; this.show(); }); this.show();
   },

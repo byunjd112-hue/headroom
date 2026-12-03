@@ -6,8 +6,10 @@ import collections, threading, time
 
 # ───────────────────────────────── 경보 관리 (ISA-18.2 형식: 발생·복귀·확인)
 class AlarmManager:
+    RTN_HOLD_S = 600.0     # 복귀한 뒤 확인하지 않은 보통(3) · 참고(4) 경보를 목록에 두는 시간. 지나면 목록에서 내리고 일지에 남긴다. 긴급(1) · 중요(2)는 확인할 때까지 둔다
+
     def __init__(self):
-        self.items = {}; self.hist = collections.deque(maxlen=2000); self.n = 0; self.lock = threading.Lock()
+        self.items = {}; self.hist = collections.deque(maxlen=2000); self.n = 0; self.lock = threading.Lock(); self.rtn_hold_s = self.RTN_HOLD_S
 
     def _new(self, key, prio, src, text, state):
         self.n += 1
@@ -33,6 +35,9 @@ class AlarmManager:
                 a["state"] = "RTN"; a["t_off"] = time.time()
                 self.hist.appendleft({"t": time.time(), "ev": "복귀", "prio": a["prio"], "src": a["src"], "text": a["text"]})
                 if a["acked"]: del self.items[key]
+            elif a is not None and a["state"] == "RTN" and not a["acked"] and a["prio"] >= 3 and not key.startswith("evt.") and self.rtn_hold_s and time.time() - (a["t_off"] or 0) >= self.rtn_hold_s:
+                del self.items[key]                           # 원인이 사라진 가벼운 경보가 목록에 끝없이 남지 않게(발생 · 복귀 · 자동 정리는 모두 일지에 있다)
+                self.hist.appendleft({"t": time.time(), "ev": "자동 정리", "prio": a["prio"], "src": a["src"], "text": a["text"] + f" (복귀 후 {self.rtn_hold_s / 60:.0f}분 지남)"})
 
     def renew(self, key):
         """확인한 경보를 다시 '미확인'으로 돌린다(조치될 때까지 주기적으로 다시 알릴 때)."""

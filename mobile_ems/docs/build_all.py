@@ -56,6 +56,22 @@ EVIDENCE = [("scenario_results.json", "운영 시나리오 20건 실행 결과(�
             ("ppt/img/aich_bench15.png", "그래프: 15분 앞 예측 오차(적용 전후)"), ("ppt/img/aich_cov24.png", "그래프: 24시간 예측 구간 포함률"), ("ppt/img/ai3d_m_now.jpg", "입체 그림: 단기 실측 앙상블의 보정량 응답면")]
 
 
+def pd_final(rev, ym):
+    """이동형 배전체계 기술자료의 사용자 확정본(docs/ppt/base, 저장소 제외 — 사용자가 따로 만든 판에 6장 등을 보완한 것)이 있으면 그것을 낸다.
+    표지의 리비전과 연월만 이번 것으로 고친다. 없으면 build_pd_deck.js 가 만든 것을 그대로 둔다."""
+    src = os.path.join(DOCS, "ppt", "base", "IFPS_이동형배전체계_무정전구성_기술자료_최종.pptx")
+    if not os.path.exists(src): return
+    from pptx import Presentation
+    prs = Presentation(src)
+    for sh in prs.slides[0].shapes:
+        if sh.has_text_frame:
+            for p in sh.text_frame.paragraphs:
+                for r in p.runs:
+                    t = re.sub(r"Rev\d{2,}", rev, r.text); t = re.sub(r"\d{4}\. \d{2}\.", ym, t) if "Rev" in r.text else t
+                    if t != r.text: r.text = t
+    prs.save(os.path.join(OUT, f"IFPS_이동형배전체계_무정전구성_기술자료_{rev}.pptx")); print("  완료 이동형 배전체계 기술자료: 사용자 확정본 사용(표지 리비전 반영)")
+
+
 def manual_images():
     """도움말 화면이 쓰는 그림: 설명서 본문(manual.json)이 가리키는 캡처만 static/manual 로 복사한다."""
     import json, shutil
@@ -138,6 +154,7 @@ def main(argv=None):
     run(["node", os.path.join(DOCS, "ppt", "build_pd_deck.js"), rev, ym], env=env)            # 이동형 배전체계 무정전 구성 기술자료
     decks = sorted(os.path.join(OUT, f) for f in os.listdir(OUT) if f.endswith(f"_{rev}.pptx") and any(k in f for k in ("보고자료", "기술자료")))
     run([sys.executable, os.path.join(DOCS, "..", "tools", "doc_rules.py"), "pptx"] + decks)   # 문서 작성 공통 규칙(줄표 · 가운뎃점 금지)을 PPT 의 글에 적용
+    pd_final(rev, ym)
     run([sys.executable, os.path.join(DOCS, "..", "tools", "build_workbooks.py"), rev])       # 배전체계 계산서 · 개발비 보완본(원본이 docs/xlsx_base 에 있을 때만)
     run([sys.executable, os.path.join(DOCS, "fmea", "build_fmea.py"), rev, date])
     run([sys.executable, os.path.join(DOCS, "..", "tools", "build_fmsite.py"), rev])          # 현장 구성 FMEA 펼침 · FAT 점검표(HTML · Excel)

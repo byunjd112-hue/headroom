@@ -21,10 +21,10 @@ class BusBook:
         scenarios.BUS = dict(self.assign)                                 # 운영 시나리오의 가상 장치도 같은 모선 구성으로 돈다
 
     def present(self):
-        """지금 있는 전원 · 부하: 인식한 장치, 주둔지에서만 상전 · 주둔지 발전기, 부하 목록에 있는 등급."""
+        """지금 있는 전원 · 부하: 인식한(가져온) 장치, 주둔지에서만 상전 · 주둔지 발전기, 부하 목록에 있는 등급. 통신 상태와는 상관없다."""
         rt = self.eng.rt; out = set()
         for k in ("PV", "DG", "FC", "ESS"):
-            if k in rt.links and rt.fleet.n(k) > 0 and not (k in rt.fleet.slots and rt.fleet.ever and not rt.fleet.live(k)): out.add(k)
+            if k in rt.links and rt.fleet.installed(k): out.add(k)       # 가져온 장치로 본다(통신이 끊긴 장치도 결선은 그대로다 — 통신 두절은 따로 경보한다)
         if "DG" in out: out.add("G1")
         if rt.mode == "grid": out.add("GRID"); out.update(["GDG"] if rt.gdgs else [])
         ld = getattr(self.eng, "loadw", None)
@@ -42,7 +42,7 @@ class BusBook:
         """여러 대인 종류의 장치 이름들: {종류: [ESS, ESS2 …]} — 인식한(가져온) 장치만. 호기마다 모선을 따로 정할 수 있다."""
         fl = self.eng.rt.fleet; out = {}
         for k in ("PV", "DG", "FC", "ESS"):
-            us = [n for n in fl.slots.get(k, []) if n in fl.live_now.get(k, [])]
+            us = [n for n in fl.slots.get(k, []) if n in fl.ever]
             if len(us) > 1: out[k] = us
         if "DG" in out: out["G1"] = [fleet.g1_cb(n) for n in out["DG"]]      # 복합전력 차량마다 ESS 가 따로다(G1 · G1_2 …) — 차량마다 모선을 고른다
         return out

@@ -61,7 +61,7 @@ def _in(v, lo, hi):
     return _num(v) and lo <= v <= hi
 
 
-HMI_RANGE = {"sbo_s": (3, 300), "session_min": (1, 1440), "port": (0, 65535)}
+HMI_RANGE = {"sbo_s": (3, 300), "session_min": (1, 1440), "port": (0, 65535), "alarm_hold_min": (0, 1440)}
 
 
 def _check_path(n, p, u, bad, units, allow=None):

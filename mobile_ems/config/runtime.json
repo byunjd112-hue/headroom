@@ -436,7 +436,8 @@
     "pin_operator": "1111",
     "pin_engineer": "2222",
     "session_min": 30,
-    "sbo_s": 10
+    "sbo_s": 10,
+    "alarm_hold_min": 10
   },
   "ring": {
     "enabled": true,

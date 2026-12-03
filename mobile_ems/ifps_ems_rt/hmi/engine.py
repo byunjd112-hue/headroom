@@ -38,7 +38,7 @@ class Engine(ForecastMixin, AlarmsMixin, CommandMixin, AuthMixin, ViewMixin, Too
     def __init__(self, cfg_path, sim=False, plan_dir=None, days_since_deploy=30):
         self.cfg_path = os.path.abspath(cfg_path)
         with open(self.cfg_path, encoding="utf-8") as f: cfg = json.load(f)
-        self.hcfg = {"bind": "127.0.0.1", "port": 8080, "pin_operator": "1111", "pin_engineer": "2222", "session_min": 30, "sbo_s": 10.0}
+        self.hcfg = {"bind": "127.0.0.1", "port": 8080, "pin_operator": "1111", "pin_engineer": "2222", "session_min": 30, "sbo_s": 10.0, "alarm_hold_min": 10}      # alarm_hold_min: 복귀 뒤 확인하지 않은 보통 · 참고 경보를 목록에 두는 시간(분). 0 이면 확인할 때까지 둔다
         self.hcfg.update(cfg.get("hmi", {}))
         base = os.path.dirname(self.cfg_path); self.sim = sim; self.plant = None; self.simdrv = None
         run_path = self.cfg_path
@@ -69,7 +69,7 @@ class Engine(ForecastMixin, AlarmsMixin, CommandMixin, AuthMixin, ViewMixin, Too
         self.ai_busy = False; self.ai_last = None; self.ai_next = time.time() + 60.0 * float(self.ai_cfg["first_min"])
         self._tag_dev = {p["tag"]: p["device"] for p in self.rt.pts}
         self.cfged = ConfigEditor(self.cfg_path, note=self.rt.note)                      # 설정 편집기(원본 설정 파일 대상, 재기동 후 적용)
-        self.lock = threading.RLock(); self.alarms = AlarmManager(); self.jobs = queue.Queue(); self.busy = None
+        self.lock = threading.RLock(); self.alarms = AlarmManager(); self.alarms.rtn_hold_s = max(0.0, float(self.hcfg.get("alarm_hold_min", 10))) * 60; self.jobs = queue.Queue(); self.busy = None
         self.auto = bool(self.cfg.get("auto", True)); self.running = False
         if sim: self.rt.shedder.mine.clear(); self.rt.shedder.why.clear()                # 가상 장치는 켤 때마다 처음 상태로 시작한다
         elif self.rt.ops_auto is not None: self.auto = bool(self.rt.ops_auto)             # 운용자가 끈 자동 제어는 재기동해도 꺼진 채로 둔다

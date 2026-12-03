@@ -90,6 +90,10 @@ class Fleet:
     def n(self, k):
         return len(self.live(k))
 
+    def installed(self, k):
+        """그 종류의 가져온 장치(한 번이라도 응답한 것 — 통신이 끊겨 있어도 센다). 결선과 구성을 따질 때 쓴다: 통신이 끊겼다고 장비가 없어진 것은 아니다. 아직 한 번도 읽지 않았으면 [k]."""
+        return [n for n in self.slots[k] if n in self.ever] if k in self.slots and self.ever else [k]
+
     def _hybrid(self, n):
         """복합전력 PCS 한 대의 ESS 쪽 값(그 차량의 ESS 그림에 쓴다): ess_kw · ess_soc · mode. 그런 신호가 없는 장치는 빈 값."""
         r = self.raw.get(n, {})

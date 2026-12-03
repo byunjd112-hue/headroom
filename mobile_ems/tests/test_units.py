@@ -29,6 +29,26 @@ class FleetUnitTest(unittest.TestCase):
             n = fleet.Fleet(["DG"]); n.keep = False; n.restore(os.path.join(td, "none.json")); n.merge({"DG": {"DG.kw": 1.0}}, {}, {}, lambda t, ok: None); self.assertFalse(os.path.exists(os.path.join(td, "none.json")))   # 가상 장치 모드는 남기지 않는다
         finally: shutil.rmtree(td, ignore_errors=True)
 
+    def test_comm_loss_keeps_installed_units(self):
+        """통신이 끊긴 장치도 '가져온 장치'로 남는다: 모선 구성 점검이 통신 두절을 '전원 없음'으로 보지 않는다(Rev73)."""
+        f = fleet.Fleet(["ESS", "ESS2", "DG"]); val = {}; mark = lambda t, ok: None
+        self.assertEqual((f.installed("ESS"), f.installed("MTR")), (["ESS"], ["MTR"]))                                      # 아직 읽기 전 · 묶지 않는 종류는 이름 그대로
+        f.merge({"ESS": {"ESS.kw": 1.0}, "ESS2": {"ESS2.kw": 2.0}, "DG": {"DG.kw": 0.0}}, {}, val, mark)
+        f.merge({"ESS": None, "ESS2": None, "DG": {"DG.kw": 0.0}}, {"ESS": "두절", "ESS2": "두절"}, val, mark)
+        self.assertEqual((f.live_now["ESS"], f.installed("ESS"), f.installed("DG")), ([], ["ESS", "ESS2"], ["DG"]))
+        f.keep = False; f.forget("ESS2"); self.assertEqual(f.installed("ESS"), ["ESS"])                                     # 철수 처리한 장치는 빠진다
+
+    def test_returned_minor_alarm_leaves_the_list(self):
+        """복귀한 뒤 확인하지 않은 보통 · 참고 경보는 정한 시간이 지나면 목록에서 내리고 일지에 남긴다. 긴급 · 중요와 사건 경보는 확인할 때까지 둔다(Rev73)."""
+        from ifps_ems_rt.hmi.alarmmgr import AlarmManager
+        A = AlarmManager(); A.rtn_hold_s = 0.2
+        A.set("a", True, 3, "TPCS", "보통"); A.set("b", True, 2, "ESS", "중요"); A.event(3, "TPCS", "사건"); A.set("a", False, 3, "TPCS", "보통"); A.set("b", False, 2, "ESS", "중요")
+        self.assertEqual({x["key"]: x["state"] for x in A.snapshot()[0] if not x["key"].startswith("evt.")}, {"a": "RTN", "b": "RTN"})
+        time.sleep(0.3); A.set("a", False, 3, "TPCS", "보통"); A.set("b", False, 2, "ESS", "중요")
+        keys = [x["key"] for x in A.snapshot()[0]]; self.assertNotIn("a", keys); self.assertIn("b", keys); self.assertTrue(any(k.startswith("evt.") for k in keys))
+        self.assertEqual(A.journal(1)[0]["ev"], "자동 정리")
+        A.rtn_hold_s = 0; A.set("c", True, 4, "TPCS", "참고"); A.set("c", False, 4, "TPCS", "참고"); A.set("c", False, 4, "TPCS", "참고"); self.assertIn("c", [x["key"] for x in A.snapshot()[0]])      # 0 이면 확인할 때까지 둔다
+
     def test_missed_poll_keeps_the_last_total(self):
         """여러 대 가운데 한 대를 한 주기 못 읽으면 직전 합계를 둔다(첫 장치의 값만 합계 자리에 남지 않는다)."""
         f = fleet.Fleet(["ESS", "ESS2"]); val = {}; st = {}; mark = lambda t, ok: None
