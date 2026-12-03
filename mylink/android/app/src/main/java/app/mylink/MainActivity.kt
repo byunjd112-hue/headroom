@@ -135,6 +135,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        syncHosts()
         PhoneService.sync(this)
     }
 
@@ -312,6 +313,38 @@ class MainActivity : AppCompatActivity() {
         cookies.setAcceptCookie(true)
         cookies.setCookie(base, "mylink_token=${p.token}; Path=/; HttpOnly; SameSite=Strict")
         web.loadUrl("$base/")
+        syncHosts()
+    }
+
+    /**
+     * Learn the PC's current addresses while we can reach it. After Tailscale is
+     * installed (or the home router hands out a new address) the phone picks the
+     * change up on its own, so it keeps working away from home without re-pairing.
+     */
+    private fun syncHosts() {
+        val p = pc ?: return
+        thread {
+            try {
+                val res = http.newCall(Request.Builder().url("${base()}/api/whoami").header("Authorization", "Bearer ${p.token}").build()).execute()
+                if (!res.isSuccessful) return@thread
+                val arr = JSONObject(res.body?.string().orEmpty()).optJSONArray("hosts") ?: return@thread
+                val fresh = (0 until arr.length()).map { arr.getString(it) }.filter { it.isNotBlank() }
+                if (fresh.isEmpty()) return@thread
+                // Current addresses first, then older ones we knew (a Tailscale address stays valid even if it is briefly off).
+                val merged = (fresh + p.hosts).distinct().take(8)
+                if (merged == p.hosts) return@thread
+                val updated = p.copy(hosts = merged)
+                Prefs.save(this, updated)
+                runOnUiThread {
+                    if (pc?.token == p.token) {
+                        pc = updated
+                        Link.tunnel(updated)
+                    }
+                }
+            } catch (e: Exception) {
+                // not reachable right now; try again next time the app opens
+            }
+        }
     }
 
     private fun settingsMenu() {

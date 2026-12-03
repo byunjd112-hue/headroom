@@ -113,7 +113,13 @@ func (a *App) deviceMux() http.Handler {
 	})
 
 	mux.Handle("GET /api/whoami", a.dev(func(w http.ResponseWriter, r *http.Request, d *Device) {
-		writeJSON(w, map[string]any{"role": "device", "name": d.Name, "pcName": a.pcName, "control": a.store.AllowControl()})
+		// The phone refreshes its saved address list from here, so a new
+		// Tailscale address or a changed Wi-Fi address is picked up without re-pairing.
+		hosts := []string{}
+		for _, h := range localIPs() {
+			hosts = append(hosts, h["ip"])
+		}
+		writeJSON(w, map[string]any{"role": "device", "name": d.Name, "pcName": a.pcName, "control": a.store.AllowControl(), "hosts": hosts})
 	}))
 	registerLocalFS(mux, "/api/fs", func(h http.HandlerFunc) http.Handler {
 		return a.dev(func(w http.ResponseWriter, r *http.Request, _ *Device) { h(w, r) })

@@ -47,7 +47,11 @@ class PinnedTrust(private val fp: String?) : X509TrustManager {
  * in this one place means the WebView never has to be taught to accept a
  * self-signed certificate.
  */
-class Tunnel(private val hosts: List<String>, private val pcPort: Int, private val fp: String?) {
+class Tunnel(hosts: List<String>, private val pcPort: Int, private val fp: String?) {
+    /** Candidate addresses (home Wi-Fi, Tailscale…); refreshed from the PC whenever we are connected. */
+    @Volatile
+    var hosts: List<String> = hosts
+
     private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
     val port: Int get() = server.localPort
     val base: String get() = "http://127.0.0.1:$port"
@@ -75,7 +79,8 @@ class Tunnel(private val hosts: List<String>, private val pcPort: Int, private v
     /** Opens a verified TLS connection to the PC, preferring the address that worked last. */
     fun dial(): SSLSocket {
         val ctx = SSLContext.getInstance("TLSv1.3").apply { init(null, arrayOf(trust), null) }
-        val order = listOfNotNull(good) + hosts.filter { it != good }
+        val all = hosts
+        val order = listOfNotNull(good?.takeIf { it in all }) + all.filter { it != good }
         var last: Exception? = null
         for (h in order) {
             try {
@@ -144,7 +149,16 @@ object Link {
 
     @Synchronized
     fun tunnel(pc: Pc): Tunnel {
-        tunnel?.let { if (forPc == pc) return it else it.close() }
+        val old = forPc
+        tunnel?.let {
+            // Same PC with a refreshed address list: keep the tunnel (and its port) alive.
+            if (old != null && old.fp == pc.fp && old.port == pc.port && old.token == pc.token) {
+                it.hosts = pc.hosts
+                forPc = pc
+                return it
+            }
+            it.close()
+        }
         return Tunnel(pc.hosts, pc.port, pc.fp).also { tunnel = it; forPc = pc }
     }
 
