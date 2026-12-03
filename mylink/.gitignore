@@ -1,1 +1,3 @@
 dist/
+pc-agent/pc-agent
+pc-agent/*.exe
