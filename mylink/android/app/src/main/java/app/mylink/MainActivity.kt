@@ -4,7 +4,9 @@ import android.Manifest
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +17,7 @@ import android.text.InputType
 import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -30,7 +33,9 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.google.zxing.integration.android.IntentIntegrator
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -84,6 +89,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.menuBtn).setOnClickListener { settingsMenu() }
 
         setupWeb()
+        applyOrientationUi(resources.configuration)
         pc = Prefs.load(this)
         if (pc != null) startMain() else showPair()
         handleLink(intent)
@@ -92,6 +98,39 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleLink(intent)
+    }
+
+    /** Sideways = remote-desktop posture: drop the title bar and system bars so the PC screen fills the phone. */
+    private fun applyOrientationUi(cfg: Configuration) {
+        val land = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE && pc != null
+        findViewById<View>(R.id.topBar).visibility = if (land) View.GONE else View.VISIBLE
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        if (land) {
+            bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            bars.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            bars.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyOrientationUi(newConfig)
+    }
+
+    /** Called by the PC's page: the remote screen asks to rotate freely, other tabs hand control back. */
+    inner class Bridge {
+        @JavascriptInterface
+        fun orient(mode: String) {
+            runOnUiThread {
+                requestedOrientation = when (mode) {
+                    "sensor" -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                    "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+            }
+        }
     }
 
     override fun onResume() {
@@ -207,6 +246,7 @@ class MainActivity : AppCompatActivity() {
     private fun showPair() {
         mainPanel.visibility = View.GONE
         pairPanel.visibility = View.VISIBLE
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
@@ -251,6 +291,7 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
         }
+        web.addJavascriptInterface(Bridge(), "MyLinkApp")
         web.setDownloadListener { url, _, _, _, _ -> download(url) }
     }
 

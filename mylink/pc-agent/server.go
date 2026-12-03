@@ -207,6 +207,7 @@ func (a *App) adminMux() http.Handler {
 		st := map[string]any{
 			"pcName": a.pcName, "port": a.port, "hosts": localIPs(), "fp": a.fp,
 			"devices": devs, "allowControl": a.store.AllowControl(), "pairing": active,
+			"helper": map[string]bool{"supported": helperSupported(), "active": helperActive()},
 		}
 		if active {
 			st["code"] = code
@@ -252,6 +253,18 @@ func (a *App) adminMux() http.Handler {
 			return
 		}
 		a.store.SetAllowControl(in.Allow)
+		writeJSON(w, map[string]bool{"ok": true})
+	}))
+	mux.Handle("POST /api/admin/helper", a.admin(func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Install bool }
+		if readJSON(r, &in) != nil {
+			httpErr(w, 400, "잘못된 요청입니다")
+			return
+		}
+		if err := setHelperInstalled(in.Install); err != nil {
+			httpErr(w, 500, err.Error())
+			return
+		}
 		writeJSON(w, map[string]bool{"ok": true})
 	}))
 	a.registerPhoneFS(mux, "/api/phone", func(h http.HandlerFunc) http.Handler { return a.admin(h) })

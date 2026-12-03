@@ -3,11 +3,13 @@
 package main
 
 import (
+	"errors"
 	"image"
 	"image/color"
 	"log"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sync"
 	"time"
 )
@@ -17,6 +19,16 @@ import (
 // input events are recorded instead of injected.
 
 func platformInit() {}
+
+func startDeskThread()      {}
+func onDesk(f func())       { f() }
+func helperKeyPath() string { return filepath.Join(os.TempDir(), "mylink-helper.key") }
+func helperSupported() bool { return false }
+
+func setHelperInstalled(bool) error { return errors.New("Windows에서만 지원합니다") }
+
+// runSpecial handles Windows-only service flags; nothing to do elsewhere.
+func runSpecial(service, install, uninstall bool) bool { return false }
 
 func driveRoots() []string { return []string{"/"} }
 

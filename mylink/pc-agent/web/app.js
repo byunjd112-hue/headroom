@@ -33,6 +33,7 @@ const ICONS = {
   fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   right: '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7h6"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  rotate: '<rect x="8" y="3" width="8" height="13" rx="1.5"/><path d="M4 14a8 8 0 0 0 8 7M12 21l-2.5-2.5M12 21l-2.5 2"/><path d="M20 10a8 8 0 0 0-3-5"/>',
 };
 function icon(name) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -335,7 +336,7 @@ function RemoteView() {
   const stage = h('div', { class: 'rm-stage' }, screen, status, kb);
 
   let ws = null, alive = true, retry = 0, control = true;
-  let mode = 'point';                      // point | drag | scroll
+  let mode = 'pad';                        // pad | point | drag | scroll
   let cfg = { display: 0, maxw: 1280, q: 60 };
   let imgW = 0, imgH = 0;
   const view = { scale: 1, x: 0, y: 0 };   // local zoom/pan (CSS px)
@@ -345,9 +346,11 @@ function RemoteView() {
   const setStatus = (t) => { status.textContent = t || ''; status.hidden = !t; };
 
   // ----- layout: fit the remote screen into the stage, then apply zoom/pan -----
+  let lsw = 0, lsh = 0;
   function layout() {
     if (!imgW) return;
     const sw = stage.clientWidth, sh = stage.clientHeight;
+    lsw = sw; lsh = sh;
     const fit = Math.min(sw / imgW, sh / imgH);
     const w = imgW * fit, hgt = imgH * fit;
     screen.style.width = w + 'px'; screen.style.height = hgt + 'px';
@@ -360,9 +363,14 @@ function RemoteView() {
   const ro = new ResizeObserver(layout); ro.observe(stage);
 
   function setCursor(cx, cy) {
+    if (pts.size) return;                  // while a finger is down the phone leads; avoid jitter
     if (cx === 0xFFFF) { cursor.hidden = true; return; }
+    cur.x = cx / 65534; cur.y = cy / 65534;
+    setCursorLocal();
+  }
+  function setCursorLocal() {
     cursor.hidden = false;
-    cursor.style.left = (cx / 65534 * 100) + '%'; cursor.style.top = (cy / 65534 * 100) + '%';
+    cursor.style.left = (cur.x * 100) + '%'; cursor.style.top = (cur.y * 100) + '%';
   }
 
   // ----- connection -----
@@ -388,6 +396,7 @@ function RemoteView() {
           imgW = canvas.width = bmp.width; imgH = canvas.height = bmp.height; layout();
         }
         ctx.drawImage(bmp, 0, 0); bmp.close();
+        if (stage.clientWidth !== lsw || stage.clientHeight !== lsh) layout();
       } catch { /* drop a corrupt frame */ }
       send({ t: 'ack' });
     };
@@ -399,32 +408,61 @@ function RemoteView() {
   }
 
   // ----- pointer / touch -----
+  // Modes: pad (default, laptop-touchpad style: finger motion moves the PC cursor
+  // relatively), point (tap where you want to click), drag, scroll.
+  // Two fingers always work the same: slide = wheel scroll, pinch = zoom the view,
+  // quick two-finger tap = right click.
   const pts = new Map();
-  let tap = null, lastTap = null, longTimer = null, pinch = null, pendingMove = null, dragging = false, scrollAcc = 0;
+  const cur = { x: 0.5, y: 0.5 };          // last known PC cursor, 0..1
+  const PAD_SPEED = 1.5;
+  let tap = null, lastTap = null, longTimer = null, two = null, pendingMove = null, dragging = false, scrollAcc = 0;
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
   function norm(e) {
     const r = canvas.getBoundingClientRect();
-    return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+    return { x: clamp01((e.clientX - r.left) / r.width), y: clamp01((e.clientY - r.top) / r.height) };
   }
   function flushMove() { if (pendingMove) { send({ t: 'm', ...pendingMove }); pendingMove = null; } }
   function queueMove(p) { if (!pendingMove) requestAnimationFrame(flushMove); pendingMove = p; }
+  function wheel(dyPx) {
+    scrollAcc += dyPx * 5;                 // finger down -> content down -> wheel up
+    const step = Math.trunc(scrollAcc / 30) * 30;
+    if (step) { send({ t: 'w', y: step, x: 0 }); scrollAcc -= step; }
+  }
+  // When zoomed in, keep the PC cursor inside the visible part of the picture.
+  function followCursor() {
+    if (view.scale <= 1) return;
+    const sw = stage.clientWidth, sh = stage.clientHeight, m = 40;
+    const px = view.x + cur.x * screen.offsetWidth * view.scale, py = view.y + cur.y * screen.offsetHeight * view.scale;
+    if (px < m) view.x += m - px; else if (px > sw - m) view.x -= px - (sw - m);
+    if (py < m) view.y += m - py; else if (py > sh - m) view.y -= py - (sh - m);
+    layout();
+  }
 
   stage.addEventListener('pointerdown', (e) => {
     if (e.target === kb) return;
     e.preventDefault();
     stage.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 2) {                 // second finger: switch to zoom/pan of the local view
+    const now = performance.now();
+    if (pts.size === 2) {
       clearTimeout(longTimer); tap = null;
       if (dragging) { send({ t: 'b', b: 0, d: false }); dragging = false; }
       const [a, b] = [...pts.values()];
-      pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+      const dist = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      two = { dist, cx, cy, d0: dist, sx: cx, sy: cy, t: now, kind: null };
       return;
     }
     if (pts.size > 2) return;
     const p = norm(e);
-    tap = { x: e.clientX, y: e.clientY, t: performance.now(), p, moved: false, button: e.button === 2 ? 1 : 0 };
-    if (mode === 'drag') { send({ t: 'm', ...p }); send({ t: 'b', b: 0, d: true }); dragging = true; }
+    tap = { x: e.clientX, y: e.clientY, t: now, p, moved: false, button: e.button === 2 ? 1 : 0 };
+    if (mode === 'pad') {
+      // tap, then touch again and slide = drag with the left button held
+      tap.dragArm = !!lastTap && now - lastTap.t < 350;
+      longTimer = setTimeout(() => {
+        if (tap && !tap.moved) { send({ t: 'click', ...cur, b: 1, n: 1 }); tap = null; if (navigator.vibrate) navigator.vibrate(25); }
+      }, 600);
+    } else if (mode === 'drag') { send({ t: 'm', ...p }); send({ t: 'b', b: 0, d: true }); dragging = true; }
     else if (mode === 'point') {
       queueMove(p);
       longTimer = setTimeout(() => {       // long press = right click
@@ -435,42 +473,65 @@ function RemoteView() {
 
   stage.addEventListener('pointermove', (e) => {
     const prev = pts.get(e.pointerId);
-    if (!prev) { if (e.pointerType === 'mouse' && mode === 'point') queueMove(norm(e)); return; }
+    if (!prev) { if (e.pointerType === 'mouse' && mode !== 'scroll') queueMove(norm(e)); return; }
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch && pts.size >= 2) {
+    if (two && pts.size >= 2) {
       const [a, b] = [...pts.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-      const r = stage.getBoundingClientRect();
-      const ns = Math.min(6, Math.max(1, view.scale * dist / pinch.dist));
-      const fx = cx - r.left, fy = cy - r.top;
-      // Zoom about the pinch centre, then follow the fingers.
-      view.x = fx - (fx - view.x) * (ns / view.scale) + (cx - pinch.cx);
-      view.y = fy - (fy - view.y) * (ns / view.scale) + (cy - pinch.cy);
-      view.scale = ns; pinch = { dist, cx, cy }; layout();
+      if (!two.kind) {
+        if (Math.abs(dist - two.d0) > 28) two.kind = 'zoom';
+        else if (Math.hypot(cx - two.sx, cy - two.sy) > 12) two.kind = view.scale > 1 && Math.abs(cx - two.sx) > Math.abs(cy - two.sy) ? 'zoom' : 'scroll';
+      }
+      if (two.kind === 'zoom') {
+        const r = stage.getBoundingClientRect();
+        const ns = Math.min(6, Math.max(1, view.scale * dist / two.dist));
+        const fx = cx - r.left, fy = cy - r.top;
+        view.x = fx - (fx - view.x) * (ns / view.scale) + (cx - two.cx);
+        view.y = fy - (fy - view.y) * (ns / view.scale) + (cy - two.cy);
+        view.scale = ns; layout();
+      } else if (two.kind === 'scroll') wheel(cy - two.cy);
+      two.dist = dist; two.cx = cx; two.cy = cy;
       return;
     }
     if (!tap) return;
     if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) { tap.moved = true; clearTimeout(longTimer); }
-    if (mode === 'scroll') {
-      scrollAcc += dy * 5;                 // finger down -> content down -> wheel up
-      const step = Math.trunc(scrollAcc / 30) * 30;
-      if (step) { send({ t: 'w', y: step, x: 0 }); scrollAcc -= step; }
-    } else if (tap.moved || mode === 'drag') queueMove(norm(e));
+    if (mode === 'pad') {
+      if (!tap.moved) return;
+      if (tap.dragArm && !dragging) { send({ t: 'm', ...cur }); send({ t: 'b', b: 0, d: true }); dragging = true; }
+      const r = canvas.getBoundingClientRect();
+      cur.x = clamp01(cur.x + dx / r.width * PAD_SPEED); cur.y = clamp01(cur.y + dy / r.height * PAD_SPEED);
+      setCursorLocal(); followCursor();
+      queueMove({ x: cur.x, y: cur.y });
+    } else if (mode === 'scroll') wheel(dy);
+    else if (tap.moved || mode === 'drag') queueMove(norm(e));
   });
 
   function up(e) {
     if (!pts.delete(e.pointerId)) return;
     clearTimeout(longTimer);
-    if (pinch) { if (pts.size < 2) pinch = null; if (!pts.size) tap = null; return; }
-    if (dragging) { flushMove(); send({ t: 'b', b: 0, d: false }); dragging = false; tap = null; return; }
-    if (tap && !tap.moved && mode !== 'scroll' && performance.now() - tap.t < 500) {
-      let p = tap.p;
-      const now = performance.now();
-      // A quick second tap nearby reuses the first position so Windows sees a real double-click.
-      if (lastTap && now - lastTap.t < 400 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 30) p = lastTap.p;
-      lastTap = { t: now, x: tap.x, y: tap.y, p };
-      send({ t: 'click', ...p, b: tap.button, n: 1 });
+    const now = performance.now();
+    if (two) {
+      if (pts.size < 2) {
+        if (!two.kind && now - two.t < 350) { send({ t: 'b', b: 1, d: true }); send({ t: 'b', b: 1, d: false }); } // two-finger tap
+        if (view.scale < 1.12) { view.scale = 1; layout(); }
+        two = null;
+      }
+      if (!pts.size) tap = null;
+      return;
+    }
+    if (dragging) { flushMove(); send({ t: 'b', b: 0, d: false }); dragging = false; tap = null; lastTap = null; return; }
+    if (tap && !tap.moved && mode !== 'scroll' && now - tap.t < 500) {
+      if (mode === 'pad') {
+        send({ t: 'click', x: cur.x, y: cur.y, b: 0, n: 1 });
+        lastTap = { t: now };
+      } else {
+        let p = tap.p;
+        // A quick second tap nearby reuses the first position so Windows sees a real double-click.
+        if (lastTap && lastTap.p && now - lastTap.t < 400 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 30) p = lastTap.p;
+        lastTap = { t: now, x: tap.x, y: tap.y, p };
+        send({ t: 'click', ...p, b: tap.button, n: 1 });
+      }
     } else flushMove();
     tap = null;
   }
@@ -533,7 +594,7 @@ function RemoteView() {
 
   const modeSeg = h('div', { class: 'seg' });
   function renderMode() {
-    modeSeg.replaceChildren(...[['point', '포인터'], ['drag', '드래그'], ['scroll', '스크롤']].map(([m, label]) =>
+    modeSeg.replaceChildren(...[['pad', '터치패드'], ['point', '직접 터치'], ['drag', '드래그'], ['scroll', '스크롤']].map(([m, label]) =>
       h('button', { class: mode === m ? 'on' : '', onclick: () => { mode = m; renderMode(); } }, label)));
   }
   renderMode();
@@ -547,7 +608,15 @@ function RemoteView() {
     h('option', { value: '960,45' }, '빠르게'), h('option', { value: '1280,60', selected: true }, '보통'), h('option', { value: '1920,80' }, '선명하게'));
 
   const keysBtn = h('button', { class: 'icon-btn', title: '특수 키', onclick: () => { keysRow.hidden = !keysRow.hidden; keysBtn.classList.toggle('on', !keysRow.hidden); } }, icon('keys'));
-  const bar = h('div', { class: 'rm-bar' }, modeSeg,
+  // Inside the Android app the page can ask for a screen orientation.
+  const bridge = window.MyLinkApp;
+  const ORIENT = [['sensor', '자동 회전'], ['landscape', '가로 고정'], ['portrait', '세로 고정']];
+  let orient = 0;
+  if (bridge) bridge.orient('sensor');
+  const rotateBtn = h('button', { class: 'icon-btn', title: '화면 방향', hidden: !bridge, onclick: () => {
+    orient = (orient + 1) % ORIENT.length; bridge.orient(ORIENT[orient][0]); toast(ORIENT[orient][1]);
+  } }, icon('rotate'));
+  const bar = h('div', { class: 'rm-bar' }, modeSeg, rotateBtn,
     h('button', { class: 'icon-btn', title: '키보드', onclick: () => { resetKb(); kb.focus(); } }, icon('keyboard')),
     keysBtn,
     h('button', { class: 'icon-btn', title: '오른쪽 클릭', onclick: () => { send({ t: 'b', b: 1, d: true }); send({ t: 'b', b: 1, d: false }); } }, icon('right')),
@@ -558,7 +627,7 @@ function RemoteView() {
   connect();
   return {
     el,
-    stop() { alive = false; ro.disconnect(); releaseMods(); if (ws) ws.close(); },
+    stop() { alive = false; ro.disconnect(); releaseMods(); if (ws) ws.close(); if (bridge) bridge.orient('default'); },
   };
 }
 
@@ -579,7 +648,7 @@ function AdminView() {
       return;
     }
     // Only rebuild when something visible changed, so the QR image does not flicker.
-    const k = JSON.stringify([s.devices, s.pairing, s.code, s.allowControl, s.hosts]);
+    const k = JSON.stringify([s.devices, s.pairing, s.code, s.allowControl, s.hosts, s.helper]);
     if (k === lastKey) { const t = wrap.querySelector('[data-left]'); if (t) t.textContent = left(s); return; }
     lastKey = k;
 
@@ -627,7 +696,18 @@ function AdminView() {
       h('div', { class: 'grow' }, h('h2', {}, '폰에서 PC 조작 허용'), h('p', { class: 'muted' }, '끄면 폰에서는 화면 보기와 파일 사용만 가능하고 마우스·키보드 입력은 무시됩니다.')),
       h('label', { class: 'switch' }, toggle, h('span'))));
 
-    wrap.replaceChildren(status, pair, devs, ctl);
+    let lock = null;
+    if (s.helper && s.helper.supported) {
+      lock = h('div', { class: 'card' },
+        h('h2', {}, '잠금 화면에서도 사용 (실험 기능)'),
+        h('p', { class: 'muted' }, s.helper.active
+          ? '설치됨. PC가 잠겨 있어도 폰에서 잠금 화면이 보이고 암호를 입력해 풀 수 있습니다. Windows 로그인 후 MyLink가 자동으로 시작됩니다.'
+          : 'PC가 잠겨 있을 때(Win+L, 화면 보호기 암호) 폰에서 암호를 입력해 풀 수 있게 합니다. 관리자 권한 확인 창이 한 번 뜹니다. 로그인할 때 MyLink 자동 시작도 함께 등록됩니다.'),
+        s.helper.active
+          ? h('button', { class: 'btn danger', onclick: () => post('/api/admin/helper', { install: false }) }, '제거')
+          : h('button', { class: 'btn primary', onclick: () => { post('/api/admin/helper', { install: true }); toast('관리자 권한 창에서 "예"를 눌러 주세요'); } }, '설치'));
+    }
+    wrap.replaceChildren(...[status, pair, devs, ctl, lock].filter(Boolean));
   }
   function left(s) {
     const sec = Math.max(0, s.expires - Math.floor(Date.now() / 1000));

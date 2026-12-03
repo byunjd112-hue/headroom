@@ -168,3 +168,13 @@ ol.steps li { margin: 3px 0; }
 #modal { background: rgba(59,53,82,.35); backdrop-filter: blur(3px); }
 #toast { background: var(--text); color: var(--bg); }
 @media (min-width: 900px) { #tabs { box-shadow: 4px 0 20px rgba(116,102,217,.06); border-right: 0; } #tabs button { margin: 4px 8px; } }
+
+/* phone held sideways: give the PC screen every pixel we can */
+@media (orientation: landscape) and (max-height: 540px) {
+  #app { flex-direction: row-reverse; }
+  #tabs { flex-direction: column; width: 64px; padding: 4px 0; box-shadow: none; border-right: 1px solid var(--line); }
+  #tabs button { flex: none; margin: 4px 6px; padding: 8px 2px; font-size: 10px; }
+  .rm-bar, .rm-keys { padding: 4px 8px; }
+  .seg button { padding: 5px 10px; }
+  .rm-screen { border-radius: 0; box-shadow: none; }
+}

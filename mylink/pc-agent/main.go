@@ -19,7 +19,19 @@ func main() {
 	adminPort := flag.Int("admin-port", 8444, "이 PC에서만 열리는 관리 화면 포트")
 	dataDir := flag.String("data", "", "설정 저장 폴더 (기본: 사용자 설정 폴더/MyLink)")
 	noBrowser := flag.Bool("no-browser", false, "시작할 때 관리 화면을 자동으로 열지 않음")
+	helper := flag.Bool("helper", false, "(내부용) 잠금 화면 도우미로 실행")
+	service := flag.Bool("service", false, "(내부용) Windows 서비스로 실행")
+	install := flag.Bool("install-service", false, "(내부용) 잠금 화면 도우미 서비스 설치")
+	uninstall := flag.Bool("uninstall-service", false, "(내부용) 잠금 화면 도우미 서비스 제거")
 	flag.Parse()
+
+	if *helper {
+		runHelper()
+		return
+	}
+	if runSpecial(*service, *install, *uninstall) {
+		return
+	}
 
 	platformInit()
 
@@ -46,7 +58,15 @@ func main() {
 		Certificates: []tls.Certificate{cert},
 		MinVersion:   tls.VersionTLS13,
 	})
+	urlFile := filepath.Join(dir, "admin-url.txt")
 	if err != nil {
+		// Already running (for example started automatically at sign-in):
+		// just bring up the running copy's admin page instead of failing.
+		if u, rerr := os.ReadFile(urlFile); rerr == nil && len(u) > 0 {
+			fmt.Println("MyLink가 이미 실행 중입니다. 관리 화면을 엽니다.")
+			openBrowser(string(u))
+			return
+		}
 		log.Fatalf("포트 %d을(를) 열 수 없습니다 (이미 실행 중인가요?): %v", *port, err)
 	}
 	adminLn, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *adminPort))
@@ -55,6 +75,7 @@ func main() {
 	}
 
 	adminURL := fmt.Sprintf("http://127.0.0.1:%d/?k=%s", *adminPort, app.adminKey)
+	_ = os.WriteFile(urlFile, []byte(adminURL), 0o600)
 	fmt.Println("────────────────────────────────────────────")
 	fmt.Println(" MyLink PC 프로그램이 실행 중입니다")
 	fmt.Println("────────────────────────────────────────────")

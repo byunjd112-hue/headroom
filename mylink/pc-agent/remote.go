@@ -1,26 +1,13 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
-	"hash/maphash"
-	"image"
-	"image/jpeg"
 	"net/http"
 	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
-	"golang.org/x/image/draw"
 )
-
-var hashSeed = maphash.MakeSeed()
-
-type remoteCfg struct {
-	Display int `json:"display"`
-	MaxW    int `json:"maxw"`
-	Quality int `json:"q"`
-}
 
 type remoteMsg struct {
 	T string  `json:"t"`
@@ -44,12 +31,8 @@ func clamp01(v float64) float64 {
 }
 
 // handleRemote streams the PC screen as JPEG frames and applies pointer and
-// keyboard events coming back over the same WebSocket.
-//
-// Wire format, server -> client (binary): [kind][cursorX u16][cursorY u16][jpeg…]
-// kind 1 = frame + cursor, kind 2 = cursor only. Cursor is 0..65534 across the
-// display, 65535 = off this display. The client acks each frame, which gives
-// natural backpressure on slow mobile links.
+// keyboard events coming back over the same WebSocket. The client acks each
+// frame, which gives natural backpressure on slow mobile links.
 func (a *App) handleRemote(w http.ResponseWriter, r *http.Request, dev *Device) {
 	ws, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
@@ -60,13 +43,22 @@ func (a *App) handleRemote(w http.ResponseWriter, r *http.Request, dev *Device) 
 	var mu sync.Mutex
 	cfg := remoteCfg{MaxW: 1280, Quality: 60}
 	gen := 0
+	var src source = &localSource{}
+	if h := dialHelper(); h != nil {
+		src = h
+	}
+	defer func() {
+		mu.Lock()
+		src.close()
+		mu.Unlock()
+	}()
 	ack := make(chan struct{}, 1)
 	done := make(chan struct{})
 
-	getCfg := func() (remoteCfg, int) {
+	state := func() (remoteCfg, int, source) {
 		mu.Lock()
 		defer mu.Unlock()
-		return cfg, gen
+		return cfg, gen, src
 	}
 
 	n := displayCount()
@@ -120,44 +112,24 @@ func (a *App) handleRemote(w http.ResponseWriter, r *http.Request, dev *Device) 
 			if !a.store.AllowControl() {
 				continue // view-only: drop every input event
 			}
-			c, _ := getCfg()
+			c, _, s := state()
 			b := displayBounds(c.Display)
-			px := b.Min.X + int(clamp01(m.X)*float64(b.Dx()-1))
-			py := b.Min.Y + int(clamp01(m.Y)*float64(b.Dy()-1))
+			ev := inEvent{T: m.T, B: m.B, D: m.D, N: m.N, S: m.S}
 			switch m.T {
-			case "m":
-				inputMove(px, py)
-			case "b":
-				inputButton(m.B, m.D)
-			case "click":
-				inputMove(px, py)
-				cnt := m.N
-				if cnt < 1 || cnt > 3 {
-					cnt = 1
-				}
-				for i := 0; i < cnt; i++ {
-					inputButton(m.B, true)
-					inputButton(m.B, false)
-				}
+			case "m", "click":
+				ev.X = b.Min.X + int(clamp01(m.X)*float64(b.Dx()-1))
+				ev.Y = b.Min.Y + int(clamp01(m.Y)*float64(b.Dy()-1))
 			case "w":
-				inputWheel(int(m.Y), int(m.X))
-			case "k":
-				inputKey(m.B, m.D)
-			case "txt":
-				if len(m.S) <= 2000 {
-					inputText(m.S)
-				}
+				ev.X, ev.Y = int(m.X), int(m.Y)
+			case "b", "k", "txt":
+			default:
+				continue
 			}
+			s.input(ev)
 		}
 	}()
 
-	var lastHash uint64
-	lastGen := -1
-	lastCur := [2]uint16{0xFFFF, 0xFFFF}
-	var buf bytes.Buffer
-	var scaled *image.RGBA
 	const minInterval = 50 * time.Millisecond
-
 	for {
 		start := time.Now()
 		select {
@@ -168,56 +140,33 @@ func (a *App) handleRemote(w http.ResponseWriter, r *http.Request, dev *Device) 
 		if !a.store.Valid(dev.ID) {
 			return // device was unpaired: cut the live session immediately
 		}
-		c, g := getCfg()
-		b := displayBounds(c.Display)
-		img, err := captureDisplay(c.Display)
-		if err != nil || b.Dx() < 2 || b.Dy() < 2 {
+		c, g, s := state()
+		msg, err := s.next(c, g)
+		if err != nil {
+			if _, viaHelper := s.(*helperSource); viaHelper {
+				// Helper went away (service stopped/updated): carry on capturing directly.
+				mu.Lock()
+				src.close()
+				src = &localSource{}
+				gen++
+				mu.Unlock()
+				continue
+			}
 			time.Sleep(500 * time.Millisecond)
 			continue
 		}
-		cx, cy := cursorPos()
-		cur := [2]uint16{0xFFFF, 0xFFFF}
-		if image.Pt(cx, cy).In(b) {
-			cur[0] = uint16((cx - b.Min.X) * 65534 / (b.Dx() - 1))
-			cur[1] = uint16((cy - b.Min.Y) * 65534 / (b.Dy() - 1))
-		}
-		head := []byte{1, byte(cur[0] >> 8), byte(cur[0]), byte(cur[1] >> 8), byte(cur[1])}
-
-		h := maphash.Bytes(hashSeed, img.Pix)
-		switch {
-		case h != lastHash || g != lastGen:
-			lastHash, lastGen, lastCur = h, g, cur
-			src := img
-			if img.Bounds().Dx() > c.MaxW {
-				dw := c.MaxW
-				dh := img.Bounds().Dy() * dw / img.Bounds().Dx()
-				if scaled == nil || scaled.Bounds().Dx() != dw || scaled.Bounds().Dy() != dh {
-					scaled = image.NewRGBA(image.Rect(0, 0, dw, dh))
+		if msg != nil {
+			_ = ws.SetWriteDeadline(time.Now().Add(15 * time.Second))
+			if ws.WriteMessage(websocket.BinaryMessage, msg) != nil {
+				return
+			}
+			if msg[0] == 1 {
+				select {
+				case <-ack:
+				case <-done:
+					return
+				case <-time.After(5 * time.Second):
 				}
-				draw.ApproxBiLinear.Scale(scaled, scaled.Bounds(), img, img.Bounds(), draw.Src, nil)
-				src = scaled
-			}
-			buf.Reset()
-			buf.Write(head)
-			if jpeg.Encode(&buf, src, &jpeg.Options{Quality: c.Quality}) != nil {
-				return
-			}
-			_ = ws.SetWriteDeadline(time.Now().Add(15 * time.Second))
-			if ws.WriteMessage(websocket.BinaryMessage, buf.Bytes()) != nil {
-				return
-			}
-			select {
-			case <-ack:
-			case <-done:
-				return
-			case <-time.After(5 * time.Second):
-			}
-		case cur != lastCur:
-			lastCur = cur
-			head[0] = 2
-			_ = ws.SetWriteDeadline(time.Now().Add(15 * time.Second))
-			if ws.WriteMessage(websocket.BinaryMessage, head) != nil {
-				return
 			}
 		}
 		if d := minInterval - time.Since(start); d > 0 {
