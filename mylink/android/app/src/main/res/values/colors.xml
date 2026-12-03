@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_bg">#2F6BFF</color>
+    <color name="ic_launcher_bg">#9B8CF0</color>
+    <color name="bar_bg">#F6F3FB</color>
+    <color name="bar_text">#3B3552</color>
+    <color name="accent">#7466D9</color>
+    <bool name="light_bars">true</bool>
 </resources>

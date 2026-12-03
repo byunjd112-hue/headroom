@@ -257,7 +257,7 @@ function FileManager(base, rootLabel) {
         onpointerdown: () => { longPressed = false; pressTimer = setTimeout(() => { if (!isRoot && !st.selecting) { longPressed = true; itemMenu(e); } }, 550); },
         onpointerup: () => clearTimeout(pressTimer), onpointerleave: () => clearTimeout(pressTimer), onpointercancel: () => clearTimeout(pressTimer),
       },
-        h('span', { class: 'fm-ico' + (e.dir ? ' dir' : '') }, icon(e.dir ? 'folder' : IMG_RE.test(e.name) ? 'image' : 'file')),
+        h('span', { class: 'fm-ico' + (e.dir ? ' dir' : IMG_RE.test(e.name) ? ' img' : '') }, icon(e.dir ? 'folder' : IMG_RE.test(e.name) ? 'image' : 'file')),
         h('span', { class: 'fm-meta' }, h('b', {}, e.name),
           h('span', {}, e.dir ? fmtDate(e.mtime) : `${fmtSize(e.size)} · ${fmtDate(e.mtime)}`)),
         st.selecting && h('span', { class: 'fm-check' }, icon('check')));
