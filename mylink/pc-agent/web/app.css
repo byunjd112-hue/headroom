@@ -124,7 +124,9 @@ ol.steps li { margin: 3px 0; }
 .rm-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 .rm-screen { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 6px; overflow: hidden; box-shadow: var(--shadow); }
 .rm-screen canvas { display: block; width: 100%; height: 100%; }
-.rm-cursor { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; background: rgba(116,102,217,.9); box-shadow: 0 0 0 1px rgba(0,0,0,.45); pointer-events: none; }
+/* arrow pointer: tip at the hotspot, size follows the phone screen rather than the zoom level */
+.rm-cursor { position: absolute; left: 0; top: 0; width: clamp(9px, 2.6vmin, 15px); pointer-events: none; will-change: transform; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.45)); }
+.rm-cursor svg { display: block; width: 100%; height: auto; overflow: visible; }
 .rm-status { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: var(--panel); color: var(--text); padding: 7px 14px; border-radius: 18px; font-size: 13px; pointer-events: none; white-space: nowrap; box-shadow: var(--shadow); }
 .rm-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--panel); border-top: 1px solid var(--line); overflow-x: auto; flex: none; }
 .seg { display: flex; background: var(--press); border-radius: 14px; padding: 4px; flex: none; }
@@ -132,7 +134,7 @@ ol.steps li { margin: 3px 0; }
 .seg button.on { background: var(--panel); color: var(--accent); box-shadow: 0 2px 8px rgba(116,102,217,.18); }
 .rm-keys { display: flex; gap: 6px; padding: 8px 10px; background: var(--panel); border-top: 1px solid var(--line); overflow-x: auto; flex: none; }
 .rm-keys button { min-width: 46px; height: 38px; padding: 0 12px; border-radius: 12px; background: var(--press); font-size: 13px; font-weight: 600; white-space: nowrap; flex: none; }
-.rm-keys button:nth-child(n+21) { background: var(--mint); color: var(--mint-ink); }
+.rm-keys button:nth-child(n+22) { background: var(--mint); color: var(--mint-ink); }
 .rm-keys button:active { filter: brightness(.95); }
 .rm-keys button.on { background: var(--accent); color: var(--accent-text); }
 .rm-kb { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; }
@@ -178,3 +180,20 @@ ol.steps li { margin: 3px 0; }
   .seg button { padding: 5px 10px; }
   .rm-screen { border-radius: 0; box-shadow: none; }
 }
+
+/* fullscreen: only the PC screen */
+.rm-float { position: absolute; top: 8px; right: 8px; display: none; gap: 6px; opacity: .55; }
+.rm-float button { width: 38px; height: 38px; border-radius: 50%; background: var(--panel); color: var(--text); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); }
+.rm-float svg.i { width: 19px; height: 19px; }
+body.mode-fs #tabs, body.mode-fs .rm-bar, body.mode-fs .rm-keys { display: none !important; }
+body.mode-fs .rm-float { display: flex; }
+body.mode-fs .rm-screen { border-radius: 0; box-shadow: none; }
+
+/* typing: drop the tab bar and tool row, keep one slim row of special keys */
+body.mode-kb #tabs, body.mode-kb .rm-bar { display: none !important; }
+body.mode-kb .rm-keys { display: flex !important; padding: 4px 6px; gap: 4px; }
+body.mode-kb .rm-keys button { height: 32px; min-width: 40px; padding: 0 9px; font-size: 12px; border-radius: 9px; }
+body.mode-kb .rm-float { display: none; }
+body.mode-kb .rm-screen { border-radius: 0; box-shadow: none; }
+.rm-keys .kb-close { display: none; background: var(--accent-soft) !important; color: var(--accent) !important; }
+body.mode-kb .rm-keys .kb-close { display: block; }

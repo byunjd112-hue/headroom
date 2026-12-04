@@ -102,7 +102,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Sideways = remote-desktop posture: drop the title bar and system bars so the PC screen fills the phone. */
     private fun applyOrientationUi(cfg: Configuration) {
-        val land = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE && pc != null
+        val land = (cfg.orientation == Configuration.ORIENTATION_LANDSCAPE || wantFullscreen) && pc != null
         findViewById<View>(R.id.topBar).visibility = if (land) View.GONE else View.VISIBLE
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         if (land) {
@@ -118,6 +118,8 @@ class MainActivity : AppCompatActivity() {
         applyOrientationUi(newConfig)
     }
 
+    private var wantFullscreen = false
+
     /** Called by the PC's page: the remote screen asks to rotate freely, other tabs hand control back. */
     inner class Bridge {
         @JavascriptInterface
@@ -131,6 +133,19 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+
+        @JavascriptInterface
+        fun fullscreen(on: Boolean) {
+            runOnUiThread {
+                wantFullscreen = on
+                applyOrientationUi(resources.configuration)
+            }
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyOrientationUi(resources.configuration) // system bars come back after dialogs / the keyboard
     }
 
     override fun onResume() {

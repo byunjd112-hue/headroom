@@ -52,7 +52,7 @@ func (a *App) handleRemote(w http.ResponseWriter, r *http.Request, dev *Device) 
 		src.close()
 		mu.Unlock()
 	}()
-	ack := make(chan struct{}, 1)
+	ack := make(chan struct{}, 8)
 	done := make(chan struct{})
 
 	state := func() (remoteCfg, int, source) {
@@ -129,7 +129,12 @@ func (a *App) handleRemote(w http.ResponseWriter, r *http.Request, dev *Device) 
 		}
 	}()
 
-	const minInterval = 50 * time.Millisecond
+	// Up to maxInFlight picture messages may be on the wire unacknowledged. One
+	// would stall for a full round trip per frame; more would let latency pile
+	// up on a slow mobile link.
+	const minInterval = 33 * time.Millisecond
+	const maxInFlight = 2
+	inFlight := 0
 	for {
 		start := time.Now()
 		select {
@@ -160,13 +165,29 @@ func (a *App) handleRemote(w http.ResponseWriter, r *http.Request, dev *Device) 
 			if ws.WriteMessage(websocket.BinaryMessage, msg) != nil {
 				return
 			}
-			if msg[0] == 1 {
-				select {
-				case <-ack:
-				case <-done:
-					return
-				case <-time.After(5 * time.Second):
+			if msg[0] != 2 {
+				inFlight++
+			}
+		}
+	drain:
+		for {
+			select {
+			case <-ack:
+				if inFlight > 0 {
+					inFlight--
 				}
+			default:
+				break drain
+			}
+		}
+		for inFlight >= maxInFlight {
+			select {
+			case <-ack:
+				inFlight--
+			case <-done:
+				return
+			case <-time.After(5 * time.Second):
+				inFlight = 0 // client stopped acking; resync rather than freeze
 			}
 		}
 		if d := minInterval - time.Since(start); d > 0 {

@@ -33,6 +33,7 @@ const ICONS = {
   fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   right: '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7h6"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
   rotate: '<rect x="8" y="3" width="8" height="13" rx="1.5"/><path d="M4 14a8 8 0 0 0 8 7M12 21l-2.5-2.5M12 21l-2.5 2"/><path d="M20 10a8 8 0 0 0-3-5"/>',
 };
 function icon(name) {
@@ -329,11 +330,13 @@ function RemoteView() {
   const canvas = h('canvas');
   const ctx = canvas.getContext('2d');
   const cursor = h('div', { class: 'rm-cursor', hidden: true });
-  const screen = h('div', { class: 'rm-screen' }, canvas, cursor);
+  cursor.innerHTML = '<svg viewBox="0 0 14 21"><path d="M1 1v16.2l4.1-3.9 2.7 6.4 2.6-1.1-2.7-6.3H13z" fill="#fff" stroke="#1d1a2b" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+  const screen = h('div', { class: 'rm-screen' }, canvas);
   const status = h('div', { class: 'rm-status' }, '연결 중…');
   const kb = h('textarea', { class: 'rm-kb', autocapitalize: 'off', autocomplete: 'off', spellcheck: false });
   kb.setAttribute('autocorrect', 'off');
-  const stage = h('div', { class: 'rm-stage' }, screen, status, kb);
+  const float = h('div', { class: 'rm-float' });
+  const stage = h('div', { class: 'rm-stage' }, screen, cursor, status, kb, float);
 
   let ws = null, alive = true, retry = 0, control = true;
   let mode = 'pad';                        // pad | point | drag | scroll
@@ -346,19 +349,23 @@ function RemoteView() {
   const setStatus = (t) => { status.textContent = t || ''; status.hidden = !t; };
 
   // ----- layout: fit the remote screen into the stage, then apply zoom/pan -----
-  let lsw = 0, lsh = 0;
+  let lsw = 0, lsh = 0, fitW = 0, fitH = 0;
+  let kbMode = false;                      // on-screen keyboard is up
   function layout() {
     if (!imgW) return;
     const sw = stage.clientWidth, sh = stage.clientHeight;
     lsw = sw; lsh = sh;
-    const fit = Math.min(sw / imgW, sh / imgH);
-    const w = imgW * fit, hgt = imgH * fit;
-    screen.style.width = w + 'px'; screen.style.height = hgt + 'px';
-    const zw = w * view.scale, zh = hgt * view.scale;
+    // With the keyboard up the stage is a thin strip: fill its width and scroll
+    // vertically instead of shrinking the whole PC screen into it.
+    const fit = kbMode ? sw / imgW : Math.min(sw / imgW, sh / imgH);
+    fitW = imgW * fit; fitH = imgH * fit;
+    screen.style.width = fitW + 'px'; screen.style.height = fitH + 'px';
+    const zw = fitW * view.scale, zh = fitH * view.scale;
     // Keep the picture on screen: centre when smaller than the stage, clamp when larger.
     view.x = zw <= sw ? (sw - zw) / 2 : Math.min(0, Math.max(sw - zw, view.x));
     view.y = zh <= sh ? (sh - zh) / 2 : Math.min(0, Math.max(sh - zh, view.y));
     screen.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+    placeCursor();
   }
   const ro = new ResizeObserver(layout); ro.observe(stage);
 
@@ -368,9 +375,16 @@ function RemoteView() {
     cur.x = cx / 65534; cur.y = cy / 65534;
     setCursorLocal();
   }
-  function setCursorLocal() {
-    cursor.hidden = false;
-    cursor.style.left = (cur.x * 100) + '%'; cursor.style.top = (cur.y * 100) + '%';
+  function setCursorLocal() { cursor.hidden = false; placeCursor(); }
+  // The arrow sits on the stage, not inside the zoomed picture, so it keeps one size at any zoom.
+  function placeCursor() {
+    cursor.style.transform = `translate(${view.x + cur.x * fitW * view.scale}px, ${view.y + cur.y * fitH * view.scale}px)`;
+  }
+  // Bring the PC cursor (where the user is working) into the visible part.
+  function centerOnCursor() {
+    view.x = stage.clientWidth / 2 - cur.x * fitW * view.scale;
+    view.y = stage.clientHeight * 0.45 - cur.y * fitH * view.scale;
+    layout();
   }
 
   // ----- connection -----
@@ -380,7 +394,9 @@ function RemoteView() {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/remote`);
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => { retry = 0; send({ t: 'cfg', ...cfg }); };
-    ws.onmessage = async (ev) => {
+    // Frames are decoded asynchronously; chain them so patches are painted in arrival order.
+    let chain = Promise.resolve();
+    ws.onmessage = (ev) => {
       if (typeof ev.data === 'string') {
         const m = JSON.parse(ev.data);
         if (m.t === 'info') { control = m.control; fillDisplays(m.displays); setStatus(control ? '' : '보기 전용 (PC에서 조작이 꺼져 있음)'); }
@@ -389,16 +405,21 @@ function RemoteView() {
       const dv = new DataView(ev.data);
       const kind = dv.getUint8(0);
       setCursor(dv.getUint16(1), dv.getUint16(3));
-      if (kind !== 1) return;
-      try {
-        const bmp = await createImageBitmap(new Blob([new Uint8Array(ev.data, 5)], { type: 'image/jpeg' }));
-        if (bmp.width !== imgW || bmp.height !== imgH) {
-          imgW = canvas.width = bmp.width; imgH = canvas.height = bmp.height; layout();
-        }
-        ctx.drawImage(bmp, 0, 0); bmp.close();
-        if (stage.clientWidth !== lsw || stage.clientHeight !== lsh) layout();
-      } catch { /* drop a corrupt frame */ }
-      send({ t: 'ack' });
+      if (kind !== 1 && kind !== 3) return;
+      const sock = ws;
+      chain = chain.then(async () => {
+        try {
+          const off = kind === 3 ? 9 : 5;
+          const bmp = await createImageBitmap(new Blob([new Uint8Array(ev.data, off)], { type: 'image/jpeg' }));
+          if (kind === 1) {
+            if (bmp.width !== imgW || bmp.height !== imgH) { imgW = canvas.width = bmp.width; imgH = canvas.height = bmp.height; layout(); }
+            ctx.drawImage(bmp, 0, 0);
+          } else if (imgW) ctx.drawImage(bmp, dv.getUint16(5), dv.getUint16(7));
+          bmp.close();
+          if (stage.clientWidth !== lsw || stage.clientHeight !== lsh) layout();
+        } catch { /* drop a corrupt frame */ }
+        if (sock.readyState === 1) sock.send('{"t":"ack"}');
+      });
     };
     ws.onclose = () => {
       if (!alive) return;
@@ -424,23 +445,26 @@ function RemoteView() {
   }
   function flushMove() { if (pendingMove) { send({ t: 'm', ...pendingMove }); pendingMove = null; } }
   function queueMove(p) { if (!pendingMove) requestAnimationFrame(flushMove); pendingMove = p; }
-  function wheel(dyPx) {
+  let scrollAccX = 0;
+  function wheel(dxPx, dyPx) {
     scrollAcc += dyPx * 5;                 // finger down -> content down -> wheel up
-    const step = Math.trunc(scrollAcc / 30) * 30;
-    if (step) { send({ t: 'w', y: step, x: 0 }); scrollAcc -= step; }
+    scrollAccX -= dxPx * 5;                // finger left -> content left -> wheel right
+    const y = Math.trunc(scrollAcc / 30) * 30, x = Math.trunc(scrollAccX / 30) * 30;
+    if (x || y) { send({ t: 'w', y, x }); scrollAcc -= y; scrollAccX -= x; }
   }
   // When zoomed in, keep the PC cursor inside the visible part of the picture.
   function followCursor() {
-    if (view.scale <= 1) return;
-    const sw = stage.clientWidth, sh = stage.clientHeight, m = 40;
-    const px = view.x + cur.x * screen.offsetWidth * view.scale, py = view.y + cur.y * screen.offsetHeight * view.scale;
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    if (fitW * view.scale <= sw + 1 && fitH * view.scale <= sh + 1) return;
+    const m = Math.min(40, sh / 3);
+    const px = view.x + cur.x * fitW * view.scale, py = view.y + cur.y * fitH * view.scale;
     if (px < m) view.x += m - px; else if (px > sw - m) view.x -= px - (sw - m);
     if (py < m) view.y += m - py; else if (py > sh - m) view.y -= py - (sh - m);
     layout();
   }
 
   stage.addEventListener('pointerdown', (e) => {
-    if (e.target === kb) return;
+    if (e.target === kb || float.contains(e.target)) return;
     e.preventDefault();
     stage.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -490,7 +514,7 @@ function RemoteView() {
         view.x = fx - (fx - view.x) * (ns / view.scale) + (cx - two.cx);
         view.y = fy - (fy - view.y) * (ns / view.scale) + (cy - two.cy);
         view.scale = ns; layout();
-      } else if (two.kind === 'scroll') wheel(cy - two.cy);
+      } else if (two.kind === 'scroll') wheel(cx - two.cx, cy - two.cy);
       two.dist = dist; two.cx = cx; two.cy = cy;
       return;
     }
@@ -501,9 +525,9 @@ function RemoteView() {
       if (tap.dragArm && !dragging) { send({ t: 'm', ...cur }); send({ t: 'b', b: 0, d: true }); dragging = true; }
       const r = canvas.getBoundingClientRect();
       cur.x = clamp01(cur.x + dx / r.width * PAD_SPEED); cur.y = clamp01(cur.y + dy / r.height * PAD_SPEED);
-      setCursorLocal(); followCursor();
+      followCursor(); setCursorLocal();
       queueMove({ x: cur.x, y: cur.y });
-    } else if (mode === 'scroll') wheel(dy);
+    } else if (mode === 'scroll') wheel(dx, dy);
     else if (tap.moved || mode === 'drag') queueMove(norm(e));
   });
 
@@ -577,7 +601,7 @@ function RemoteView() {
     ['한/영', 'Hangul'], ['Home'], ['End'], ['PgUp'], ['PgDn'], ['F5'], ['F11'],
     ['복사', ['Ctrl', 67]], ['붙여넣기', ['Ctrl', 86]], ['실행취소', ['Ctrl', 90]], ['전체선택', ['Ctrl', 65]], ['창 전환', ['Alt', VK.Tab]], ['바탕화면', ['Win', 68]], ['창 닫기', ['Alt', VK.F4]]];
   function renderKeys() {
-    keysRow.replaceChildren(...KEYS.map(([label, spec]) => {
+    keysRow.replaceChildren(h('button', { class: 'kb-close', onclick: () => kb.blur() }, '키보드 닫기'), ...KEYS.map(([label, spec]) => {
       if (spec === 'mod') {
         return h('button', { class: mods.has(label) ? 'on' : '', onclick: () => {
           if (mods.has(label)) { mods.delete(label); send({ t: 'k', b: VK[label], d: false }); } else { mods.add(label); send({ t: 'k', b: VK[label], d: true }); }
@@ -607,7 +631,7 @@ function RemoteView() {
   const qualitySel = h('select', { onchange: () => { const [maxw, q] = qualitySel.value.split(',').map(Number); cfg.maxw = maxw; cfg.q = q; send({ t: 'cfg', ...cfg }); } },
     h('option', { value: '960,45' }, '빠르게'), h('option', { value: '1280,60', selected: true }, '보통'), h('option', { value: '1920,80' }, '선명하게'));
 
-  const keysBtn = h('button', { class: 'icon-btn', title: '특수 키', onclick: () => { keysRow.hidden = !keysRow.hidden; keysBtn.classList.toggle('on', !keysRow.hidden); } }, icon('keys'));
+  const keysBtn = h('button', { class: 'icon-btn', title: '특수 키', onclick: () => { keysOpen = !keysOpen; keysRow.hidden = !keysOpen; keysBtn.classList.toggle('on', keysOpen); } }, icon('keys'));
   // Inside the Android app the page can ask for a screen orientation.
   const bridge = window.MyLinkApp;
   const ORIENT = [['sensor', '자동 회전'], ['landscape', '가로 고정'], ['portrait', '세로 고정']];
@@ -623,11 +647,49 @@ function RemoteView() {
     h('button', { class: 'icon-btn', title: '화면에 맞춤', onclick: () => { view.scale = 1; layout(); } }, icon('fit')),
     qualitySel, displaySel);
 
+  // ----- fullscreen: nothing but the PC screen, with two small floating buttons -----
+  let fs = false, keysOpen = false;
+  function setFs(on) {
+    fs = on;
+    document.body.classList.toggle('mode-fs', on);
+    if (bridge && bridge.fullscreen) bridge.fullscreen(on);
+    layout();
+  }
+  bar.insertBefore(h('button', { class: 'icon-btn', title: '전체 화면', onclick: () => setFs(true) }, icon('full')), bar.children[1]);
+  float.append(
+    h('button', { title: '키보드', onclick: () => { resetKb(); kb.focus(); } }, icon('keyboard')),
+    h('button', { title: '전체 화면 끝내기', onclick: () => setFs(false) }, icon('close')));
+  // Buttons must not steal focus from the hidden text field, or the keyboard would close.
+  for (const box of [float, keysRow]) {
+    box.addEventListener('mousedown', (e) => { if (document.activeElement === kb) e.preventDefault(); });
+    box.addEventListener('click', (e) => { if (kbMode && !e.target.closest('.kb-close')) kb.focus(); });
+  }
+
+  // ----- keyboard mode: free the screen for the PC picture while typing -----
+  // The app resizes the page when the on-screen keyboard opens, so a page much
+  // shorter than the physical screen while our text field has focus means "typing".
+  function checkKb() {
+    const on = document.activeElement === kb && window.innerHeight < window.screen.height * 0.7;
+    if (on === kbMode) return;
+    kbMode = on;
+    document.body.classList.toggle('mode-kb', on);
+    keysRow.hidden = on ? false : !keysOpen;
+    layout();
+    if (on) centerOnCursor();
+  }
+  window.addEventListener('resize', checkKb);
+  kb.addEventListener('focus', () => setTimeout(checkKb, 350));
+  kb.addEventListener('blur', () => setTimeout(checkKb, 50));
+
   const el = h('div', { class: 'rm' }, stage, keysRow, bar);
   connect();
   return {
     el,
-    stop() { alive = false; ro.disconnect(); releaseMods(); if (ws) ws.close(); if (bridge) bridge.orient('default'); },
+    stop() {
+      alive = false; ro.disconnect(); releaseMods(); if (ws) ws.close();
+      window.removeEventListener('resize', checkKb); document.body.classList.remove('mode-fs', 'mode-kb');
+      if (bridge) { bridge.orient('default'); if (bridge.fullscreen) bridge.fullscreen(false); }
+    },
   };
 }
 
