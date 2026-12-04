@@ -443,6 +443,8 @@ function RemoteView() {
     const r = canvas.getBoundingClientRect();
     return { x: clamp01((e.clientX - r.left) / r.width), y: clamp01((e.clientY - r.top) / r.height) };
   }
+  // Direct-touch and drag: the arrow jumps to the finger at once instead of waiting for the PC's next frame.
+  function lead(p) { cur.x = p.x; cur.y = p.y; setCursorLocal(); }
   function flushMove() { if (pendingMove) { send({ t: 'm', ...pendingMove }); pendingMove = null; } }
   function queueMove(p) { if (!pendingMove) requestAnimationFrame(flushMove); pendingMove = p; }
   let scrollAccX = 0;
@@ -486,9 +488,9 @@ function RemoteView() {
       longTimer = setTimeout(() => {
         if (tap && !tap.moved) { send({ t: 'click', ...cur, b: 1, n: 1 }); tap = null; if (navigator.vibrate) navigator.vibrate(25); }
       }, 600);
-    } else if (mode === 'drag') { send({ t: 'm', ...p }); send({ t: 'b', b: 0, d: true }); dragging = true; }
+    } else if (mode === 'drag') { lead(p); send({ t: 'm', ...p }); send({ t: 'b', b: 0, d: true }); dragging = true; }
     else if (mode === 'point') {
-      queueMove(p);
+      lead(p); queueMove(p);
       longTimer = setTimeout(() => {       // long press = right click
         if (tap && !tap.moved) { send({ t: 'click', ...tap.p, b: 1, n: 1 }); tap = null; if (navigator.vibrate) navigator.vibrate(25); }
       }, 550);
@@ -519,7 +521,7 @@ function RemoteView() {
       return;
     }
     if (!tap) return;
-    if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) { tap.moved = true; clearTimeout(longTimer); }
+    if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > (mode === 'pad' ? 10 : 6)) { tap.moved = true; clearTimeout(longTimer); }
     if (mode === 'pad') {
       if (!tap.moved) return;
       if (tap.dragArm && !dragging) { send({ t: 'm', ...cur }); send({ t: 'b', b: 0, d: true }); dragging = true; }
@@ -528,7 +530,7 @@ function RemoteView() {
       followCursor(); setCursorLocal();
       queueMove({ x: cur.x, y: cur.y });
     } else if (mode === 'scroll') wheel(dx, dy);
-    else if (tap.moved || mode === 'drag') queueMove(norm(e));
+    else if (tap.moved || mode === 'drag') { const p = norm(e); lead(p); queueMove(p); }
   });
 
   function up(e) {
@@ -554,7 +556,7 @@ function RemoteView() {
         // A quick second tap nearby reuses the first position so Windows sees a real double-click.
         if (lastTap && lastTap.p && now - lastTap.t < 400 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 30) p = lastTap.p;
         lastTap = { t: now, x: tap.x, y: tap.y, p };
-        send({ t: 'click', ...p, b: tap.button, n: 1 });
+        lead(p); send({ t: 'click', ...p, b: tap.button, n: 1 });
       }
     } else flushMove();
     tap = null;
