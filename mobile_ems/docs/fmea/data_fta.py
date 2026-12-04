@@ -136,6 +136,7 @@ B_DESIGN = [  # FM, 보완설계 반영 내용, 반영 대상, 검증 방법, �
  ["FM-76", "장비마다의 차단기 · 출력 신호 읽기와 공급 능력 반영(Rev64 반영), 게이트웨이 사양 확정 뒤 주소 갱신", "simplant.py(_cbu·_cbg), runtime.py(_fed·_g1_avail), fleet.py(unit_kw), static/sld.js(cbn)", "test_extra_units_are_recognized_summed_and_commanded, 장비별 차단기 개폐 시험", "FAT", "체계통합(SI)"],
  ["FM-77", "설치 점검(검사 · 고치는 방법 안내 · 다시 검사 · 이력)(Rev64 반영), 전개 점검표", "hmi/initcheck.py, static/initcheck.js, hmi/report.py(_init)", "test_init_check, test_open_point_must_match_the_setting, tools/config_sweep_check.js", "SAT", "운용부대"],
  ["FM-74", "모선 구성의 점검 · 자동 보완 · 경보(Rev59 반영), 결선 점검표", "busplan.py(check·auto), hmi/busctl.py, static/busplan.js", "test_bus_plan_check_and_auto_fix, test_bus_plan_and_layout_scale, 연계 차단기 개방 시험", "SAT", "운용부대"],
+ ["FM-78", "AI 운용 보조의 규칙과 문턱값을 현장 운용 기록으로 보정, 권고 채택률과 놓친 권고를 운용 일지로 검토", "ifps_ems_rt/agent.py, runtime.json 의 agent", "운용 기록 대조, 시험(test_agent)", "SAT", "운용부대"],
 ]
 B_DESIGN_NOTE = "※ [신규] 표기는 현 리비전 소프트웨어에 없는 기능으로, 다음 리비전 설계 반영이 필요한 제안 사항이다. 구현·검증 전에는 해당 고장모드의 개선 후 RPN 을 인정하지 않는다."
 B_AFTER = ["RPN 상위 항목과 단일 고장점은 FAT·SAT 시험 절차서의 필수 시험 항목으로 넣는다.", "실장비 연동 후 실제 고장·경보 이력으로 발생도(O)를 다시 평가한다(시운전 종료 시, 이후 연 1회).",
@@ -186,6 +187,7 @@ S09 = [  # No, FM, 현 예방대책, 구현 위치, 검증 시험, 판정
  [20, "FM-49", "기동 전 점검·기동 거부", "runtime.py(--check), engine.py(security_check)", "test_check_scans_and_module_entry, test_start_failures_return_codes, test_unverified_crypto_refused_in_operation_mode", "시험 확인"],
  [21, "FM-76", "장비마다의 차단기 · 출력 신호와 공급 능력 판단", "simplant.py(_cbu), runtime.py(_fed · _g1_avail), fleet.py(unit_kw), hmi/eng_alarms.py(_alarms_unit_cb)", "test_extra_units_are_recognized_summed_and_commanded", "시험 확인(가상 장치 — 주소는 가정값)"],
  [22, "FM-77", "설치 점검: 검사 · 안내 · 다시 검사 · 완료 조건", "hmi/initcheck.py, static/initcheck.js", "test_init_check, test_open_point_must_match_the_setting", "시험 확인(가상 장치)"],
+ [30, "FM-78", "AI 운용 보조: 권고만 하고 지령은 운용자의 선택-실행, 근거와 추정 표시, 채택 · 보류 감사 기록", "ifps_ems_rt/agent.py, hmi/agentwatch.py, static/agent.js", "test_agent(근본 원인 묶기, 예측 기반 권고, 질의 응답, 지령 미송신)", "시험 확인(가상 장치)"],
 ]
 B_CRIT = [["점수", "심각도 S (임무 영향)", "발생도 O (예상 빈도)", "검출도 D (사전 검출 가능성)"],
  ["9~10", "1등급(임무 필수) 부하 급전 상실 또는 인명·설비 위험", "매우 높음 (월 1회 이상)", "상시 감시 불가 — 고장 후 인지"],

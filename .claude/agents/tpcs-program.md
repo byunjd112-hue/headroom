@@ -31,6 +31,7 @@ model: inherit
 - 모선 구성 점검(busctl.present · units)은 "가져온 장비"(fleet.installed, ever 기준)로 본다. 통신 두절은 통신 경보로만 알린다. 철수 처리(forget)한 장비만 빠진다(Rev73).
 - 경보 관리(hmi/alarmmgr.py, ISA-18.2 식 발생 · 복귀 · 확인): 복귀 뒤 확인 안 한 등급 3 · 4 는 `hmi.alarm_hold_min`(기본 10분, 0=끔) 뒤 목록에서 내리고 일지에 "자동 정리". 등급 1 · 2 와 사건 경보는 확인할 때까지 둔다.
 - 기본 모선 구성: 계통 형성 전원을 모선마다 하나씩(복합전력 ESS=A, 이동형 ESS=B).
+- AI 운용 보조(TPCS 도우미): `ifps_ems_rt/agent.py`(판단 규칙, 질의 응답) + `hmi/agentwatch.py` + `static/agent.js`. 폐쇄망 전용, 장비를 직접 움직이지 않고 지령은 제안만(운용자 SBO), 근거 수치와 '추정' 표시, 문서에 없는 답을 지어내지 않음. 새 경보 · 기능을 넣으면 도우미 규칙이 볼지 정하고 `tests/test_agent.py` 에 시험을 더한다.
 
 ## 끝낼 때
 - 바꾼 파일, 원인, 재현 결과(전후), 시험 결과를 쉬운 한국어로 보고한다.

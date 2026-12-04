@@ -13,6 +13,7 @@ from .. import modbus as mb, fsio
 from .. import pointmap as pm
 from .. import opsmode as om
 from .. import archive, ring, weather, hybrid
+from . import agentwatch
 from ..modbus import NREG, ORDERS
 
 MASK = "********"; SECRET = re.compile(r"^(pin_|audit_key)"); KEEP = 20
@@ -135,6 +136,7 @@ def _check_sections(cfg, bad):
     for k, (lo, hi) in AI_RANGE.items():
         if k in ai and not _in(ai[k], lo, hi): bad.append(f"ai.{k}: {lo}~{hi} 범위의 숫자")
     _check_archive(cfg.get("archive"), bad); ring.check(cfg.get("ring"), bad); weather.check(cfg.get("weather"), bad); hybrid.check(cfg.get("hybrid"), bad)
+    agentwatch.check(cfg.get("agent"), bad)
 
 
 def _check_archive(ar, bad):

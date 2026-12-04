@@ -8,7 +8,7 @@ const { chromium } = require("playwright"); const B = process.argv[2] || "http:/
   p.on("pageerror", e => errs.push(String(e))); p.on("dialog", d => d.accept());
   await p.goto(B);
   const tok = await p.evaluate(async () => { const r = await (await fetch("/api/login", { method: "POST", body: JSON.stringify({ pin: "2222", name: "김상사" }) })).json(); sessionStorage.setItem("ems.token", r.token); return r.token; });
-  const post = (path, body) => p.evaluate(async ([tok, path, body]) => (await fetch(path, { method: "POST", headers: { "X-EMS-Token": tok }, body: JSON.stringify(body) })).json(), [tok, path, body]);
+  const post = (path, body) => p.evaluate(async ([tok, path, body]) => (await fetch(path, { method: "POST", headers: { "X-TPCS-Token": tok }, body: JSON.stringify(body) })).json(), [tok, path, body]);
   const sim = body => post("/api/sim", body);
   const go = async (pg, name, ms = 1500) => { await p.goto(B + "#" + pg); await p.waitForTimeout(ms); if (name) await p.screenshot({ path: D + name + ".png" }); };
   await post("/api/ops", { mode: "island" }); await post("/api/ops", { posture: "평시" }); await sim({ action: "scenario", name: "normal" });

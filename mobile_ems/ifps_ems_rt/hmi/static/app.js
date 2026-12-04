@@ -568,7 +568,7 @@ function regsView(regs, ord) {
   if (ord === "CDAB" || ord === "DCBA") w = w.slice().reverse();
   const dv = new DataView(new ArrayBuffer(2 * w.length)); w.forEach((x, k) => dv.setUint16(2 * k, x)); return dv;
 }
-const PAGES = { overview: P_OV, sld: P_SLD, control: P_CTL, alarms: P_ALM, energy: P_EN, trends: P_TR, comm: P_CM, eng: P_ENG, scenarios: P_SCENARIOS, archive: P_ARCHIVE, help: P_HELP, ring: P_RING, loads: P_LOADS };
+const PAGES = { overview: P_OV, sld: P_SLD, control: P_CTL, alarms: P_ALM, energy: P_EN, trends: P_TR, comm: P_CM, eng: P_ENG, scenarios: P_SCENARIOS, archive: P_ARCHIVE, help: P_HELP, ring: P_RING, loads: P_LOADS, ai: P_AI };
 let mounted = null;
 function render() {
   if (!S.snap) return; const p = PAGES[S.page] ? S.page : "overview";
@@ -586,7 +586,7 @@ async function poll() {
     const s = await api("/api/snapshot"); if (!s || !s.values || !s.devices) return;      // 오류 응답(500 등)이면 갱신하지 않는다 → 3.5초 뒤 '서버 응답 없음' 표시
     S.snap = s; S.lastOk = Date.now();
     if (s.me && (s.me.role !== S.me.role)) { if (S.token && s.me.role === "viewer") { S.token = null; try { sessionStorage.removeItem("ems.token"); } catch (e) { } toast("세션 만료 — 다시 로그인하세요", "bad"); } S.me = s.me; renderUser(); }
-    renderHeader(); render();
+    renderHeader(); render(); AI.badge();
   } catch (e) { }
 }
 async function pollTrend() {

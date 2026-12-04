@@ -430,6 +430,14 @@
     "w_max": 0.8,
     "keep_days": 30
   },
+  "agent": {
+    "enabled": true,
+    "period_s": 5,
+    "mute_min": 30,
+    "horizon_h": 6,
+    "plan_h": 3,
+    "supply_lead_h": 4
+  },
   "hmi": {
     "bind": "127.0.0.1",
     "port": 8080,

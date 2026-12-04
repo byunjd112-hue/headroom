@@ -10,7 +10,7 @@ const { chromium } = require("playwright"); const B = "http://127.0.0.1:8088/";
         if (cs.overflowY === "hidden" && e.clientHeight > 120 && e.scrollHeight > e.clientHeight + 12 && cs.textOverflow !== "ellipsis") res.push(`잘림 ${name(e)} ${e.scrollHeight}>${e.clientHeight}`);
         if (cs.position === "sticky" && cs.top !== "auto") { let s = e.parentElement; while (s && !/(auto|scroll)/.test(getComputedStyle(s).overflowY)) s = s.parentElement;
           if (s && s.tagName !== "MAIN" && !seen.has(s)) {      /* 본문(main)이 스크롤 상자인 짧은 표는 머리가 맨 위까지 올라가지 않는다 */ seen.add(s); if (parseFloat(getComputedStyle(s).paddingTop) > 0.5) res.push(`머리 틈 ${name(e)} in ${name(s)}`); } } }); return res; });
-    for (const pg of ["overview", "sld", "ring", "energy", "trends", "control", "scenarios", "alarms", "archive", "comm", "eng", "help"]) { await p.goto(B + "#" + pg); await p.reload(); await p.waitForTimeout(2800);
+    for (const pg of ["overview", "sld", "ring", "energy", "trends", "control", "scenarios", "alarms", "ai", "archive", "comm", "eng", "help"]) { await p.goto(B + "#" + pg); await p.reload(); await p.waitForTimeout(2800);
       const sel = pg === "help" ? "main .hp-link" : "main [data-t], main [data-u], main [data-view]", k = await p.evaluate(s => document.querySelectorAll(s).length, sel);
       for (let i = -1; i < k; i++) { if (i >= 0) { await p.evaluate(([s, i]) => { const e = document.querySelectorAll(s)[i]; if (e) e.click(); }, [sel, i]).catch(() => {}); await p.waitForTimeout(pg === "help" ? 350 : 1100); }
         const r = await scan(); n++; if (r.length) { bad++; console.log(`${W}x${H}`, pg, i, JSON.stringify(r).slice(0, 330)); } } }
