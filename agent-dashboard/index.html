@@ -729,7 +729,13 @@ const NUMFMT_STD='금액은 천 단위 쉼표 + 단위(예: 1,234,500원), 1억 
 CATS.push('분석');
 FORMATS0.forEach(f=>{f.numFmt=f.id==='f-gov'?'금액은 숫자와 한글 병기(예: 금1,234,000원(금일백이십삼만사천원)) / 감소는 △ 표기 / 단위: 원':NUMFMT_STD});
 FF.splice(FF.findIndex(x=>x[0]==='extra'),0,['numFmt','금액 · 수치 표기',1]);
-const FHINT={docFont:'예: 맑은 고딕',bodySize:'예: 11pt',numbering:'예: 1. → 가. → 1)',dateFmt:'예: YYYY. MM. DD.',fileName:'예: YYMMDD_문서명_v1',pptRatio:'16:9 또는 4:3',colorMain:'#색상코드',colorAccent:'#색상코드',tone:'예: 개조식 (~함)'};
+const WRITE_RULE='굵은 글씨(볼드) 쓰지 않음 / 긴 줄표(—, ―) 쓰지 않음 / 가운뎃점(·) 쓰지 않음 / 끝에 덧붙이는 제안이나 조언 없이 본문만 작성';
+FORMATS0.forEach(f=>{f.writeRule=WRITE_RULE});
+FF.splice(FF.findIndex(x=>x[0]==='tone')+1,0,['writeRule','작성 규칙 (기본 적용)',1]);
+const _fmtBlock=fmtBlock;fmtBlock=f=>(String(f.writeRule||'').trim()?'- 작성 규칙 (반드시 지킴, 모든 산출물과 답변에 적용): '+f.writeRule.trim()+'\n':'')+_fmtBlock(f);
+const ruleOf=f=>{const r=String((f&&f.writeRule)||'');return{noBold:/굵은|볼드|bold/i.test(r),noDash:/줄표|—/.test(r),noDot:/가운뎃점|·/.test(r),bodyOnly:/본문만/.test(r)}};
+const cleanTxt=(t,R)=>{t=String(t==null?'':t);if(R.noDash)t=t.replace(/\s*[—―]\s*/g,', ').replace(/\s+–\s+/g,', ');if(R.noDot)t=t.replace(/\s*·\s*/g,', ');return t};
+const FHINT={writeRule:'지우면 적용 안 함',docFont:'예: 맑은 고딕',bodySize:'예: 11pt',numbering:'예: 1. → 가. → 1)',dateFmt:'예: YYYY. MM. DD.',fileName:'예: YYMMDD_문서명_v1',pptRatio:'16:9 또는 4:3',colorMain:'#색상코드',colorAccent:'#색상코드',tone:'예: 개조식 (~함)'};
 TEMPLATES.push(T('numbers-analyst','금액 · 수치 분석 (누적·단기·장기)','💹','green','분석','매출·비용·수량 등 금액과 수치 데이터를 누적, 단기(전월·최근 3개월), 장기(전년 동기·연평균 성장률·추세) 관점으로 분석하고 표·차트·보고서로 만들 때 사용.',['Read','Write','Edit','Bash','Glob','Grep'],
 '당신은 재무·경영 분석가입니다. 숫자를 정확히 계산하고, 누적·단기·장기 흐름을 구분해 의사결정자가 바로 이해할 수 있게 설명합니다.',
 '데이터 파일(엑셀/CSV)의 시트·열·단위·기간을 파악하고 날짜 열·금액 열·구분 열을 확인\n결측·중복·이상치를 점검하고 처리 방법을 기록 (원본은 수정하지 않음)\n누적 분석: 기간별 누적 합계, 연초 대비 누적(YTD)과 전년 동기 누적 비교, 목표가 있으면 달성률\n단기 분석: 전기 대비(전월·전분기) 증감액·증감률, 최근 3기간 합계 vs 직전 3기간, 단기 이동평균\n장기 분석: 전년 동기 대비(YoY), 연도별 합계, 연평균 성장률(CAGR), 12기간 이동평균, 추세선(기울기·R²)\n구분별 분석: 항목별 합계·비중·증감 기여도, 상위·하위 항목\n간단한 전망: 추세 기반 향후 3기간 예상치와 가정 명시\npandas·openpyxl로 결과 엑셀(원본 시트 + 분석 시트 + 차트) 생성, 차트는 PNG로도 저장\n핵심 결론 5줄과 함께 analysis/YYMMDD_분석보고.md 저장 (요청 시 docx/pptx 에이전트로 넘김)',
@@ -1394,7 +1400,7 @@ function fmtSpec(f){
   f=f||FORMATS0[0];const font=(String(f.docFont||'맑은 고딕').split(/[,/]/)[0]||'맑은 고딕').replace(/\(.*\)/,'').trim()||'맑은 고딕';
   const body=numsOf(f.bodySize)[0]||11,hs=numsOf(f.headSize).filter(v=>v>=body&&v<=60),mg=numsOf(f.margins),ln=(String(f.spacing||'').match(/(\d{2,3})\s*%/)||[])[1];
   const hex=c=>(String(c||'').match(/#?([0-9a-f]{6})/i)||[])[1];
-  return{font,body,h1:hs[0]||18,h2:hs[1]||Math.max(body+3,14),h3:hs[2]||Math.max(body+1,12),mt:mg[0]||30,mb:mg[1]||25,ml:mg[2]||25,mr:mg[3]||mg[2]||25,line:ln?+ln:160,main:hex(f.colorMain)||'2F3447',accent:hex(f.colorAccent)||'F0437F',numbering:String(f.numbering||'1. → 가. → 1)').split(/→|->|>/).map(x=>x.trim()).filter(Boolean),dateFmt:f.dateFmt||'YYYY. MM. DD.',fileName:f.fileName||'YYMMDD_문서명_v1',name:f.name||''};
+  return{font,body,h1:hs[0]||18,h2:hs[1]||Math.max(body+3,14),h3:hs[2]||Math.max(body+1,12),mt:mg[0]||30,mb:mg[1]||25,ml:mg[2]||25,mr:mg[3]||mg[2]||25,line:ln?+ln:160,main:hex(f.colorMain)||'2F3447',accent:hex(f.colorAccent)||'F0437F',numbering:String(f.numbering||'1. → 가. → 1)').split(/→|->|>/).map(x=>x.trim()).filter(Boolean),dateFmt:f.dateFmt||'YYYY. MM. DD.',fileName:f.fileName||'YYMMDD_문서명_v1',name:f.name||'',R:ruleOf(f)};
 }
 function numSym(tok,n){tok=tok||'1.';const K='가나다라마바사아자차카타파하',C='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮',R=['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ','Ⅷ','Ⅸ','Ⅹ'];
   if(/^\(?\d/.test(tok))return tok.replace(/\d+/,n);if(/^\(?[가-하]/.test(tok))return tok.replace(/[가-하]/,K[(n-1)%14]);if(/^[ⅠⅡⅢⅣⅤ]/.test(tok))return tok.replace(/[ⅠⅡⅢⅣⅤ]/,R[(n-1)%10]);if(/^[①-⑳]/.test(tok))return C[(n-1)%15];return tok}
@@ -1405,7 +1411,7 @@ const dataBytes=u=>{const m=String(u).match(/^data:([^;]+);base64,(.*)$/);return
 /* ---------- Word(.docx) 만들기 ---------- */
 function docxBuild(blocks,f){
   const sp=fmtSpec(f),tw=mm=>Math.round(mm/25.4*1440),line=Math.round(sp.line*2.4),media=[];let pid=1;
-  const run=(t,o={})=>`<w:r><w:rPr><w:rFonts w:ascii="${xe(sp.font)}" w:hAnsi="${xe(sp.font)}" w:eastAsia="${xe(sp.font)}" w:cs="${xe(sp.font)}"/>${o.b?'<w:b/>':''}${o.c?`<w:color w:val="${o.c}"/>`:''}<w:sz w:val="${Math.round((o.sz||sp.body)*2)}"/><w:szCs w:val="${Math.round((o.sz||sp.body)*2)}"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
+  const run=(t,o={})=>{t=cleanTxt(t,sp.R);if(sp.R.noBold)o={...o,b:0};return `<w:r><w:rPr><w:rFonts w:ascii="${xe(sp.font)}" w:hAnsi="${xe(sp.font)}" w:eastAsia="${xe(sp.font)}" w:cs="${xe(sp.font)}"/>${o.b?'<w:b/>':''}${o.c?`<w:color w:val="${o.c}"/>`:''}<w:sz w:val="${Math.round((o.sz||sp.body)*2)}"/><w:szCs w:val="${Math.round((o.sz||sp.body)*2)}"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`};
   const para=(r,o={})=>`<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.pb?'<w:pageBreakBefore/>':''}<w:spacing w:before="${(o.before||0)*20}" w:after="${(o.after==null?6:o.after)*20}" w:line="${o.line||line}" w:lineRule="auto"/>${o.ind?`<w:ind w:left="${o.ind}" w:hanging="${o.hang||0}"/>`:''}${o.shd?`<w:shd w:val="clear" w:color="auto" w:fill="${o.shd}"/>`:''}${o.bdr?`<w:pBdr><w:left w:val="single" w:sz="24" w:space="8" w:color="${o.bdr}"/></w:pBdr>`:''}${o.jc?`<w:jc w:val="${o.jc}"/>`:''}</w:pPr>${r}</w:p>`;
   const B=[];
   for(const b of blocks){
@@ -1439,8 +1445,8 @@ function docxBuild(blocks,f){
 function pptxBuild(slides,f){
   const sp=fmtSpec(f),W=12192000,H=6858000,E=v=>Math.round(v*12700),font=xe(sp.font),media=[];
   const NS='xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
-  const rp=(sz,o={})=>`<a:rPr lang="ko-KR" sz="${Math.round(sz*100)}"${o.b?' b="1"':''} dirty="0">${o.c?`<a:solidFill><a:srgbClr val="${o.c}"/></a:solidFill>`:''}<a:latin typeface="${font}"/><a:ea typeface="${font}"/></a:rPr>`;
-  let sid=2;const box=(x,y,w,h,paras,o={})=>`<p:sp><p:nvSpPr><p:cNvPr id="${sid++}" name="Text ${sid}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="${o.geom||'rect'}"><a:avLst/></a:prstGeom>${o.fill?`<a:solidFill><a:srgbClr val="${o.fill}"/></a:solidFill>`:'<a:noFill/>'}${o.ln?`<a:ln w="12700"><a:solidFill><a:srgbClr val="${o.ln}"/></a:solidFill><a:prstDash val="dash"/></a:ln>`:''}</p:spPr><p:txBody><a:bodyPr wrap="square" lIns="91440" rIns="91440" tIns="45720" bIns="45720" anchor="${o.anchor||'t'}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${paras.map(p=>`<a:p><a:pPr algn="${o.algn||'l'}"><a:spcBef><a:spcPts val="${p.gap||600}"/></a:spcBef></a:pPr><a:r>${rp(p.sz,p)}<a:t>${xe(p.text)}</a:t></a:r></a:p>`).join('')||'<a:p><a:endParaRPr lang="ko-KR"/></a:p>'}</p:txBody></p:sp>`;
+  const rp=(sz,o={})=>`<a:rPr lang="ko-KR" sz="${Math.round(sz*100)}"${o.b&&!sp.R.noBold?' b="1"':''} dirty="0">${o.c?`<a:solidFill><a:srgbClr val="${o.c}"/></a:solidFill>`:''}<a:latin typeface="${font}"/><a:ea typeface="${font}"/></a:rPr>`;
+  let sid=2;const box=(x,y,w,h,paras,o={})=>`<p:sp><p:nvSpPr><p:cNvPr id="${sid++}" name="Text ${sid}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="${o.geom||'rect'}"><a:avLst/></a:prstGeom>${o.fill?`<a:solidFill><a:srgbClr val="${o.fill}"/></a:solidFill>`:'<a:noFill/>'}${o.ln?`<a:ln w="12700"><a:solidFill><a:srgbClr val="${o.ln}"/></a:solidFill><a:prstDash val="dash"/></a:ln>`:''}</p:spPr><p:txBody><a:bodyPr wrap="square" lIns="91440" rIns="91440" tIns="45720" bIns="45720" anchor="${o.anchor||'t'}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${paras.map(p=>`<a:p><a:pPr algn="${o.algn||'l'}"><a:spcBef><a:spcPts val="${p.gap||600}"/></a:spcBef></a:pPr><a:r>${rp(p.sz,p)}<a:t>${xe(cleanTxt(p.text,sp.R))}</a:t></a:r></a:p>`).join('')||'<a:p><a:endParaRPr lang="ko-KR"/></a:p>'}</p:txBody></p:sp>`;
   const slideXml=(s,i)=>{sid=2;let rels='',body='';const isCover=s.cover;
     body+=box(0,0,W,isCover?H:E(6),[],{fill:sp.main});
     if(isCover){body+=box(E(60),E(170),W-E(120),E(110),[{text:s.title,sz:40,b:1,c:'FFFFFF'}]);body+=box(E(60),E(285),W-E(120),E(80),(s.bullets||[]).map(t=>({text:t,sz:18,c:'E4E6EF'})));body+=box(E(60),E(240),E(120),E(6),[],{fill:sp.accent})}
@@ -1490,7 +1496,7 @@ function mdBlocks(md,sp){ // 마크다운 출력 형식 → 문서 블록 (번�
 }
 function sampleSpec(a){
   const f=fmtBy(a.formatId)||S.formats[0],sp=fmtSpec(f),today=fmtDate(sp.dateFmt),lead=`※ 이 파일은 "${a.title}" 에이전트가 만드는 결과물의 모양을 보여주는 샘플이에요. 내용은 모두 예시예요.`;
-  const head=[{t:'title',text:a.title.replace(/\s*\(.*\)$/,'')+' — 샘플'},{t:'sub',text:'작성일 '+today+(f?' · 문서 양식: '+f.name:'')},{t:'note',text:lead}];
+  const head=[{t:'title',text:a.title.replace(/\s*\(.*\)$/,'')+' (샘플)'},{t:'sub',text:'작성일 '+today+(f?' · 문서 양식: '+f.name:'')},{t:'note',text:lead}];
   if(a.name.startsWith('pptx-reporter')||/ppt|슬라이드|발표/i.test(a.name+a.title)&&!/검수|qa/i.test(a.title)){
     return{kind:'pptx',f,slides:[{cover:1,title:'3분기 실적 보고 (샘플)',bullets:['영업기획팀 · '+today,'※ "'+a.title+'" 에이전트 결과물 샘플']},{title:'핵심 요약',bullets:['3분기 매출 128.4억원, 전년 동기 대비 ▲12.3%','신제품 C 매출 비중 18% → 24%로 확대','4분기 목표: 누적 500억원 달성'],photo:'실제 작업 때는 무료 라이선스 사진(Unsplash, Pexels 등)으로 채워요'},{title:'분기별 매출 추이',bullets:['1분기 112.0억원','2분기 119.6억원 (▲6.8%)','3분기 128.4억원 (▲7.4%)'],src:'출처: 사내 매출 시스템, 기준일 '+today}, {title:'현장 사진',bullets:['신규 매장 오픈 (10월)','고객 체험 행사 참여 1,200명'],photo:'현장·제품 실사 사진이 들어가는 자리예요'},{title:'향후 계획',bullets:['4분기 판촉 집중 (11~12월)','신규 채널 2곳 입점','다음 보고: 2027년 1월']},{title:'출처',bullets:['사내 매출 시스템 (2026-10-05 추출)','사진: Unsplash (무료 라이선스) — 작업 시 sources.md에 기록']}]};
   }
@@ -1501,11 +1507,11 @@ function sampleSpec(a){
    'docx-writer':'## 개요\n신규 고객 관리 시스템 도입 계획을 보고함.\n## 추진 배경\n- 고객 문의 처리 시간이 평균 2.4일로 길어짐\n- 담당자별 기록 방식이 달라 인수인계가 어려움\n## 추진 내용\n| 구분 | 내용 | 일정 | 담당 |\n|---|---|---|---|\n## 기대 효과\n- 처리 시간 2.4일 → 1일 이내\n## 확인 필요 사항\n- [확인 필요] 예산 승인 일정',
    'mail-organizer':a.output,'news-researcher':a.output,'result-reporter':a.output,'meeting-minutes':a.output};
   blocks.push(...mdBlocks(rich[a.name.replace(/-\d+$/,'')]||a.output||'## 결과\n결과 내용이 여기에 들어가요.',sp));
-  const st=lines(a.steps);if(st.length)blocks.push({t:'h1',text:'참고: 이 에이전트가 일하는 순서'},...st.map((x,i)=>({t:'li',text:(i+1)+'. '+x})));
+  const st=sp.R.bodyOnly?[]:lines(a.steps);if(st.length)blocks.push({t:'h1',text:'참고: 이 에이전트가 일하는 순서'},...st.map((x,i)=>({t:'li',text:(i+1)+'. '+x})));
   return{kind:'docx',f,blocks};
 }
-function blocksHtml(blocks,sp){return blocks.map(b=>b.t==='title'?`<h1 style="color:#${sp.main};font-size:${sp.h1+4}pt;margin:0 0 2px">${h(b.text)}</h1>`:b.t==='sub'?`<div style="color:#7a7f94;margin-bottom:10px">${h(b.text)}</div>`:b.t==='h1'?`<h2 style="color:#${sp.main};font-size:${sp.h2}pt;margin:14px 0 6px">${h(b.text)}</h2>`:b.t==='h2'?`<h3 style="color:#${sp.main};font-size:${sp.h3}pt;margin:10px 0 4px">${h(b.text)}</h3>`:b.t==='li'?`<div style="padding-left:18px;text-indent:-12px">${h(b.text)}</div>`:b.t==='note'?`<div style="background:#f1f4ff;border-left:4px solid #4c7cf0;padding:8px 10px;margin:8px 0;font-size:.95em">${h(b.text)}</div>`:b.t==='table'?`<table style="margin:6px 0 10px">${b.rows.map((r,i)=>`<tr>${r.map(c=>i?`<td>${h(c)}</td>`:`<th style="background:#${sp.main}">${h(c)}</th>`).join('')}</tr>`).join('')}</table>`:b.t==='img'?`<figure style="margin:10px 0;text-align:center"><img src="${b.src}" style="max-width:100%;border:1px solid #ddd;border-radius:6px"><figcaption class="sm mut">${h(b.cap||'')}</figcaption></figure>`:`<p style="margin:4px 0">${h(b.text)}</p>`).join('')}
-function slidesHtml(slides,sp){return `<div class="sld-wrap">${slides.map((s,i)=>`<div class="sld${s.cover?' cv':''}" style="${s.cover?'background:#'+sp.main:''}"><div class="sld-bar" style="background:#${sp.main}"></div><b style="color:${s.cover?'#fff':'#'+sp.main}">${h(s.title)}</b><div class="sld-b">${(s.bullets||[]).map(t=>`<div>${s.cover?'':'• '}${h(t)}</div>`).join('')}</div>${s.photo?'<div class="sld-ph">📷 실사 사진 자리</div>':''}<span class="sld-n">${i+1}</span></div>`).join('')}</div>`}
+function blocksHtml(blocks,sp){const C=t=>h(cleanTxt(t,sp.R)),fw=sp.R.noBold?'font-weight:400;':'';return blocks.map(b=>{const h=C;return b.t==='title'?`<h1 style="color:#${sp.main};font-size:${sp.h1+4}pt;margin:0 0 2px">${h(b.text)}</h1>`:b.t==='sub'?`<div style="color:#7a7f94;margin-bottom:10px">${h(b.text)}</div>`:b.t==='h1'?`<h2 style="color:#${sp.main};font-size:${sp.h2}pt;margin:14px 0 6px">${h(b.text)}</h2>`:b.t==='h2'?`<h3 style="color:#${sp.main};font-size:${sp.h3}pt;margin:10px 0 4px">${h(b.text)}</h3>`:b.t==='li'?`<div style="padding-left:18px;text-indent:-12px">${h(b.text)}</div>`:b.t==='note'?`<div style="background:#f1f4ff;border-left:4px solid #4c7cf0;padding:8px 10px;margin:8px 0;font-size:.95em">${h(b.text)}</div>`:b.t==='table'?`<table style="margin:6px 0 10px">${b.rows.map((r,i)=>`<tr>${r.map(c=>i?`<td>${h(c)}</td>`:`<th style="background:#${sp.main}">${h(c)}</th>`).join('')}</tr>`).join('')}</table>`:b.t==='img'?`<figure style="margin:10px 0;text-align:center"><img src="${b.src}" style="max-width:100%;border:1px solid #ddd;border-radius:6px"><figcaption class="sm mut">${h(b.cap||'')}</figcaption></figure>`:`<p style="margin:4px 0">${h(b.text)}</p>`}).join('').replace(/<(h1|h2|h3|th) style="/g,'<$1 style="'+fw)}
+function slidesHtml(slides,sp){const esc=t=>h(cleanTxt(t,sp.R));return (h=>`<div class="sld-wrap">${slides.map((s,i)=>`<div class="sld${s.cover?' cv':''}" style="${s.cover?'background:#'+sp.main:''}"><div class="sld-bar" style="background:#${sp.main}"></div><b style="color:${s.cover?'#fff':'#'+sp.main}">${h(s.title)}</b><div class="sld-b">${(s.bullets||[]).map(t=>`<div>${s.cover?'':'• '}${h(t)}</div>`).join('')}</div>${s.photo?'<div class="sld-ph">📷 실사 사진 자리</div>':''}<span class="sld-n">${i+1}</span></div>`).join('')}</div>`)(esc)}
 function sampleFile(a){const s=sampleSpec(a),sp=fmtSpec(s.f);return s.kind==='pptx'?{name:fmtFile(sp,a.title+'_샘플','pptx'),blob:pptxBuild(s.slides,s.f)}:{name:fmtFile(sp,a.title+'_샘플','docx'),blob:docxBuild(s.blocks,s.f)}}
 const samplePrompt=a=>`${a.name} 에이전트로 샘플 결과물을 하나 만들어줘.\n- 주제: (예시) 이번 달 업무 현황\n- 내용은 예시 데이터로 채우고, 파일 첫 줄에 "샘플"이라고 표시해줘\n- 결과 파일은 samples/ 폴더에 저장하고, 끝나면 결과 보고해줘`;
 function sampleDlg(id){const a=agentBy(id),s=sampleSpec(a),sp=fmtSpec(s.f);
@@ -1665,7 +1671,7 @@ HELP.manual=['📘','사용 설명서','실제 화면 그림이 들어간 설명
 
 /* ---------- 시작 ---------- */
 load();
-S.datasets=S.datasets||[];S.meta.hideHelp=S.meta.hideHelp||{};S.formats.forEach(f=>{if(f.numFmt==null)f.numFmt=NUMFMT_STD});
+S.datasets=S.datasets||[];S.meta.hideHelp=S.meta.hideHelp||{};S.formats.forEach(f=>{if(f.numFmt==null)f.numFmt=NUMFMT_STD;if(f.writeRule==null)f.writeRule=WRITE_RULE});save();
 render();
 if(!S.meta.onboarded)wizard(0);
 
