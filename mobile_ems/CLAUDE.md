@@ -202,3 +202,7 @@
 - Rev73(사용자 지적 '경고가 일정 시간 지나고 계속 떠 있다'): 원인은 두 가지였다. ① 모선 구성 점검(busctl.present · units)이 통신이 끊긴 장비를 '없는 전원'으로 봐서 통신 두절 때마다 bus.plan 경보를 올렸다 → 가져온 장비(fleet.installed, ever 기준)로 본다. 철수 처리(forget)한 장비만 빠진다. ② 복귀했지만 확인하지 않은 경보가 끝없이 남았다 → 등급 3 · 4 는 `hmi.alarm_hold_min`(기본 10분, 0 이면 끔) 뒤 목록에서 내리고 일지에 '자동 정리'로 남긴다. 등급 1 · 2 와 사건 경보는 확인할 때까지 둔다.
 - 전체 빌드 순서(묶음 스크립트는 작업 폴더에 따로 두지 않으므로 여기 적는다): ① VERSION 올리고 원본 커밋 ② 상태 폴더(config/state_sim)를 지우고 `--plain` 서버(8088)에서 layout_check · link_check · load_link_check · config_sweep_check ③ 서버를 내리고 `git checkout -- config/runtime.json`, 상태 폴더 삭제 ④ 기본 구성 서버에서 `tools/build_fmsite.py --fetch` · `docs/ppt/capture.js` · `docs/ppt/to_jpg.py` ⑤ 서버를 내리고 `docs/build_all.py --measure` ⑥ 커밋 후 `--zip`. 약 1시간. **점검 도구는 하나마다 서버를 새로 켠다** — link_check 가 빼 둔 장비(철수 처리 전)가 남아 load_link_check 가 어긋남 6건을 냈다(Rev73, 단독 실행은 0건).
 - 이동형 배전체계 기술자료는 사용자 확정본을 낸다(Rev73~): `docs/ppt/base/IFPS_이동형배전체계_무정전구성_기술자료_최종.pptx`(저장소 제외)가 있으면 build_all 의 `pd_final` 이 그것을 docs/out 에 쓰고 표지의 리비전 · 연월만 고친다. 이 파일이 없으면 build_pd_deck.js 의 옛 판이 나가므로 주의. 확정본을 고치면(rev73_ch6 의 edit5 ~ edit10) 큰 PNG 를 JPG 로 줄여 이 자리에 다시 둔다.
+
+## 에이전트(Rev73~, 사용자 요청 "지금까지 설계한 방향과 내용을 기반으로 에이전트 구성")
+- 저장소 맨 위 `.claude/agents/` 에 5개: `tpcs-program`(프로그램 수정 · 시험), `tpcs-release`(전체 빌드 — 사용자가 요청할 때만), `pd-design-review`(배전체계 계산 · 적용값), `pd-deck-editor`(배전체계 기술자료 확정본 편집), `field-image`(실사형 그림 생성 · 검수).
+- 규칙의 원본은 이 CLAUDE.md 다. 규칙이 바뀌면 해당 에이전트 파일도 같이 고친다(에이전트는 요약본).
