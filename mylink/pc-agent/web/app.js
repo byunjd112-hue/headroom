@@ -449,8 +449,8 @@ function RemoteView() {
   function queueMove(p) { if (!pendingMove) requestAnimationFrame(flushMove); pendingMove = p; }
   let scrollAccX = 0;
   function wheel(dxPx, dyPx) {
-    scrollAcc += dyPx * 5;                 // finger down -> content down -> wheel up
-    scrollAccX -= dxPx * 5;                // finger left -> content left -> wheel right
+    scrollAcc += dyPx * 6;                 // finger down -> content down -> wheel up
+    scrollAccX -= dxPx * 6;                // finger left -> content left -> wheel right
     const y = Math.trunc(scrollAcc / 30) * 30, x = Math.trunc(scrollAccX / 30) * 30;
     if (x || y) { send({ t: 'w', y, x }); scrollAcc -= y; scrollAccX -= x; }
   }
@@ -489,6 +489,7 @@ function RemoteView() {
         if (tap && !tap.moved) { send({ t: 'click', ...cur, b: 1, n: 1 }); tap = null; if (navigator.vibrate) navigator.vibrate(25); }
       }, 600);
     } else if (mode === 'drag') { lead(p); send({ t: 'm', ...p }); send({ t: 'b', b: 0, d: true }); dragging = true; }
+    else if (mode === 'scroll') { lead(p); send({ t: 'm', ...p }); } // the wheel acts on whatever is under the finger
     else if (mode === 'point') {
       lead(p); queueMove(p);
       longTimer = setTimeout(() => {       // long press = right click
