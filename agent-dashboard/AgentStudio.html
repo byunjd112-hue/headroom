@@ -362,6 +362,49 @@ details.dmore[open]{padding-bottom:14px}
 .mi{border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:12px;padding:12px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;text-align:center}
 .mi:hover{border-color:var(--pink)}.mi span{font-size:22px}.mi b{font-size:13.5px}.mi i{font-style:normal;font-size:11.5px;color:var(--mut)}
 .mi.del b{color:var(--red,#e5484d)}
+.xtop>label.f:first-child{width:80px;flex:none}.xtop label.f{margin-top:0}
+.xtabs .btn:not(.p){background:#fff;border:1px solid var(--line)}
+.tg{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;font-size:12.5px;font-weight:700;flex:none}
+.tg input{position:absolute;opacity:0;width:0;height:0}
+.tg i{width:38px;height:22px;border-radius:12px;background:#cfd3df;position:relative;transition:.15s}
+.tg i:after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tg input:checked+i{background:linear-gradient(90deg,#f0437f,#a64bd6)}
+.tg input:checked+i:after{left:19px}
+.tg input:focus-visible+i{outline:2px solid #7c6cff;outline-offset:2px}
+.xlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:12px}
+.xit{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;border-top:3px solid var(--pink);min-width:0}
+.xit.off{opacity:.62;border-top-color:#cfd3df}
+.xh{display:flex;gap:10px;align-items:flex-start}
+.xh b{word-break:keep-all}
+.xic{font-size:22px;line-height:1}
+.xags a{text-decoration:none}
+.xst-row{display:flex;flex-wrap:wrap;gap:6px}
+.xst{font-size:11.5px;border-radius:20px;padding:2px 9px;background:#f1f2f7;color:#5b6075}
+.xst.ok{background:#e6f7ee;color:#1b7a46}
+.xst.warn{background:#fff4e0;color:#a85b00}
+.xed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.xpvc{position:sticky;top:76px}
+.xpvc .pved{min-height:54vh}
+.xintro summary{cursor:pointer;list-style:none}
+.xintro summary::-webkit-details-marker{display:none}
+.g3x{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.g3x>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.g3x p{margin:4px 0 0;font-size:13px;line-height:1.6}
+.xtabs{margin-bottom:14px;flex-wrap:wrap;gap:6px}
+.xtpl{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
+.tool.has{border-color:#8fd3ad;background:rgba(27,122,70,.05)}
+.bcl{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.bc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.bcn{font-size:15px;font-weight:800;color:#c2185b}
+.agc.miss{border-color:#f0a35b;background:#fff4e0}
+.xtbl{width:100%;border-collapse:collapse}
+.xtbl th,.xtbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+body.dark .xit,body.dark .bc,body.dark .g3x>div{border-color:#33375a}
+body.dark .xst{background:#23263f;color:#d5d8ea}
+body.dark .xst.ok{background:#173a2a;color:#8fe0b4}
+body.dark .xst.warn{background:#3d2e14;color:#ffcf8a}
+body.dark .bcn{color:#ff8fb6}
+@media(max-width:900px){.xed{grid-template-columns:minmax(0,1fr)}.xpvc{position:static}.g3x{grid-template-columns:minmax(0,1fr)}.bcl,.xlist{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -703,7 +746,7 @@ function render(){
   $('#ttl').textContent=(NAV.find(n=>n&&n[0]===view)||[])[2]||'';
   const on=navigator.onLine; $('#net').className='pill'+(on?' ok':''); $('#net').textContent=(on?'온라인':'오프라인 사용 중')+(memOnly?' · 저장 불가':'');
   document.body.classList.toggle('big',!!S.meta.big);
-  $('#view').innerHTML=helpBox(view)+({dash:vDash,agents:vAgents,tpl:vTpl,builder:vBuilder,fmt:vFmt,tasks:vTasks,results:vResults,deploy:vDeploy,guide:vGuide,analysis:vAnalysis,manual:vManual,meet:vMeet,trans:vTrans,research:vRes,pptx:vPpt,flow:vFlow})[view]();
+  $('#view').innerHTML=helpBox(view)+({dash:vDash,agents:vAgents,tpl:vTpl,builder:vBuilder,fmt:vFmt,tasks:vTasks,results:vResults,deploy:vDeploy,guide:vGuide,analysis:vAnalysis,manual:vManual,meet:vMeet,trans:vTrans,research:vRes,pptx:vPpt,flow:vFlow,skills:vSkills,cmds:vCmds})[view]();
   if(view==='builder')pv();
 }
 function series(days){
@@ -3177,6 +3220,288 @@ const _manDl18=manDl;manDl=function(kind){if(kind!=='docx')return _manDl18(kind)
  add.reverse().forEach(q=>{if(!FAQ.some(f=>f[0]===q[0]))FAQ.splice(1,0,q)});
  const g=[['Claude Code','Claude가 내 컴퓨터의 파일을 직접 만들고 고치며 일하는 프로그램. 데스크톱 앱의 Code 화면, 터미널, VS Code에서 써요.'],['적용','만든 에이전트 파일을 Claude Code가 읽는 폴더(.claude/agents)에 넣는 것.'],['작업 폴더','Claude Code를 열어 일하는 폴더. 결과 파일이 여기에 생겨요.'],['.claude 폴더','Claude Code가 설정과 에이전트를 보관하는 폴더. 이름이 점(.)으로 시작해서 Mac에서는 숨겨져 있어요.'],['연결 작업','여러 에이전트가 차례로 일하게 묶은 것. 앞 단계 결과가 다음 단계로 넘어가요.'],['함께 시키기','여러 에이전트가 동시에 일하게 하는 것.'],['버전','에이전트를 고칠 때마다 남는 예전 모습. 언제든 그때로 돌아갈 수 있어요.'],['백업','모든 내용을 파일 하나로 저장해 두는 것.']];
  const k=GLOSS.findIndex(x=>x[0]==='에이전트');g.reverse().forEach(x=>{if(!GLOSS.some(y=>y[0]===x[0]))GLOSS.splice(k+1,0,x)})})();
+
+/* ---------- ext19: 스킬과 명령어 모음 (만들기, 고치기, 켜고 끄기, 적용) ---------- */
+// 기본 명령어 안내 (Claude Code 공식 문서 2026년 12월 기준)
+const BCMD_CAT=[['star','⭐ 처음엔 이것만'],['talk','💬 대화 관리'],['prep','🧰 준비와 설정'],['check','🔍 확인과 점검'],['work','🛠️ 작업 도구'],['acct','👤 계정과 화면']];
+const BCMD=[
+ ['/help','','도움말과 쓸 수 있는 명령어를 보여 줘요.','뭘 눌러야 할지 모를 때 가장 먼저 쳐 보세요.','star'],
+ ['/clear','/reset, /new','대화를 비우고 새로 시작해요.','다른 일을 시작할 때 쓰면 앞 대화가 섞이지 않아요.','star'],
+ ['/compact','','지금까지 대화를 짧게 요약해 자리를 비워요. 뒤에 남길 내용을 적을 수 있어요.','대화가 길어져 느려지거나 엉뚱해질 때. 예: /compact 보고서 목차는 꼭 남겨 줘','star'],
+ ['/rewind','/undo, /checkpoint','파일과 대화를 앞 시점으로 되돌려요.','Claude가 고친 내용이 마음에 들지 않을 때.','star'],
+ ['/resume','/continue','지난 대화를 골라 이어서 해요.','어제 하던 일을 이어 갈 때.','star'],
+ ['/model','','쓸 모델을 바꾸고 기본값으로 저장해요.','어려운 일은 더 똑똑한 모델로, 쉬운 일은 빠른 모델로.','star'],
+ ['/usage','/cost, /stats','이번 대화에 쓴 양과 요금제 한도를 보여 줘요.','얼마나 썼는지 궁금할 때.','star'],
+ ['/exit','/quit','Claude Code를 끝내요.','일을 마쳤을 때.','star'],
+ ['/context','','대화 공간을 얼마나 썼는지 칸 그림으로 보여 줘요.','/compact 할 때가 됐는지 볼 때.','talk'],
+ ['/export','','지금 대화를 글 파일로 내보내요. 뒤에 파일 이름을 적을 수 있어요.','대화 내용을 보관하거나 동료에게 보낼 때.','talk'],
+ ['/copy','','Claude의 마지막 답을 복사해요.','답을 메일이나 문서에 붙여 넣을 때.','talk'],
+ ['/btw','','지금 하던 일을 흐트러뜨리지 않고 곁가지 질문을 해요.','일하는 중에 잠깐 궁금한 것을 물을 때.','talk'],
+ ['/plan','','바로 고치지 않고 계획부터 세우게 해요.','큰일을 맡기기 전에 어떻게 할지 먼저 보고 싶을 때.','talk'],
+ ['/init','','이 폴더용 CLAUDE.md(프로젝트 안내 파일)를 처음 만들어요.','새 작업 폴더에서 처음 시작할 때 한 번.','prep'],
+ ['/memory','','CLAUDE.md와 Claude가 기억하는 내용을 열어 고쳐요.','늘 지켜야 할 말투나 규칙을 적어 둘 때.','prep'],
+ ['/agents','','에이전트를 어디에 두는지 알려 줘요. 에이전트는 .claude/agents 폴더에 들어가요.','Agent Studio로 만든 에이전트가 들어갈 자리를 확인할 때.','prep'],
+ ['/skills','','설치된 스킬 목록을 보고, 찾고, 보이거나 숨겨요.','이 화면에서 만든 스킬이 잘 들어갔는지 볼 때.','prep'],
+ ['/add-dir','','다른 폴더도 함께 쓰게 추가해요.','자료가 다른 폴더에 있을 때.','prep'],
+ ['/permissions','/allowed-tools','Claude가 묻지 않고 해도 되는 일, 꼭 물어볼 일을 정해요.','매번 허락을 묻는 게 번거로울 때.','prep'],
+ ['/config','/settings','설정 화면을 열어요.','테마, 편집 방식 같은 설정을 바꿀 때.','prep'],
+ ['/mcp','','바깥 서비스 연결(MCP)을 관리해요.','메일, 일정 같은 서비스를 연결할 때.','prep'],
+ ['/plugin','','플러그인을 찾고 설치하고 관리해요.','남이 만든 기능 묶음을 쓰고 싶을 때.','prep'],
+ ['/hooks','','자동 실행 설정(훅)을 보여 줘요.','고급 기능이에요. 처음엔 몰라도 돼요.','prep'],
+ ['/effort','','생각을 얼마나 깊게 할지 정해요.','어려운 문제라 더 꼼꼼히 생각하게 할 때.','prep'],
+ ['/status','','버전, 모델, 계정, 연결 상태를 보여 줘요.','뭔가 이상할 때 상태부터 볼 때.','check'],
+ ['/doctor','/checkup','설치 상태를 점검하고 고칠 방법을 알려 줘요.','명령어가 안 먹거나 오류가 날 때.','check'],
+ ['/diff','','Claude가 바꾼 내용을 비교해 보여 줘요.','무엇이 바뀌었는지 확인할 때.','check'],
+ ['/tasks','','뒤에서 돌아가는 작업을 보여 줘요.','오래 걸리는 일이 아직 하는 중인지 볼 때.','check'],
+ ['/code-review','/review','바뀐 코드를 검토해요.','개발 일을 맡길 때. 사무 문서에는 잘 안 써요.','work'],
+ ['/security-review','','바뀐 내용에 보안 문제가 없는지 봐요.','개발 일을 맡길 때.','work'],
+ ['/simplify','','바뀐 코드를 더 깔끔하게 다듬어요.','개발 일을 맡길 때.','work'],
+ ['/loop','','같은 일을 정해 둔 간격으로 되풀이해요.','예: /loop 30m 새 메일 확인해서 정리해 줘','work'],
+ ['/feedback','','Claude Code 만든 곳에 의견이나 문제를 보내요.','오류를 알리고 싶을 때.','work'],
+ ['/login','','계정으로 로그인해요.','처음 쓸 때나 계정을 바꿀 때.','acct'],
+ ['/logout','','로그아웃해요.','다른 사람 컴퓨터에서 썼을 때.','acct'],
+ ['/theme','','밝은 화면, 어두운 화면을 바꿔요.','눈이 편한 색으로 바꿀 때.','acct'],
+ ['/statusline','','아래쪽 상태 줄 모양을 정해요.','고급 기능이에요.','acct'],
+ ['/terminal-setup','','Shift+Enter 줄바꿈 같은 키 설정을 맞춰요.','줄바꿈이 안 될 때.','acct']];
+const BCMD_GONE=[['/pr-comments','없어졌어요. Claude에게 PR 댓글을 보여 달라고 말로 부탁하세요.'],['/vim','없어졌어요. /config 의 편집 방식에서 바꿔요.'],['/cost','지금은 /usage 와 같은 명령어예요.']];
+const XTOOLS=['Read','Write','Edit','Bash','Glob','Grep','WebSearch','WebFetch'];
+// 스킬 모음
+const SK_TPL=[
+ {name:'minutes-to-tasks',icon:'🗒️',title:'회의록에서 할 일 뽑기',desc:'회의 녹음, 받아쓰기, 메모를 회의록으로 정리하고 할 일과 담당자, 마감을 뽑을 때 써요.',steps:'회의 자료를 읽고 날짜, 참석자, 안건을 확인해요\n회의록 형식으로 정리해요\n결정 사항과 할 일, 담당자, 마감을 표로 뽑아요\n할 일은 할 일 목록에 넣어요',agents:['meeting-minutes','todo-tracker'],rules:'말하지 않은 내용은 지어내지 않아요\n담당자나 마감이 없으면 (미정)으로 적어요',hint:'[녹음 또는 메모 파일]'},
+ {name:'weekly-report-writing',icon:'🗓️',title:'주간 업무 보고 쓰기',desc:'이번 주 한 일과 다음 주 할 일을 회사 양식에 맞춘 주간 보고로 만들 때 써요.',steps:'이번 주 작업 기록과 메모를 모아요\n한 일, 문제와 해결, 다음 주 계획으로 나눠요\n회사 문서 양식에 맞춰 정리해요',agents:['weekly-report','format-guardian'],rules:'숫자와 날짜는 원래 자료 그대로 써요\n한 항목은 두 줄을 넘기지 않아요',hint:''},
+ {name:'report-to-docx',icon:'📝',title:'보고서를 워드로 만들기',desc:'메모나 자료를 회사 양식의 워드(docx) 보고서로 만들고 검수까지 할 때 써요.',steps:'자료를 읽고 목차를 먼저 보여 줘요\n목차가 정해지면 본문을 써요\n워드 파일로 저장해요\n최종 검수를 받아 고쳐요',agents:['docx-writer','qa-reviewer'],rules:'출처가 있는 숫자만 써요\n저장 전에 맞춤법을 점검해요',hint:'[주제 또는 자료 파일]'},
+ {name:'research-to-ppt',icon:'📊',title:'조사해서 발표자료 만들기',desc:'주제를 조사하고 그 결과로 발표용 PPT를 만들 때 써요.',steps:'조사 계획을 보여 주고 확인을 받아요\n자료를 찾아 출처와 함께 정리해요\n정리한 내용으로 PPT를 만들어요\n검수 후 고쳐요',agents:['deep-researcher','pptx-reporter','qa-reviewer'],rules:'모든 숫자에 출처를 달아요\n한 장에 핵심 메시지는 하나만',hint:'[주제]'},
+ {name:'mail-triage',icon:'📬',title:'메일 정리와 회신 초안',desc:'쌓인 메일을 급한 것, 회신할 것, 참고로 나누고 회신 초안을 쓸 때 써요.',steps:'메일을 읽고 세 묶음으로 나눠요\n회신할 메일마다 짧은 초안을 써요\n할 일은 따로 목록으로 뽑아요',agents:['mail-organizer'],rules:'초안은 보내지 않고 보여 주기만 해요\n존댓말을 써요',hint:''},
+ {name:'excel-insight',icon:'📈',title:'엑셀 자료 분석',desc:'엑셀이나 CSV 자료의 합계, 추세, 눈에 띄는 점을 찾아 정리할 때 써요.',steps:'자료의 열과 기간을 먼저 확인해요\n합계, 평균, 증감을 계산해요\n눈에 띄는 점 세 가지를 뽑아요\n표와 그래프로 정리해요',agents:['data-analyst','numbers-analyst'],rules:'계산식을 함께 보여 줘요\n원본 파일은 고치지 않아요',hint:'[엑셀 파일]'},
+ {name:'translate-check',icon:'🌐',title:'번역과 용어 점검',desc:'문서를 번역하면서 회사 용어집과 서식을 그대로 지킬 때 써요.',steps:'용어집이 있으면 먼저 읽어요\n서식을 유지하며 번역해요\n용어가 맞게 쓰였는지 다시 확인해요',agents:['translator-editor'],rules:'고유명사는 원문을 괄호로 함께 적어요',hint:'[파일] [언어]'},
+ {name:'doc-summary',icon:'📚',title:'긴 자료 한 장 요약',desc:'긴 PDF나 문서를 한 장짜리 요약으로 만들 때 써요.',steps:'전체를 읽고 핵심 주장 세 가지를 뽑아요\n숫자와 근거를 정리해요\n한 장 요약으로 써요',agents:['doc-summarizer'],rules:'쪽 번호를 함께 적어요',hint:'[파일]'},
+ {name:'news-brief',icon:'🔎',title:'업계 뉴스 브리핑',desc:'정한 키워드의 최근 기사를 모아 출처와 함께 짧게 브리핑할 때 써요.',steps:'최근 기사를 찾아요\n중복을 빼고 중요한 순서로 고르기\n기사마다 세 줄 요약과 출처를 달아요',agents:['news-researcher'],rules:'날짜가 오래된 기사는 빼요\n출처 링크를 꼭 달아요',hint:'[키워드]'},
+ {name:'grant-search',icon:'🏛️',title:'지원사업 찾아 정리',desc:'우리 회사에 맞는 정부, 지자체 지원사업을 찾아 마감과 조건을 정리할 때 써요.',steps:'회사 조건(업종, 규모, 지역)을 확인해요\n맞는 지원사업을 찾아요\n마감, 지원 금액, 조건을 표로 정리해요\n문서로 저장해요',agents:['policy-finder','docx-writer'],rules:'마감이 지난 사업은 빼요\n공고 원문 링크를 달아요',hint:'[업종이나 키워드]'},
+ {name:'final-check',icon:'✅',title:'내보내기 전 최종 점검',desc:'문서를 보내거나 올리기 전에 오타, 숫자, 양식을 마지막으로 점검할 때 써요.',steps:'오타와 띄어쓰기를 봐요\n숫자와 날짜가 앞뒤로 맞는지 봐요\n회사 양식에 맞는지 봐요\n고칠 곳을 목록으로 보여 줘요',agents:['qa-reviewer','format-guardian'],rules:'직접 고치기 전에 목록부터 보여 줘요',hint:'[파일]'},
+ {name:'deadline-check',icon:'📅',title:'마감 일정 점검',desc:'이번 주와 다음 주 마감, 늦어진 일을 한눈에 볼 때 써요.',steps:'일정과 할 일 목록을 읽어요\n마감이 가까운 순서로 정리해요\n늦어진 일과 다음 할 행동을 적어요',agents:['schedule-manager','todo-tracker'],rules:'날짜는 YYYY-MM-DD 로 써요',hint:''}];
+// 명령어 모음
+const CM_TPL=[
+ {name:'summarize',icon:'📚',title:'한 장 요약',desc:'파일이나 글을 한 장으로 요약해요',hint:'[파일 또는 글]',body:'$ARGUMENTS 의 내용을 읽고 한 장으로 요약해 줘.\n\n1. 핵심 주장 세 가지\n2. 중요한 숫자와 근거\n3. 내가 해야 할 일',agents:['doc-summarizer'],rules:'원문에 없는 내용은 쓰지 않아요'},
+ {name:'weekly',icon:'🗓️',title:'주간 보고',desc:'이번 주 업무 보고를 만들어요',hint:'',body:'이번 주에 한 일과 다음 주 계획으로 주간 업무 보고를 만들어 줘.\n추가로 넣을 내용: $ARGUMENTS',agents:['weekly-report'],rules:''},
+ {name:'minutes',icon:'🗒️',title:'회의록',desc:'녹음이나 메모로 회의록을 만들어요',hint:'[녹음 또는 메모 파일]',body:'$ARGUMENTS 로 회의록을 만들어 줘. 결정 사항, 할 일, 담당자, 마감을 표로 정리해 줘.',agents:['meeting-minutes'],rules:'말하지 않은 내용은 지어내지 않아요'},
+ {name:'translate',icon:'🌐',title:'번역',desc:'파일을 원하는 언어로 번역해요',hint:'[파일] [언어]',body:'$0 파일을 $1 로 번역해 줘. 서식과 표는 그대로 두고, 용어집이 있으면 따라 줘.',agents:['translator-editor'],rules:''},
+ {name:'mail-reply',icon:'📬',title:'메일 회신 초안',desc:'받은 메일에 대한 회신 초안을 써요',hint:'[받은 메일 내용]',body:'아래 메일에 보낼 정중한 회신 초안을 써 줘. 보내지는 말고 보여 주기만 해 줘.\n\n$ARGUMENTS',agents:['mail-organizer'],rules:'존댓말을 써요'},
+ {name:'proofread',icon:'✍️',title:'맞춤법 교정',desc:'문서의 맞춤법과 띄어쓰기를 고쳐요',hint:'[파일]',body:'$ARGUMENTS 의 맞춤법, 띄어쓰기, 어색한 문장을 고쳐 줘. 고친 곳은 표로 보여 줘.',agents:['translator-editor'],rules:'뜻은 바꾸지 않아요'},
+ {name:'todo',icon:'📌',title:'오늘 할 일',desc:'오늘 할 일을 급한 순서로 정리해요',hint:'',body:'지금 할 일 목록과 일정을 보고 오늘 할 일을 급한 순서로 정리해 줘. $ARGUMENTS',agents:['todo-tracker'],rules:''},
+ {name:'ppt',icon:'📊',title:'발표자료',desc:'주제로 발표용 PPT를 만들어요',hint:'[주제]',body:'$ARGUMENTS 를 주제로 발표자료를 만들어 줘. 먼저 목차를 보여 주고 확인을 받은 뒤 만들어 줘.',agents:['pptx-reporter'],rules:'한 장에 핵심 메시지는 하나만'},
+ {name:'news',icon:'🔎',title:'뉴스 모으기',desc:'키워드로 최근 기사를 모아요',hint:'[키워드]',body:'$ARGUMENTS 관련 최근 기사를 모아 기사마다 세 줄 요약과 출처를 달아 줘.',agents:['news-researcher'],rules:'출처 링크를 꼭 달아요'},
+ {name:'check',icon:'✅',title:'최종 검수',desc:'보내기 전에 문서를 마지막으로 점검해요',hint:'[파일]',body:'$ARGUMENTS 를 보내기 전에 오타, 숫자, 날짜, 양식을 점검하고 고칠 곳을 목록으로 보여 줘.',agents:['qa-reviewer'],rules:''},
+ {name:'explain',icon:'💡',title:'쉽게 설명',desc:'어려운 말이나 자료를 쉽게 풀어 줘요',hint:'[어려운 말 또는 파일]',body:'$ARGUMENTS 를 처음 듣는 사람도 알 수 있게 쉬운 말과 예시로 설명해 줘.',agents:[],rules:''},
+ {name:'excel',icon:'📈',title:'엑셀 분석',desc:'엑셀 자료를 분석해 요점을 뽑아요',hint:'[엑셀 파일]',body:'$ARGUMENTS 자료의 합계, 증감, 눈에 띄는 점 세 가지를 표로 정리해 줘. 원본은 고치지 마.',agents:['data-analyst'],rules:''}];
+
+let XED=null,XTAB='mine';
+function XL(k){S.skills=S.skills||[];S.cmds=S.cmds||[];return k==='skill'?S.skills:S.cmds}
+const XK={skill:{v:'skills',n:'스킬',ic:'🪄',tpl:()=>SK_TPL,dir:'skills'},cmd:{v:'cmds',n:'명령어',ic:'⌨️',tpl:()=>CM_TPL,dir:'commands'}};
+const xBy=(k,id)=>XL(k).find(x=>x.id===id);
+function xHash(t){let a=0;for(let i=0;i<t.length;i++)a=(a*31+t.charCodeAt(i))|0;return a}
+const yq=v=>/^[\s"'\[{>|*&!%@`#-]|: |#|\n/.test(v)?JSON.stringify(v):v;
+function xNew(k,t){const L=XL(k),o=Object.assign({id:uid(),icon:XK[k].ic,title:'',name:'',desc:'',steps:'',body:'',agents:[],rules:'',hint:'',tools:[],manual:false,fork:'',model:'',extra:'',on:true,ap:{},updated:Date.now()},t?clone(t):{});
+ o.id=uid();o.ap={};let n=o.name||(k==='skill'?'my-skill':'my-command'),b=n,i=2;while(L.some(x=>x.name===n))n=b+'-'+i++;o.name=n;L.push(o);return o}
+function xAgentLine(n){const a=S.agents.find(x=>x.name===n)||TEMPLATES.find(x=>x.name===n);return `- @agent-${n} ${a?(a.title||'')+' ':''}에이전트에게 맡겨요`}
+function xMd(k,x){const fm=['---'];
+ if(k==='skill')fm.push('name: '+x.name);
+ fm.push('description: '+yq(x.desc||x.title||x.name));
+ if(x.hint)fm.push('argument-hint: '+yq(x.hint));
+ if(k==='skill'&&x.manual)fm.push('disable-model-invocation: true');
+ if(x.tools&&x.tools.length)fm.push('allowed-tools: '+x.tools.join(', '));
+ if(x.model)fm.push('model: '+x.model);
+ if(k==='skill'&&x.fork)fm.push('context: fork','agent: '+x.fork);
+ fm.push('---','');const B=[];
+ if(k==='skill'){B.push('# '+(x.title||x.name),'');const st=String(x.steps||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  if(st.length)B.push('## 순서',...st.map((s,i)=>(i+1)+'. '+s),'');
+  if(x.hint)B.push('## 받은 내용','$ARGUMENTS','')}
+ else{B.push(String(x.body||'').trim(),'')}
+ if(x.agents&&x.agents.length)B.push('## 함께 쓰는 에이전트',...x.agents.map(xAgentLine),'');
+ const ru=String(x.rules||'').split('\n').map(s=>s.trim()).filter(Boolean);if(ru.length)B.push('## 지켜야 할 규칙',...ru.map(s=>'- '+s),'');
+ if(x.extra&&x.extra.trim())B.push(x.extra.trim(),'');
+ return fm.join('\n')+'\n'+B.join('\n').replace(/\n{3,}/g,'\n\n').trim()+'\n'}
+function xParse(k,txt,x){x=x||{};const m=String(txt).replace(/\r/g,'').match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);let fm='',body=String(txt).replace(/\r/g,'');if(m){fm=m[1];body=m[2]}
+ const F={};fm.split('\n').forEach(l=>{const q=l.match(/^([A-Za-z-]+):\s*(.*)$/);if(q){let v=q[2].trim();if(/^".*"$/.test(v)){try{v=JSON.parse(v)}catch(e){v=v.slice(1,-1)}}else if(/^'.*'$/.test(v))v=v.slice(1,-1);F[q[1]]=v}});
+ if(F.name)x.name=slug(F.name)||x.name;if('description' in F)x.desc=F.description;x.hint=F['argument-hint']||'';x.manual=F['disable-model-invocation']==='true';
+ x.tools=F['allowed-tools']?F['allowed-tools'].split(/[,\s]+/).filter(Boolean):[];x.model=F.model||'';x.fork=F.context==='fork'?(F.agent||'general-purpose'):'';
+ const L=body.split('\n'),secs=[];let cur={h:null,l:[]};L.forEach(l=>{const t=l.match(/^## (.+)$/);if(t){secs.push(cur);cur={h:t[1].trim(),l:[]}}else cur.l.push(l)});secs.push(cur);
+ const known=k==='skill'?['순서','받은 내용','함께 쓰는 에이전트','지켜야 할 규칙']:['함께 쓰는 에이전트','지켜야 할 규칙'],extra=[];let head=[];
+ x.agents=[];x.rules='';if(k==='skill')x.steps='';
+ secs.forEach(s=>{const tx=s.l.join('\n').trim();if(s.h==null){head=s.l;return}
+  if(!known.includes(s.h)){extra.push('## '+s.h+'\n'+tx);return}
+  if(s.h==='순서')x.steps=s.l.map(l=>l.replace(/^\s*(\d+[.)]|[-*])\s*/,'').trim()).filter(Boolean).join('\n');
+  else if(s.h==='함께 쓰는 에이전트')x.agents=[...new Set([...tx.matchAll(/@agent-([a-z0-9-]+)/g)].map(q=>q[1]))];
+  else if(s.h==='지켜야 할 규칙')x.rules=s.l.map(l=>l.replace(/^\s*[-*]\s*/,'').trim()).filter(Boolean).join('\n')});
+ if(k==='skill'){const t=head.find(l=>/^# /.test(l));if(t)x.title=t.slice(2).trim();const rest=head.filter(l=>!/^# /.test(l)).join('\n').trim();if(rest)extra.unshift(rest)}
+ else x.body=head.join('\n').trim();
+ x.extra=extra.join('\n\n');
+ // 본문에 적은 @agent- 도 자동으로 함께 쓰는 에이전트에 넣기
+ const all=(k==='skill'?x.steps+'\n'+x.extra:x.body)+'\n'+x.rules;[...all.matchAll(/@agent-([a-z0-9-]+)/g)].forEach(q=>{if(!x.agents.includes(q[1]))x.agents.push(q[1])});
+ return x}
+function xMissing(x){return (x.agents||[]).filter(n=>!S.agents.some(a=>a.name===n))}
+function xState(k,x,sc){const a=(x.ap||{})[sc];if(!a)return x.on===false?null:['off2','아직 안 넣음'];if(x.on===false)return ['warn','꺼짐: 다음 적용 때 폴더에서 빠져요'];if(a.h!==xHash(xMd(k,x)))return ['warn','고친 내용 아직 안 넣음'];return ['ok','넣음 '+new Date(a.t).toLocaleDateString()]}
+function xBadges(k,x){return ['project','global'].map(sc=>{const s=xState(k,x,sc);return s?`<span class="xst ${s[0]}">${sc==='project'?'📁 프로젝트':'🌐 전체'}: ${s[1]}</span>`:''}).join('')}
+function xToggle(k,id,v){const x=xBy(k,id);x.on=v;save();render();toast(v?'켰어요. 적용하면 Claude에 들어가요':'껐어요. 다음에 적용하면 폴더에서 빠져요')}
+function xEdit(k,id){XED={k,id};go(XK[k].v)}
+function xAdd(k,i){const t=i==null?null:XK[k].tpl()[i];const x=xNew(k,t);(x.agents||[]).forEach(n=>ensureAgent(n));save();log((t?'모음에서 ':'새 ')+XK[k].n,x.title||x.name,'pink','＋');XED={k,id:x.id};go(XK[k].v)}
+function xAddAll(k){let n=0;XK[k].tpl().forEach(t=>{if(!XL(k).some(x=>x.name===t.name)){xNew(k,t);(t.agents||[]).forEach(a=>ensureAgent(a));n++}});save();render();toast(n?XK[k].n+' '+n+'개를 모두 넣었어요. 켜고 끄기로 고를 수 있어요':'이미 모두 들어 있어요')}
+function xDel(k,id){const x=xBy(k,id);if(!confirm('"'+(x.title||x.name)+'" '+XK[k].n+'을(를) 지울까요?\n이미 폴더에 넣은 파일은 그대로 남아요. 폴더에서도 빼려면 지우지 말고 끄기를 한 뒤 적용하세요.'))return;S[k==='skill'?'skills':'cmds']=XL(k).filter(y=>y.id!==id);if(XED&&XED.id===id)XED=null;closeModal();save();render()}
+function xDup(k,id){const x=xNew(k,xBy(k,id));x.title+=' (사본)';closeModal();save();XED={k,id:x.id};render()}
+function xCall(k,x){return '/'+x.name+(x.hint?' '+x.hint:'')}
+function xMore(k,id){const x=xBy(k,id);modal(`<h3>${h(x.icon)} ${h(x.title||x.name)}</h3><div class="col" style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+ <button class="btn" onclick="closeModal();xEdit('${k}','${id}')">✏️ 고치기</button><button class="btn" onclick="copy('${h(xCall(k,x))}');toast('복사했어요. Claude Code 입력창에 붙여 넣으세요')">📋 부르는 말 복사 (${h('/'+x.name)})</button>
+ <button class="btn" onclick="xDup('${k}','${id}')">📑 복제</button><button class="btn" onclick="xFile('${k}','${id}')">⇩ 파일 하나 받기</button><button class="btn" onclick="xDel('${k}','${id}')">🗑️ 지우기</button><button class="btn" onclick="closeModal()">닫기</button></div>`)}
+function xFile(k,id){const x=xBy(k,id);dl(k==='skill'?x.name+'_SKILL.md':x.name+'.md',xMd(k,x))}
+function xChips(k){const x=xBy(k,XED.id),have=x.agents||[],all=[...new Set([...S.agents.map(a=>a.name),...TEMPLATES.map(t=>t.name)])],names=XCH?all:all.filter(n=>have.includes(n)).concat(all.filter(n=>!have.includes(n)).slice(0,6));
+ return names.map(n=>{const a=S.agents.find(y=>y.name===n),t=a||TEMPLATES.find(y=>y.name===n),on=have.includes(n);return `<button type="button" class="agc ${on?'on':''}" onclick="xAg('${n}')">${on?'✓ ':''}${h(t.icon||'🤖')} ${h(t.title||n)}${a?'':' <small class="mut">(템플릿)</small>'}</button>`}).join('')+(XCH||all.length<=names.length?'':`<button type="button" class="agc" onclick="XCH=1;xForm()">＋ ${all.length-names.length}개 더 보기</button>`)+have.filter(n=>!all.includes(n)).map(n=>`<button type="button" class="agc on miss" onclick="xAg('${n}')" title="이 이름의 에이전트가 없어요">⚠️ ${h(n)}</button>`).join('')}
+function xAg(n){const x=xBy(XED.k,XED.id);x.agents=x.agents||[];if(x.agents.includes(n))x.agents=x.agents.filter(y=>y!==n);else{ensureAgent(n);x.agents.push(n)}xUp()}
+function xSet(f,v){const x=xBy(XED.k,XED.id);if(f==='name'){const s=slug(v);if(!s)return toast('영문 소문자, 숫자, 하이픈(-)으로 적어 주세요');if(XL(XED.k).some(y=>y.name===s&&y.id!==x.id))return toast('같은 이름이 이미 있어요');v=s}
+ if(f==='tools'){x.tools=x.tools||[];x.tools=x.tools.includes(v)?x.tools.filter(y=>y!==v):x.tools.concat(v)}else x[f]=v;xUp(f==='name'||f==='tools'||f==='manual'||f==='fork')}
+function xUp(full){if(!XED)return;const x=xBy(XED.k,XED.id);x.updated=Date.now();save();const p=$('#xpv');if(p&&document.activeElement!==p)p.value=xMd(XED.k,x);const c=$('#xcall');if(c)c.textContent=xCall(XED.k,x);if(full||!p)xForm()}
+function xPv(el){const k=XED.k,x=xBy(k,XED.id),keep=x.name;xParse(k,el.value,x);if(XL(k).some(y=>y.name===x.name&&y.id!==x.id))x.name=keep;x.updated=Date.now();save();xForm(1);const c=$('#xcall');if(c)c.textContent=xCall(k,x)}
+function xIns(t){const e=$('#xbody');if(!e)return;const a=e.selectionStart,b=e.selectionEnd;e.value=e.value.slice(0,a)+t+e.value.slice(b);e.focus();e.selectionStart=e.selectionEnd=a+t.length;xSet('body',e.value)}
+function xForm(keepFocus){if(!XED||!xBy(XED.k,XED.id))return;const k=XED.k,x=xBy(k,XED.id),w=$('#xform');if(!w)return;const af=keepFocus&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#xform')?document.activeElement.dataset.f:null;
+ const inp=(f,lab,sm,ph,area)=>`<label class="f">${lab}${sm?` <small>${sm}</small>`:''}${area?`<textarea data-f="${f}" rows="${area}" placeholder="${h(ph)}" oninput="xSet('${f}',this.value)" ${f==='body'?'id="xbody"':''}>${h(x[f]||'')}</textarea>`:`<input type="text" data-f="${f}" value="${h(x[f]||'')}" placeholder="${h(ph)}" ${f==='name'?`onchange="xSet('name',this.value)"`:`oninput="xSet('${f}',this.value)"`}>`}</label>`;
+ const miss=xMissing(x);
+ w.innerHTML=`<div class="row xtop" style="gap:8px;align-items:flex-end">${inp('icon','아이콘','','🪄')}<div style="flex:1;min-width:160px">${inp('title','보이는 이름','','예: 회의록에서 할 일 뽑기')}</div></div>
+ ${inp('name','부르는 이름',`영문 소문자, 숫자, 하이픈. Claude Code에서 /${h(x.name)} 로 불러요`,'예: minutes-to-tasks')}
+ ${inp('desc',k==='skill'?'언제 쓰나요':'무엇을 하나요',k==='skill'?'Claude가 이 글을 보고 알아서 꺼내 써요. 구체적일수록 잘 맞아요':'/ 를 쳤을 때 목록에 보이는 설명',k==='skill'?'예: 회의 녹음이나 메모로 회의록을 만들고 할 일을 뽑을 때 써요.':'예: 파일을 한 장으로 요약해요',2)}
+ ${k==='skill'?inp('steps','순서','한 줄에 하나씩. 번호는 저절로 붙어요','자료를 읽어요\n정리해요\n저장해요',4)
+  :`${inp('body','시킬 일','Claude에게 보낼 글이에요','$ARGUMENTS 의 내용을 읽고 한 장으로 요약해 줘.',5)}<div class="row" style="gap:6px;margin:-4px 0 10px"><span class="sm mut">넣기:</span><button type="button" class="btn s" onclick="xIns('$ARGUMENTS')" title="부를 때 뒤에 적은 말 전체">입력한 말 전체</button><button type="button" class="btn s" onclick="xIns('$0')" title="뒤에 적은 말 가운데 첫째">첫째 말 ($0)</button><button type="button" class="btn s" onclick="xIns('$1')" title="뒤에 적은 말 가운데 둘째">둘째 말 ($1)</button></div>`}
+ <div class="f"><span>함께 쓰는 에이전트 <small>누르면 고르고 다시 누르면 빼요. 글에 @agent-이름 으로 적어도 저절로 들어가요</small></span><div class="agcs">${xChips(k)}</div>${miss.length?`<p class="sm" style="color:#d9480f;margin-top:6px">⚠️ 없는 에이전트: ${miss.map(h).join(', ')}. 지웠거나 이름이 바뀌었어요. 빼거나 다시 만들어 주세요.</p>`:''}</div>
+ ${inp('rules','지켜야 할 규칙','한 줄에 하나씩','예: 말하지 않은 내용은 지어내지 않아요',2)}
+ <details class="adv" ${ADV19?'open':''} ontoggle="ADV19=this.open"><summary>⚙️ 자세한 설정 <small class="mut">몰라도 돼요</small></summary>
+  ${inp('hint','뒤에 적을 말 안내',`/${h(x.name)} 뒤에 무엇을 적는지 알려 줘요`,'예: [파일] [언어]')}
+  ${k==='skill'?`<div class="f"><span>부르는 방식</span><div class="row" style="gap:6px"><label class="chk ${!x.manual?'on':''}"><input type="radio" name="xm" ${!x.manual?'checked':''} onchange="xSet('manual',false)">Claude가 알아서 + 내가 /${h(x.name)}</label><label class="chk ${x.manual?'on':''}"><input type="radio" name="xm" ${x.manual?'checked':''} onchange="xSet('manual',true)">내가 부를 때만</label></div></div>
+  <label class="f">통째로 맡기기 <small>고르면 이 스킬을 한 에이전트가 따로 맡아서 해요</small><select onchange="xSet('fork',this.value)"><option value="">맡기지 않음 (지금 대화에서 해요)</option>${S.agents.map(a=>`<option value="${h(a.name)}" ${x.fork===a.name?'selected':''}>${h(a.icon||'🤖')} ${h(a.title||a.name)}</option>`).join('')}<option value="general-purpose" ${x.fork==='general-purpose'?'selected':''}>기본 도우미 (general-purpose)</option></select></label>`:''}
+  <label class="f">모델 <small>비워 두면 지금 쓰는 모델 그대로</small><select onchange="xSet('model',this.value)">${[['','그대로'],['haiku','빠르고 가벼운 모델 (haiku)'],['sonnet','균형 (sonnet)'],['opus','가장 꼼꼼함 (opus)']].map(o=>`<option value="${o[0]}" ${x.model===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>
+  <div class="f"><span>묻지 않고 써도 되는 도구 <small>고르지 않으면 평소처럼 물어봐요</small></span><div>${XTOOLS.map(t=>`<label class="chk ${(x.tools||[]).includes(t)?'on':''}"><input type="checkbox" ${(x.tools||[]).includes(t)?'checked':''} onchange="xSet('tools','${t}')">${t}</label>`).join('')}</div></div>
+ </details>`;
+ if(af){const e=w.querySelector(`[data-f="${af}"]`);if(e){e.focus();const n=e.value.length;try{e.setSelectionRange(n,n)}catch(_){}}}}
+let ADV19=false,XCH=0;
+function xEditor(k){const x=xBy(k,XED.id);if(!x){XED=null;return xList(k)}
+ return `<div class="row" style="margin-bottom:12px;gap:8px"><button class="btn" onclick="XED=null;render()">← ${XK[k].n} 목록</button><b style="font-size:16px">${h(x.icon)} ${h(x.title||x.name)}</b>
+  <label class="tg" style="margin-left:auto" title="켜야 적용할 때 들어가요"><input type="checkbox" ${x.on!==false?'checked':''} onchange="xToggle('${k}','${x.id}',this.checked)"><i></i><span>${x.on!==false?'켬':'끔'}</span></label>
+  <button class="btn p" onclick="xApply('${k}')">📂 적용하기</button><button class="btn" onclick="xMore('${k}','${x.id}')">⋯</button></div>
+ <div class="xed"><div class="card" id="xform"></div>
+ <div class="card xpvc"><div class="row" style="gap:6px"><h3 style="margin:0">미리보기</h3><span class="sm mut">여기서 바로 고쳐도 왼쪽에 같이 바뀌어요</span></div>
+  <div class="sm" style="margin:8px 0">부르는 법: <code id="xcall">${h(xCall(k,x))}</code> <button class="btn s" onclick="copy($('#xcall').textContent);toast('복사했어요')">📋</button></div>
+  <textarea class="pv pved" id="xpv" spellcheck="false" oninput="xPv(this)">${h(xMd(k,x))}</textarea>
+  <p class="sm mut" style="margin-top:6px">들어갈 자리: <code>.claude/${k==='skill'?'skills/'+h(x.name)+'/SKILL.md':'commands/'+h(x.name)+'.md'}</code></p>
+  <div class="xst-row">${xBadges(k,x)}</div></div></div>`}
+function xIntro(k){const L=XL(k);return k==='skill'?`<details class="card xintro" ${L.length?'':'open'}><summary><b>🪄 스킬이 뭐예요?</b> <span class="sm mut">처음이면 눌러서 읽어 보세요</span></summary>
+ <div class="g3x"><div><b>🤖 에이전트</b><p>일을 맡는 사람이에요. 예: 회의록 담당자</p></div><div><b>🪄 스킬</b><p>일하는 순서를 적은 작업 설명서예요. Claude가 말뜻을 보고 알아서 꺼내 쓰고, <code>/이름</code> 으로 직접 불러도 돼요.</p></div><div><b>⌨️ 명령어</b><p>자주 하는 부탁을 짧게 부르는 단축키예요. 예: <code>/weekly</code></p></div></div>
+ <ol class="sm" style="line-height:1.9;margin:10px 0 0 18px"><li>아래 <b>스킬 모음</b>에서 하나 고르거나 <b>＋ 새 스킬</b>을 눌러요.</li><li>스킬이 쓸 에이전트를 고르면 저절로 인용돼요. 에이전트 이름을 바꿔도 스킬에 따라 바뀌어요.</li><li>켜기, 끄기로 넣을 것을 고르고 <b>📂 적용하기</b>를 눌러요.</li><li>Claude Code를 다시 켜고 하고 싶은 일을 말하거나 <code>/이름</code> 을 쳐요. <code>/skills</code> 로 들어갔는지 볼 수 있어요.</li></ol></details>`
+ :''}
+function xList(k){const L=XL(k),T=XK[k].tpl(),n=XK[k].n,on=L.filter(x=>x.on!==false).length;
+ return `${xIntro(k)}<div class="card"><div class="row" style="gap:8px"><h3 style="margin:0">내 ${n} <span class="mut sm">${L.length}개, 켬 ${on}개</span></h3>
+  <div class="row" style="gap:6px;margin-left:auto"><button class="btn p" onclick="xAdd('${k}')">＋ 새 ${n}</button><button class="btn" onclick="xApply('${k}')">📂 적용하기</button><button class="btn" onclick="xScan('${k}')" title="폴더에 실제로 들어 있는지 봐요">🔎 적용 확인</button><button class="btn" onclick="xImport('${k}')">⇧ 파일 가져오기</button>${k==='cmd'&&(FS_().saved||[]).length?`<button class="btn" onclick="xFromFlow()">🔗 연결 작업에서</button>`:''}</div></div>
+  ${L.length?`<div class="xlist">${L.map(x=>{const miss=xMissing(x);return `<div class="xit ${x.on===false?'off':''}"><div class="xh"><span class="xic">${h(x.icon||XK[k].ic)}</span><div style="flex:1;min-width:0"><b>${h(x.title||x.name)}</b> <code class="sm">/${h(x.name)}</code><div class="sm mut">${h(x.desc||'')}</div></div>
+   <label class="tg" title="켜야 적용할 때 들어가요"><input type="checkbox" ${x.on!==false?'checked':''} onchange="xToggle('${k}','${x.id}',this.checked)"><i></i><span>${x.on!==false?'켬':'끔'}</span></label></div>
+   ${(x.agents||[]).length?`<div class="sm xags">함께 쓰는 에이전트: ${x.agents.map(a=>{const g=S.agents.find(y=>y.name===a);return g?`<a href="#" onclick="editAgent('${g.id}');return false">${h(g.icon||'🤖')} ${h(g.title||a)}</a>`:`<span style="color:#d9480f">⚠️ ${h(a)}</span>`}).join(', ')}</div>`:''}
+   <div class="xst-row">${xBadges(k,x)}</div>
+   <div class="row" style="gap:6px"><button class="btn s p" onclick="xEdit('${k}','${x.id}')">✏️ 고치기</button><button class="btn s" onclick="copy('${h(xCall(k,x))}');toast('복사했어요. Claude Code 입력창에 붙여 넣으세요')">📋 복사</button><button class="btn s" onclick="xMore('${k}','${x.id}')">⋯ 더보기</button></div></div>`}).join('')}</div>
+   <div class="row sm mut" style="margin-top:10px;gap:10px"><span>모두:</span><a href="#" onclick="XL('${k}').forEach(x=>x.on=true);save();render();return false">다 켜기</a><a href="#" onclick="XL('${k}').forEach(x=>x.on=false);save();render();return false">다 끄기</a><a href="#" onclick="xZip('${k}');return false">ZIP으로 받기</a></div>`
+  :`<div class="empty">아직 ${n}이 없어요. 아래 모음에서 고르거나 <a href="#" onclick="xAddAll('${k}');return false">모음 ${T.length}개 모두 넣기</a>를 눌러 보세요.</div>`}</div>
+ <div class="card" style="margin-top:16px"><div class="row"><h3 style="margin:0">🧩 자주 쓰는 ${n} 모음</h3><span class="sm mut">누르면 내 ${n}에 들어가고 바로 고칠 수 있어요</span><button class="btn s" style="margin-left:auto" onclick="xAddAll('${k}')">모두 넣기</button></div>
+  <div class="tools xtpl">${T.map((t,i)=>{const has=L.some(x=>x.name===t.name);return `<button class="tool ${has?'has':''}" onclick="${has?`xEdit('${k}','${L.find(x=>x.name===t.name).id}')`:`xAdd('${k}',${i})`}"><span>${t.icon}</span><b>${h(t.title)}</b><i>${has?'✓ 들어 있음':'/'+t.name}</i></button>`}).join('')}</div></div>`}
+function vSkills(){if(XED&&XED.k==='skill'){setTimeout(()=>xForm(),0);return xEditor('skill')}return xList('skill')}
+// 기본 명령어 안내
+let BQ='',BCAT='star';
+function bcmdRows(){const q=BQ.trim().toLowerCase();return BCMD.filter(c=>q?(c.join(' ').toLowerCase().includes(q)):BCAT==='all'||c[4]===BCAT)}
+function bcmdHtml(){const R=bcmdRows();return R.length?R.map(c=>`<div class="bc"><div class="row" style="gap:8px"><code class="bcn">${c[0]}</code>${c[1]?`<span class="sm mut">같은 명령어: ${c[1]}</span>`:''}<button class="btn s" style="margin-left:auto" onclick="copy('${c[0]}');toast('${c[0]} 복사했어요')">📋 복사</button></div><div>${h(c[2])}</div><div class="sm mut">💡 ${h(c[3])}</div></div>`).join(''):'<div class="empty">찾는 명령어가 없어요. 다른 말로 찾아보세요.</div>'}
+function bSearch(v){BQ=v;const e=$('#bclist');if(e)e.innerHTML=bcmdHtml()}
+function vBuiltin(){return `<div class="card"><h3 style="margin-top:0">명령어는 이렇게 써요</h3><ol class="sm" style="line-height:1.9;margin:0 0 0 18px"><li>Claude Code 입력창에 <kbd>/</kbd> 를 치면 쓸 수 있는 명령어 목록이 떠요. 내가 만든 스킬과 명령어도 여기에 같이 보여요.</li><li>몇 글자 더 치면 목록이 좁혀져요. 화살표로 고르고 <kbd>Enter</kbd> 를 눌러요.</li><li>명령어 뒤에 빈칸을 두고 할 말을 이어 적을 수 있어요. 예: <code>/compact 목차는 남겨 줘</code></li><li>아래 📋 복사를 누르고 입력창에 붙여 넣어도 돼요.</li></ol>
+  <p class="sm mut" style="margin-top:8px">Claude Code 버전과 요금제에 따라 보이는 명령어가 조금 달라요. 2026년 12월 공식 문서 기준이에요.</p></div>
+ <div class="card" style="margin-top:16px"><div class="row" style="gap:8px"><input type="text" id="bq" placeholder="🔍 무엇을 하고 싶나요? 예: 되돌리기, 요약, 로그인" value="${h(BQ)}" oninput="bSearch(this.value)" style="flex:1;min-width:200px"></div>
+  <div class="row" style="gap:6px;margin:10px 0">${BCMD_CAT.concat([['all','📚 전체 '+BCMD.length+'개']]).map(c=>`<button class="agc ${BCAT===c[0]&&!BQ?'on':''}" onclick="BCAT='${c[0]}';BQ='';render()">${c[1]}</button>`).join('')}</div>
+  <div id="bclist" class="bcl">${bcmdHtml()}</div>
+  <details style="margin-top:12px"><summary class="sm">없어지거나 바뀐 명령어</summary><ul class="sm" style="line-height:1.8">${BCMD_GONE.map(g=>`<li><code>${g[0]}</code> ${h(g[1])}</li>`).join('')}</ul></details></div>`}
+function vCmds(){if(XED&&XED.k==='cmd'){setTimeout(()=>xForm(),0);return xEditor('cmd')}
+ return `<div class="tabs xtabs"><button class="btn ${XTAB==='mine'?'p':''}" onclick="XTAB='mine';render()">⌨️ 내 명령어 ${XL('cmd').length?'('+XL('cmd').length+')':''}</button><button class="btn ${XTAB==='base'?'p':''}" onclick="XTAB='base';render()">📖 기본 명령어 안내</button></div>
+ ${XTAB==='base'?vBuiltin():`<details class="card xintro" ${XL('cmd').length?'':'open'}><summary><b>⌨️ 내 명령어가 뭐예요?</b> <span class="sm mut">처음이면 눌러서 읽어 보세요</span></summary><ol class="sm" style="line-height:1.9;margin:10px 0 0 18px"><li>자주 하는 부탁을 짧은 이름으로 저장해 두는 거예요. 예: <code>/weekly</code> 만 치면 주간 보고를 만들어요.</li><li>뒤에 적은 말은 <code>$ARGUMENTS</code> 자리에 들어가요. 예: <code>/summarize 회의자료.pdf</code></li><li>여러 개를 따로 받을 때는 <code>$0</code>(첫째), <code>$1</code>(둘째)을 써요. 번호는 0부터 세요.</li><li>켜기, 끄기로 고르고 <b>📂 적용하기</b>를 누른 뒤 Claude Code를 다시 켜면 돼요. 명령어와 같은 이름의 스킬이 있으면 스킬이 먼저예요.</li></ol></details>${xList('cmd')}`}`}
+// 적용: 폴더에 넣기, 끈 것은 빼기
+function xUsedAgents(items){const n=new Set();items.forEach(x=>(x.agents||[]).concat(x.fork&&x.fork!=='general-purpose'?[x.fork]:[]).forEach(a=>n.add(a)));return S.agents.filter(a=>n.has(a.name))}
+let XAPR=null;
+async function xApply(k){const L=XL(k),on=L.filter(x=>x.on!==false),off=L.filter(x=>x.on===false);if(!L.length)return toast('먼저 '+XK[k].n+'을 만들어 주세요');
+ const sp=await dirGet('project'),sg=await dirGet('global'),ag=xUsedAgents(on),n=XK[k].n;
+ const box=(sc,s)=>`<div class="dirbox${s?'':' alt'}"><div style="flex:1;min-width:200px"><b>${sc==='project'?'📁 이번 프로젝트':'🌐 전체 (모든 프로젝트)'}</b><span class="sm mut" style="display:block">${s?'지난번 폴더: 📂 '+h(s.name):sc==='global'?'기본 폴더 '+h(DIRP[OS_]):'Claude Code를 여는 작업 폴더'}</span></div>
+  ${s?`<button class="btn p" onclick="xGo('${k}','${sc}',0)">이 폴더에 바로 넣기</button>`:''}<button class="btn ${s?'':'p'}" onclick="xGo('${k}','${sc}',1)">📂 ${s?'다른 폴더':'폴더 고르기'}</button></div>`;
+ modal(`<h2>📂 ${n} 적용하기</h2><p class="sm mut">켠 ${n} ${on.length}개를 넣고${off.length?`, 끈 ${off.length}개는 폴더에 있으면 빼요`:''}. 에이전트를 넣을 때 고른 폴더를 그대로 기억해 써요.</p>
+  ${window.showDirectoryPicker?box('project',sp)+box('global',sg)+(OS_!=='other'?`<p class="sm mut">전체에 넣을 때 폴더 창이 열리면 경로가 복사돼 있어요. ${OS_==='win'?'폴더 칸에 Ctrl+V 후 폴더 선택.':'⌘⇧G 를 누르고 ⌘V 후 Enter.'}</p>`:''):`<p class="sm">이 브라우저는 폴더에 바로 넣지 못해요(PC의 크롬, 엣지에서 돼요). ZIP을 받아 작업 폴더나 홈 폴더에 풀어 주세요.</p>`}
+  <label class="chk ${ag.length?'on':''}" style="margin-top:8px"><input type="checkbox" id="xwa" ${ag.length?'checked':''}>쓰는 에이전트 ${ag.length}개도 함께 넣기</label>
+  <div class="row" style="margin-top:12px;justify-content:flex-end;gap:6px"><button class="btn" onclick="xZip('${k}')">⇩ ZIP으로 받기</button><button class="btn" onclick="closeModal()">닫기</button></div>`)}
+async function xClaude(root,g){if(root.name==='.claude')return root;if(root.name==='agents'||root.name==='skills'||root.name==='commands'){toast('.claude 폴더나 작업 폴더를 골라 주세요');return null}
+ let c=null;try{c=await root.getDirectoryHandle('.claude')}catch(e){}if(c)return c;
+ if(g&&!confirm('고른 폴더 "'+root.name+'" 는 .claude 폴더가 아니에요.\n이 안에 .claude 폴더를 새로 만들어 넣을까요?'))return null;return root.getDirectoryHandle('.claude',{create:true})}
+async function xRoot(sc,pick){let root=null;if(!pick){root=await dirGet(sc);if(root){const q=await root.queryPermission({mode:'readwrite'});if(q!=='granted'&&await root.requestPermission({mode:'readwrite'})!=='granted'){toast('폴더에 쓸 수 있게 허용해 주세요');return null}}}
+ if(!root){if(sc==='global'&&OS_!=='other')copy(DIRP[OS_]);const prev=await dirGet(sc);root=await window.showDirectoryPicker({mode:'readwrite',id:'agst-'+sc,startIn:prev||'documents'})}
+ const cl=await xClaude(root,sc==='global');if(!cl)return null;await dirSet(sc,sc==='global'?cl:root);if(sc==='project')projDir=root;return cl}
+async function xWrite(k,cl,items,off){const d=await cl.getDirectoryHandle(XK[k].dir,{create:true});let rm=0;
+ for(const x of items){let fh;if(k==='skill'){const sd=await d.getDirectoryHandle(x.name,{create:true});fh=await sd.getFileHandle('SKILL.md',{create:true})}else fh=await d.getFileHandle(x.name+'.md',{create:true});const w=await fh.createWritable();await w.write(xMd(k,x));await w.close()}
+ for(const x of off){try{await d.removeEntry(k==='skill'?x.name:x.name+'.md',{recursive:true});rm++}catch(e){}}return rm}
+async function xGo(k,sc,pick){try{const cl=await xRoot(sc,pick);if(!cl)return;const L=XL(k),on=L.filter(x=>x.on!==false),off=L.filter(x=>x.on===false),wa=$('#xwa')&&$('#xwa').checked;
+  const rm=await xWrite(k,cl,on,off);let na=0;if(wa){const ag=xUsedAgents(on);if(ag.length){await writeAgents(cl,ag);mark(ag,sc);na=ag.length}}
+  const t=Date.now();on.forEach(x=>{x.ap=x.ap||{};x.ap[sc]={t,h:xHash(xMd(k,x))}});off.forEach(x=>{if(x.ap)delete x.ap[sc]});save();
+  const lab=sc==='global'?'전체':'이번 프로젝트';log(XK[k].n+' '+lab+' 적용',on.length+'개 넣음'+(rm?', '+rm+'개 뺌':'')+(na?', 에이전트 '+na+'개':''),'green','✓');closeModal();render();
+  modal(`<h2>✅ 넣었어요</h2><p>${XK[k].n} ${on.length}개를 ${lab}에 넣었어요${rm?`, 끈 ${rm}개는 뺐어요`:''}${na?`. 쓰는 에이전트 ${na}개도 함께 넣었어요`:''}.</p><ol class="sm" style="line-height:1.9;margin-left:18px"><li>Claude Code를 끄고 다시 켜요.</li><li>입력창에 <kbd>/</kbd> 를 치면 ${on.slice(0,3).map(x=>'<code>/'+h(x.name)+'</code>').join(', ')}${on.length>3?' 등':''} 이 보여요.</li>${k==='skill'?'<li>/skills 로 들어간 스킬 목록을 볼 수 있어요.</li>':''}</ol><div class="row" style="justify-content:flex-end"><button class="btn p" onclick="closeModal()">확인</button></div>`)
+ }catch(e){if(e.name!=='AbortError')toast('넣지 못했어요: '+e.message)}}
+function xZip(k){const L=XL(k).filter(x=>x.on!==false);if(!L.length)return toast('켠 '+XK[k].n+'이 없어요');const files=L.map(x=>({name:'.claude/'+(k==='skill'?'skills/'+x.name+'/SKILL.md':'commands/'+x.name+'.md'),data:xMd(k,x)}));
+ const ag=xUsedAgents(L);agentFiles(ag,'.claude/agents/').forEach(f=>files.push(f));
+ files.push({name:'README.txt',data:'Agent Studio에서 받은 '+XK[k].n+' '+L.length+'개'+(ag.length?', 에이전트 '+ag.length+'개':'')+'\n\n이번 프로젝트에만: 압축을 작업 폴더에 풀어요. <작업 폴더>/.claude/ 에 들어가요.\n전체에: 압축을 홈 폴더에 풀어요. ~/.claude/ 에 들어가요.\n그다음 Claude Code를 다시 켜고 입력창에 / 를 쳐 보세요.\n'});
+ dl((k==='skill'?'skills_':'commands_')+ymd()+'.zip',zip(files));log(XK[k].n+' ZIP 받기',L.length+'개','blue','⇩')}
+// 적용 확인: 폴더에 실제로 들어 있는지
+async function xScan(k){if(!window.showDirectoryPicker)return toast('이 브라우저에서는 폴더를 볼 수 없어요. PC의 크롬, 엣지에서 해 보세요');
+ const out=[];for(const sc of ['project','global']){let r=await dirGet(sc);if(!r)continue;try{if(await r.queryPermission({mode:'read'})!=='granted'&&await r.requestPermission({mode:'read'})!=='granted')continue;
+  const cl=r.name==='.claude'?r:await r.getDirectoryHandle('.claude');const d=await cl.getDirectoryHandle(XK[k].dir);const F={};
+  for await(const [nm,hd] of d.entries()){try{if(k==='skill'&&hd.kind==='directory'){F[nm]=await (await (await hd.getFileHandle('SKILL.md')).getFile()).text()}else if(k==='cmd'&&hd.kind==='file'&&/\.md$/.test(nm))F[nm.replace(/\.md$/,'')]=await (await hd.getFile()).text()}catch(e){}}
+  out.push([sc,r.name,F])}catch(e){out.push([sc,r.name,null])}}
+ if(!out.length)return toast('아직 고른 폴더가 없어요. 먼저 📂 적용하기를 해 주세요');XSCAN=out;
+ const L=XL(k);modal(`<h2>🔎 ${XK[k].n} 적용 확인</h2>${out.map(([sc,nm,F])=>`<h4 style="margin:12px 0 6px">${sc==='global'?'🌐 전체':'📁 이번 프로젝트'} <span class="sm mut">📂 ${h(nm)}</span></h4>${F==null?`<p class="sm mut">이 폴더에는 아직 ${XK[k].n}이 없어요.</p>`:`<table class="xtbl sm"><tr><th>이름</th><th>앱</th><th>폴더</th></tr>${[...new Set([...L.map(x=>x.name),...Object.keys(F)])].map(n=>{const x=L.find(y=>y.name===n),f=F[n];const st=!f?'❌ 없음':x&&f.trim()===xMd(k,x).trim()?'✅ 같음':x?'⚠️ 내용 다름':'📄 폴더에만 있음';
+  return `<tr><td><code>/${h(n)}</code></td><td>${x?(x.on!==false?'켬':'끔'):'-'}</td><td>${st}${!x&&f?` <button class="btn s" onclick="xTake('${k}','${sc}','${h(n)}')">가져오기</button>`:''}${x&&f&&f.trim()!==xMd(k,x).trim()?` <button class="btn s" onclick="xTake('${k}','${sc}','${h(n)}')" title="폴더 내용으로 앱을 바꿔요">폴더 것으로</button>`:''}</td></tr>`}).join('')}</table>`}`).join('')}
+  <p class="sm mut" style="margin-top:8px">❌ 없음이나 ⚠️ 내용 다름이 있으면 📂 적용하기를 한 번 더 누르면 맞춰져요.</p><div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">닫기</button></div>`)}
+let XSCAN=null;
+function xTake(k,sc,n){const r=(XSCAN||[]).find(o=>o[0]===sc);const txt=r&&r[2]&&r[2][n];if(!txt)return;let x=XL(k).find(y=>y.name===n);if(!x){x=xNew(k,{name:n});x.name=n}xParse(k,txt,x);x.name=n;x.title=x.title||n;x.ap=x.ap||{};x.ap[sc]={t:Date.now(),h:xHash(xMd(k,x))};save();closeModal();render();toast('/'+n+' 를 가져왔어요')}
+function xImport(k){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.md,text/markdown,text/plain';i.onchange=async()=>{let n=0;for(const f of i.files){const t=await f.text();const x=xNew(k,{});xParse(k,t,x);if(!x.title)x.title=(k==='skill'?(x.name||f.name):f.name.replace(/\.md$/,''));if(k==='cmd'&&!/^my-command/.test(f.name)){const s=slug(f.name.replace(/\.md$/,''));if(s&&!XL(k).some(y=>y.name===s&&y.id!==x.id))x.name=s}n++}save();render();toast(n+'개 가져왔어요')};i.click()}
+function xFromFlow(){const L=FS_().saved||[];modal(`<h3>🔗 연결 작업을 명령어로</h3><p class="sm mut">저장한 연결 작업을 내 명령어로 바꿔요. 단계와 에이전트가 그대로 들어가요.</p><div style="display:flex;flex-direction:column;gap:6px">${L.map((f,i)=>`<button class="btn" onclick="xFlowGo(${i})">${h(f.name||f.slug)}</button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">닫기</button></div>`)}
+function xFlowGo(i){const FL=FS_(),f=FL.saved[i],cur=FL.cur;FL.cur=clone(f);let body='';try{body=flowPrompt(true)}catch(e){}FL.cur=cur;const ag=[...new Set((f.steps||[]).map(s=>{const a=agentBy(s.agent)||S.agents.find(x=>x.name===s.agent);return a&&a.name}).filter(Boolean))];
+ const x=xNew('cmd',{name:slug(f.slug||'my-flow')||'my-flow',icon:'🔗',title:f.name||f.slug,desc:(f.goal||f.name||'연결 작업').slice(0,120),hint:'[하고 싶은 일]',body,agents:ag});save();closeModal();XED={k:'cmd',id:x.id};render()}
+// 에이전트 이름이 바뀌면 스킬과 명령어 속 인용도 함께 바꾸기
+function xRename(o,n){if(!o||!n||o===n)return 0;let c=0;['skill','cmd'].forEach(k=>XL(k).forEach(x=>{let t=0;if((x.agents||[]).includes(o)){x.agents=x.agents.map(a=>a===o?n:a);t=1}if(x.fork===o){x.fork=n;t=1}
+  ['body','steps','rules','extra'].forEach(f=>{if(x[f]&&x[f].includes('@agent-'+o)){x[f]=x[f].split('@agent-'+o).join('@agent-'+n);t=1}});c+=t}));return c}
+const _saveDraft19=saveDraft;saveDraft=function(td){const id=draft&&draft.id,old=id&&S.agents.find(a=>a.id===id),on=old&&old.name;_saveDraft19(td);const now=id&&S.agents.find(a=>a.id===id),c=now?xRename(on,now.name):0;if(c){save();setTimeout(()=>toast('에이전트 이름이 바뀌어 스킬, 명령어 '+c+'개의 인용도 함께 바꿨어요'),900)}};
+// 에이전트 카드: 이 에이전트를 쓰는 스킬, 명령어 알려 주기
+function xUsers(n){return ['skill','cmd'].flatMap(k=>XL(k).filter(x=>(x.agents||[]).includes(n)||x.fork===n).map(x=>[k,x]))}
+// 백업, 다른 기기로 옮기기
+const _backup19=backup;backup=function(l){const b=_backup19(l);b.skills=S.skills||[];b.cmds=S.cmds||[];return b};
+const _merge19=mergeData;mergeData=function(d,q){const r=_merge19(d,q);let n=0;['skills','cmds'].forEach(f=>{S[f]=S[f]||[];(d[f]||[]).forEach(x=>{if(!S[f].some(y=>y.name===x.name)){x=clone(x);x.id=uid();x.ap={};S[f].push(x);n++}})});if(n)save();return r};
+// 화면 연결
+const _go19=go;go=function(v){if(v!=='skills'&&v!=='cmds')XED=null;else if(XED&&XK[XED.k].v!==v)XED=null;return _go19(v)};
+NAV.splice(NAV.findIndex(n=>n&&n[0]==='builder')+1,0,['skills','🪄','스킬'],['cmds','⌨️','명령어 모음']);
+HELP.skills=['🪄','스킬','일하는 순서를 적은 작업 설명서를 만들어요. 쓸 에이전트를 고르면 저절로 인용되고, 켜고 끄기로 Claude에 넣을 것을 골라요. 모음에서 고르면 바로 시작할 수 있어요.'];
+HELP.cmds=['⌨️','명령어 모음','Claude Code 기본 명령어를 쉬운 말로 안내하고, 자주 하는 부탁을 /짧은이름 으로 저장해요. 켜고 끄기, 고치기, 적용까지 여기서 해요.'];
+MAN_GO.skill='skills';MAN_GO.cmd='cmds';
+QTOOLS.push(['🪄','스킬','일하는 순서 저장',"go('skills')"],['⌨️','명령어 모음','/ 로 부르는 단축키',"go('cmds')"]);
+const _srItems19=srItems;srItems=function(){const L=_srItems19();
+ BCMD.forEach(c=>L.push(['기본 명령어','⌨️',c[0]+' '+c[2],c[1]+' '+c[3],`go('cmds');XTAB='base';BQ='${c[0]}';render()`]));
+ (S.skills||[]).forEach(x=>L.push(['스킬','🪄',(x.title||x.name)+' /'+x.name,x.desc||'',`xEdit('skill','${x.id}')`]));
+ (S.cmds||[]).forEach(x=>L.push(['내 명령어','⌨️',(x.title||x.name)+' /'+x.name,x.desc||'',`xEdit('cmd','${x.id}')`]));
+ L.push(['화면','🪄','스킬 만들기','skill 작업 설명서',"go('skills')"],['화면','⌨️','명령어 모음','slash command 슬래시',"go('cmds')"]);return L};
+// 에이전트 ⋯ 더보기에 "이 에이전트를 쓰는 스킬" 넣기
+if(typeof agMore==='function'){const _agMore19=agMore;agMore=function(btn){_agMore19(btn);try{const card=btn.closest('.card.ag'),e=card&&card.querySelector('[onclick*="editAgent(\'"]'),id=e&&(e.getAttribute('onclick').match(/editAgent\('([^']+)'/)||[])[1],a=id&&agentBy(id),box=$('#modal .modal>div');if(!a||!box)return;const U=xUsers(a.name);
+  box.insertAdjacentHTML('beforeend',`<div class="sm" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">🪄 이 에이전트를 쓰는 스킬, 명령어: ${U.length?U.map(([k,x])=>`<a href="#" onclick="closeModal();xEdit('${k}','${x.id}');return false">/${h(x.name)}</a>`).join(', '):'아직 없음'}</div>`)}catch(e){}}}
+// 설명서, 자주 묻는 질문, 용어
+MAN_NEW.skill={id:'skill',t:'🪄 스킬 만들고 켜고 끄기',go:'skills',p:['왼쪽 메뉴에서 🪄 스킬을 눌러요. 스킬은 일하는 순서를 적은 작업 설명서예요. 에이전트가 일을 맡는 사람이라면, 스킬은 그 사람이 따르는 방법이에요.','🧩 자주 쓰는 스킬 모음에서 하나를 누르면 내 스킬에 들어가고 바로 고치는 화면이 열려요. 모두 넣기를 누르면 12개가 한꺼번에 들어가요.','왼쪽에서 보이는 이름, 부르는 이름(영문), 언제 쓰나요, 순서, 규칙을 적어요. 오른쪽 미리보기에서 바로 고쳐도 왼쪽에 같이 바뀌어요.','함께 쓰는 에이전트를 누르면 스킬 안에 @agent-이름 으로 인용돼요. 글에 @agent-이름 을 직접 적어도 저절로 들어가요. 에이전트 이름을 바꾸면 스킬 속 인용도 함께 바뀌어요.','스킬마다 켬, 끔 스위치가 있어요. 켠 것만 들어가고, 이미 넣었던 것을 끄고 다시 적용하면 폴더에서 빠져요.','📂 적용하기를 누르고 이번 프로젝트나 전체를 골라요. 에이전트를 넣을 때 고른 폴더를 기억해 바로 넣어요. 쓰는 에이전트도 함께 넣기가 켜져 있으면 필요한 에이전트도 같이 들어가요.','카드 아래 표시로 적용 상태를 볼 수 있어요. 넣음, 고친 내용 아직 안 넣음, 꺼짐, 아직 안 넣음 네 가지예요. 🔎 적용 확인을 누르면 폴더에 실제로 들어 있는지 하나씩 비교해 보여 줘요.','Claude Code를 다시 켜고 하고 싶은 일을 말하면 Claude가 알맞은 스킬을 꺼내 써요. /이름 으로 직접 불러도 되고, /skills 로 목록을 볼 수 있어요.'],tip:['내가 부를 때만 쓰게 하려면 자세한 설정에서 부르는 방식을 내가 부를 때만으로 바꿔요.','통째로 맡기기에서 에이전트를 고르면 그 에이전트가 이 스킬을 따로 맡아서 해요.']};
+MAN_NEW.cmd={id:'cmd',t:'⌨️ 명령어 모음: 기본 명령어와 내 명령어',go:'cmds',p:['왼쪽 메뉴에서 ⌨️ 명령어 모음을 눌러요. 위쪽 탭이 두 개예요.','📖 기본 명령어 안내: Claude Code에 처음부터 들어 있는 명령어를 쉬운 말로 설명해요. ⭐ 처음엔 이것만 묶음부터 보세요. 무엇을 하고 싶은지 검색창에 적으면 맞는 명령어를 찾아 줘요. 📋 복사를 누르고 Claude Code 입력창에 붙여 넣으면 돼요.','꼭 알아 둘 명령어: /help 도움말, /clear 새로 시작, /compact 대화 줄이기, /rewind 되돌리기, /resume 이어서 하기, /model 모델 바꾸기, /usage 쓴 양 보기, /exit 끝내기.','⌨️ 내 명령어: 자주 하는 부탁을 /짧은이름 으로 저장해요. 모음에서 고르거나 ＋ 새 명령어를 눌러요.','시킬 일 칸에 Claude에게 보낼 글을 적어요. 부를 때 뒤에 적은 말은 $ARGUMENTS 자리에 들어가요. 여러 개를 따로 받으려면 $0(첫째), $1(둘째)을 써요. 번호는 0부터 세요.','켬, 끔으로 고르고 📂 적용하기를 누르면 .claude/commands 폴더에 들어가요. 끈 명령어는 다시 적용할 때 빠져요.','연결 작업을 저장해 두었다면 🔗 연결 작업에서를 눌러 그대로 명령어로 바꿀 수 있어요.'],tip:['명령어와 같은 이름의 스킬이 있으면 스킬이 먼저 쓰여요. 이름이 겹치지 않게 지어 주세요.']};
+MAN_NEW.use3={id:'use3',t:'🧭 Claude Code에서 에이전트, 스킬, 명령어 쓰는 법',go:'deploy',p:['먼저 넣기: 에이전트는 적용과 공유, 스킬은 🪄 스킬, 명령어는 ⌨️ 명령어 모음에서 📂 적용하기를 눌러요. 이번 프로젝트는 작업 폴더의 .claude, 전체는 홈 폴더의 .claude 에 들어가요.','넣은 뒤에는 Claude Code를 끄고 다시 켜요. 켜져 있는 동안 넣은 것은 다시 켜야 보여요.','에이전트 쓰기: 평소처럼 말하면 Claude가 설명을 보고 알맞은 에이전트에게 맡겨요. 꼭 그 에이전트에게 맡기려면 @agent-이름 을 붙여요. 예: @agent-meeting-minutes 회의녹음.txt 로 회의록 만들어 줘. 말로 써도 돼요. 예: meeting-minutes 에이전트로 회의록 만들어 줘.','스킬 쓰기: 하고 싶은 일을 말하면 Claude가 맞는 스킬을 알아서 꺼내 써요. 직접 부르려면 /이름 과 할 말을 적어요. 예: /minutes-to-tasks 회의녹음.txt. 들어간 스킬은 /skills 로 볼 수 있어요.','명령어 쓰기: 입력창에 / 를 치고 이름을 골라 Enter, 뒤에 할 말을 적어요. 예: /summarize 보고서.pdf. 뒤에 적은 말이 $ARGUMENTS 자리에 들어가요.','셋을 함께: 스킬이나 명령어 안에 함께 쓰는 에이전트를 골라 두면 부를 때 그 에이전트가 같이 일해요. 적용할 때 쓰는 에이전트도 함께 넣기를 켜 두면 필요한 에이전트도 같이 들어가요.','안 보이면: 적용했는지, 켬으로 되어 있는지, Claude Code를 다시 켰는지 차례로 보세요. 🔎 적용 확인으로 폴더에 들어 있는지 볼 수 있어요.'],tip:['Claude Code는 작업 폴더에서 켜야 이번 프로젝트에 넣은 것이 보여요. 전체에 넣은 것은 어느 폴더에서나 보여요.']};
+(()=>{const P=MAN_PARTS[4];if(P&&!P[2].includes('use3'))P[2].splice(P[2].indexOf('apply2')+1||P[2].length,0,'use3')})();
+(()=>{const P=MAN_PARTS[3];if(P){P[0]='에이전트, 스킬, 명령어 만들기';const i=P[2].indexOf('ver');P[2].splice(i<0?P[2].length:i+1,0,'skill','cmd')}
+ const add=[['스킬과 명령어는 무엇이 다른가요?','스킬은 일하는 순서를 적은 설명서라 Claude가 말뜻을 보고 알아서 꺼내 쓸 수 있어요. 명령어는 내가 /이름 으로 부를 때만 쓰는 단축키예요. 둘 다 /이름 으로 부를 수 있어요.'],
+  ['만든 스킬이 / 목록에 안 보여요','📂 적용하기를 했는지, 스킬이 켜져 있는지 보세요. 그다음 Claude Code를 끄고 다시 켜야 보여요. 🔎 적용 확인으로 폴더에 들어 있는지 볼 수 있어요.'],
+  ['스킬을 잠깐 안 쓰고 싶어요','지우지 말고 스위치를 끔으로 바꾼 뒤 📂 적용하기를 누르세요. 폴더에서만 빠지고 앱에는 그대로 남아 언제든 다시 켤 수 있어요.']];
+ add.reverse().forEach(q=>{if(!FAQ.some(f=>f[0]===q[0]))FAQ.splice(3,0,q)});
+ const g=[['스킬','일하는 순서를 적은 작업 설명서. .claude/skills/이름/SKILL.md 에 들어가요'],['명령어','/ 를 치고 부르는 단축키. .claude/commands/이름.md 에 들어가요'],['$ARGUMENTS','명령어 뒤에 적은 말이 들어가는 자리'],['인용','스킬이나 명령어 안에 @agent-이름 으로 에이전트를 불러 쓰는 것']];
+ g.forEach(x=>{if(!GLOSS.some(y=>y[0]===x[0]))GLOSS.push(x)})})();
 
 /* ---------- 시작 ---------- */
 load();
