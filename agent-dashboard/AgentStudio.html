@@ -4500,6 +4500,60 @@ MAN_GO.pro='cmds';
 (()=>{const P=MAN_PARTS[1];if(P&&!P[2].includes('pro'))P[2].push('pro');const Q=MAN_PARTS[4];if(Q&&!Q[2].includes('coai')){const i=Q[2].indexOf('plugex');Q[2].splice(i<0?Q[2].length:i+1,0,'coai')}})();
 const _aiCfg25b=aiCfg;aiCfg=function(t){if(/(고수|잘 ?쓰는|활용 ?법|꿀팁|팁|노하우|제대로 ?쓰는|전문가).{0,10}(방법|법|알려|있)?/.test(t)&&/(클로드|claude|에이전트|ai|쓰|활용)/i.test(t)&&!/(챗 ?gpt|제미나이|gemini|codex)/i.test(t))return {text:'🏆 Claude Code를 만든 사람들이 쓰는 방법을 사무 일에 맞게 17가지로 정리해 두었어요. 계획부터 세우기, 확인할 방법을 함께 주기, 바로잡은 것 쌓아 두기가 가장 효과가 커요.',acts:[['🏆 고수들의 활용법 읽기',"aiMan('pro')"],['⌨️ 명령어 모음',"go('cmds')"]]};return _aiCfg25b(t)};
 
+/* ---------- ext26: 부탁 다듬기 (Claude에게 잘 부탁하는 글 만들기) ---------- */
+const PR_OUT=['워드 보고서(.docx)','엑셀 표(.xlsx)','PPT 발표자료(.pptx)','메일 초안','한 장 요약','표로 정리'];
+const PR_CHK=['숫자와 합계가 원본 자료와 같은지','숫자와 사실마다 출처가 붙어 있는지','요청한 항목이 하나도 빠지지 않았는지','맞춤법과 띄어쓰기','만든 파일을 직접 열어 깨진 곳이 없는지'];
+const PR_EX=[['📊 월간 매출 보고서',{goal:'3월 매출을 전년 같은 달과 비교해서 팀장님 보고용으로 정리해 줘',files:'3월_매출.xlsx, 2025년_3월_매출.xlsx',out:'워드 보고서(.docx)',who:'팀장님 주간 회의 보고',chk:[0,1,2],mode:'plan',wide:true}],
+ ['🎙️ 회의록 정리',{goal:'오늘 회의 녹취를 회의록 양식으로 정리하고 담당자별 할 일을 뽑아 줘',files:'회의녹취_0315.txt, 회의록_양식.docx',out:'워드 보고서(.docx)',who:'회의 참석자 전체 공유',chk:[2,3,4],mode:'go'}],
+ ['✉️ 거래처 메일 답장',{goal:'거래처가 보낸 단가 인상 요청 메일에 정중하게 거절하는 답장을 써 줘',files:'',out:'메일 초안',who:'오래 거래한 협력사 담당자',chk:[2,3],mode:'ask'}]];
+let PR=null;
+function prS(){if(!PR){try{PR=JSON.parse(localStorage.getItem('agst-ask')||'null')}catch(e){}PR=Object.assign({goal:'',files:'',out:'',outOwn:'',who:'',chk:[],chkOwn:'',mode:'plan',wide:false,deep:false,goalCmd:false},PR||{})}return PR}
+function prSave(){try{localStorage.setItem('agst-ask',JSON.stringify(PR))}catch(e){}}
+function prCrit(){const p=prS();return p.chk.map(i=>PR_CHK[i]).filter(Boolean).concat(String(p.chkOwn||'').split('\n').map(x=>x.trim()).filter(Boolean))}
+function prText(){const p=prS(),L=[],g=String(p.goal||'').trim();if(!g)return '';L.push(g.replace(/[.\s]*$/,'')+'.');
+ if(p.who.trim())L.push('','받는 사람과 쓰는 곳: '+p.who.trim());
+ const F=String(p.files||'').split(/[,\n]/).map(x=>x.trim()).filter(Boolean);if(F.length)L.push('','참고할 자료: '+F.map(x=>/\s/.test(x)?'"'+x+'"':'@'+x).join(' '));
+ const o=(p.out==='own'?p.outOwn:p.out)||'';if(o.trim())L.push('결과 모양: '+o.trim());
+ if(p.wide)L.push('','빠지는 경우나 오류가 날 경우까지 꼼꼼하게 해 주세요. 일을 작게 줄이지 말고 필요한 만큼 충분히 해 주세요.');
+ if(p.mode==='plan')L.push('','바로 만들지 말고 먼저 어떻게 할지 계획을 보여 주세요. 제가 괜찮다고 하면 그때 진행해 주세요.');
+ if(p.mode==='ask')L.push('','시작하기 전에, 제가 원하는 것을 정확히 알 때까지 한 번에 하나씩 질문해 주세요. 다 모이면 정리해서 보여 주고 진행해 주세요.');
+ const C=prCrit();if(C.length)L.push('','다 만들면 아래를 직접 확인하고, 어떻게 확인했는지와 결과를 함께 보여 주세요.',...C.map(x=>'- '+x));
+ if(p.deep)L.push('','ultrathink');return L.join('\n')}
+function prGoalLine(){const C=prCrit();return C.length?'/goal '+C.join(', ')+' 모두 확인되었을 것':''}
+function prScore(){const p=prS(),o=(p.out==='own'?p.outOwn:p.out)||'',K=[[!!String(p.goal).trim(),'🎯 하려는 일','무엇을 해 달라는지 적어요.'],[!!(String(p.files).trim()),'📎 자료','어떤 파일을 보면 되는지 알려 주면 짐작하지 않아요.'],[!!o.trim(),'📄 결과 모양','어떤 모양으로 받을지 정하면 다시 고칠 일이 줄어요.'],[!!p.who.trim(),'👥 쓰는 곳','누구에게 무엇에 쓸지 알면 말투와 길이를 맞춰요.'],[prCrit().length>0,'✅ 확인 기준','가장 효과가 큰 항목이에요. 맞았는지 알 수 있는 기준을 주면 스스로 확인하고 고쳐요.']];return K}
+function prUp(f,v){prS()[f]=v;prSave();prPv()}
+function prTog(i,on){const p=prS();p.chk=p.chk.filter(x=>x!==i);if(on)p.chk.push(i);prSave();prPv()}
+function prPv(){const t=prText(),e=$('#pr-pv');if(e)e.textContent=t||'(하려는 일을 적으면 여기에 부탁 글이 만들어져요)';const g=$('#pr-goal');if(g){const l=prGoalLine();g.style.display=prS().goalCmd&&l?'':'none';g.querySelector('pre').textContent=l}
+ const s=$('#pr-sc');if(s){const K=prScore(),n=K.filter(k=>k[0]).length;s.innerHTML=`<div class="sm" style="margin-bottom:4px">잘 전해지는 정도 ${'●'.repeat(n).replace(/●/g,'🟢')}${'⚪'.repeat(5-n)} ${n}/5</div>`+K.filter(k=>!k[0]).map(k=>`<div class="sm mut">${k[1]}: ${k[2]}</div>`).join('')}}
+function prEx(i){const x=PR_EX[i][1];PR=Object.assign(prS(),{goal:'',files:'',out:'',outOwn:'',who:'',chk:[],chkOwn:'',mode:'plan',wide:false,deep:false},clone(x));prSave();prDlg()}
+function prReset(){PR=null;try{localStorage.removeItem('agst-ask')}catch(e){}prDlg()}
+function prCmd(){const t=prText();if(!t)return toast('하려는 일을 먼저 적어 주세요');const n=(S.cmds||[]).filter(x=>/^my-ask-\d+$/.test(x.name)).length+1;
+ const x=xNew('cmd',{name:'my-ask-'+n,title:String(prS().goal).trim().slice(0,30),icon:'✍️',desc:String(prS().goal).trim().slice(0,80),body:t});save();log('명령어 만들기',x.name,'pink','✍️');closeModal();XED={k:'cmd',id:x.id};go(XK.cmd.v);toast('명령어로 저장했어요. 이름을 알기 쉽게 바꿔 보세요')}
+function prDlg(){const p=prS(),r=(v,l,d)=>`<label class="chk ${p.mode===v?'on':''}" style="display:block;margin:4px 0"><input type="radio" name="prm" ${p.mode===v?'checked':''} onchange="prUp('mode','${v}');prDlg()"> ${l} <span class="sm mut">${d}</span></label>`,
+ cb=(f,l,d)=>`<label class="chk ${p[f]?'on':''}"><input type="checkbox" ${p[f]?'checked':''} onchange="prUp('${f}',this.checked);this.parentNode.classList.toggle('on',this.checked)">${l}</label>${d?` <span class="sm mut">${d}</span>`:''}`;
+ modal(`<h2>✍️ 부탁 다듬기</h2><p class="sm">Claude Code를 만든 팀이 권하는 방법대로 부탁 글을 만들어요. 칸을 채우면 오른쪽에 글이 만들어지고, 복사해서 Claude Code에 붙여 넣으면 돼요.</p>
+ <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${PR_EX.map((x,i)=>`<button class="btn s" onclick="prEx(${i})">${x[0]}</button>`).join('')}<button class="btn s" onclick="prReset()">↺ 비우기</button></div>
+ <div class="grid g2" style="align-items:start"><div>
+ <label class="f">🎯 하려는 일</label><textarea rows="3" style="width:100%" placeholder="예: 3월 매출을 전년과 비교해서 보고서로 정리해 줘" oninput="prUp('goal',this.value)">${h(p.goal)}</textarea>
+ <label class="f">📎 참고할 자료 <small>파일 이름을 쉼표로 나눠 적어요</small></label><input style="width:100%" value="${h(p.files)}" placeholder="예: 3월_매출.xlsx, 보고서_양식.docx" oninput="prUp('files',this.value)">
+ <label class="f">📄 결과 모양</label><select style="width:100%" onchange="prUp('out',this.value);prDlg()"><option value="">(정하지 않음)</option>${PR_OUT.map(o=>`<option ${p.out===o?'selected':''}>${h(o)}</option>`).join('')}<option value="own" ${p.out==='own'?'selected':''}>직접 적기</option></select>${p.out==='own'?`<input style="width:100%;margin-top:4px" value="${h(p.outOwn)}" placeholder="예: 슬랙에 올릴 다섯 줄 요약" oninput="prUp('outOwn',this.value)">`:''}
+ <label class="f">👥 누구에게, 무엇에 쓰나요</label><input style="width:100%" value="${h(p.who)}" placeholder="예: 팀장님 주간 회의 보고" oninput="prUp('who',this.value)">
+ <label class="f">✅ 다 만들면 확인할 것 <small>가장 효과가 큰 칸이에요</small></label><div>${PR_CHK.map((c,i)=>{const on=p.chk.includes(i);return `<label class="chk ${on?'on':''}"><input type="checkbox" ${on?'checked':''} onchange="prTog(${i},this.checked);this.parentNode.classList.toggle('on',this.checked)">${h(c)}</label>`}).join('')}</div>
+ <textarea rows="2" style="width:100%;margin-top:4px" placeholder="더 있으면 한 줄에 하나. 예: 표 제목이 양식과 같은지" oninput="prUp('chkOwn',this.value)">${h(p.chkOwn)}</textarea>
+ <label class="f">🧭 진행 방식</label>${r('go','바로 하기','간단한 일')}${r('plan','계획 먼저 보여 주기','큰일, 처음 하는 일')}${r('ask','먼저 질문받기','원하는 것이 아직 흐릿할 때')}
+ <label class="f">⚙️ 더 하기</label><div>${cb('wide','🔍 빠짐없이 꼼꼼하게','')}${cb('deep','🧠 깊게 생각하기','ultrathink 를 붙여요. 어려운 일에만')}${cb('goalCmd','🏁 끝날 조건으로 걸기','/goal 줄을 따로 만들어요')}</div>
+ </div><div><div id="pr-sc" class="card" style="margin:0 0 8px"></div>
+ <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn p" onclick="prText()?copy(prText()):toast('하려는 일을 먼저 적어 주세요')">📋 부탁 글 복사</button><button class="btn" onclick="prCmd()">⌨️ 명령어로 저장</button></div>
+ <pre id="pr-pv" class="cfgpre" style="margin-top:8px;max-height:380px;overflow:auto;white-space:pre-wrap"></pre>
+ <div id="pr-goal" style="display:none;margin-top:8px"><div class="sm">먼저 아래 줄을 Claude Code에 넣고, 그다음 부탁 글을 붙여 넣어요. 확인 기준이 맞을 때까지 Claude가 스스로 이어서 해요.</div><pre class="cfgpre" style="white-space:pre-wrap"></pre><button class="btn s" onclick="copy(prGoalLine())">📋 /goal 줄 복사</button></div>
+ <p class="sm mut" style="margin-top:8px">@파일이름은 Claude Code에서 그 파일을 바로 붙이는 방법이에요. 파일이 다른 폴더에 있으면 폴더까지 적어요. 예: @문서/3월_매출.xlsx<br>이름에 빈칸이 있으면 따옴표로 감싸서 넣어 줘요.</p></div></div>`);prPv()}
+QTOOLS.push(['✍️','부탁 다듬기','확인 기준까지 넣은 부탁 글','prDlg()']);
+const _srItems26=srItems;srItems=function(){const L=_srItems26();L.push(['화면','✍️','부탁 다듬기','프롬프트 부탁 글 잘 시키는 법 요청 작성 질문 확인 기준 /goal','prDlg()']);return L};
+const _aiCfg26=aiCfg;aiCfg=function(t){if(/(프롬프트|부탁.{0,6}(잘|다듬|쓰는|글|방법)|잘 ?(시키|부탁|물어)|요청.{0,4}(잘|작성|쓰는)|어떻게 ?(말|시켜|부탁))/.test(t)&&!/(챗 ?gpt|제미나이|gemini|codex)/i.test(t))return {text:'✍️ 하려는 일, 자료, 결과 모양, 쓰는 곳, 확인할 것을 채우면 Claude가 잘 알아듣는 부탁 글을 만들어 줘요. 다 만든 뒤 스스로 확인하라는 기준을 넣는 것이 가장 효과가 커요.',acts:[['✍️ 부탁 다듬기 열기','prDlg()'],['📘 설명서에서 보기',"aiMan('ask')"]]};return _aiCfg26(t)};
+MAN_NEW.ask={id:'ask',t:'✍️ 부탁 다듬기: Claude가 한 번에 알아듣게 부탁하기',go:'dash',p:['빠른 도구의 ✍️ 부탁 다듬기를 누르거나 도우미에게 "부탁 잘하는 법" 이라고 말해요.','칸은 다섯 개예요. 🎯 하려는 일, 📎 참고할 자료, 📄 결과 모양, 👥 누구에게 무엇에 쓰는지, ✅ 다 만들면 확인할 것. 채운 만큼 오른쪽 위에 잘 전해지는 정도가 보이고, 빠진 칸은 왜 필요한지 알려 줘요.','✅ 확인할 것이 가장 중요해요. Anthropic 공식 안내에서도 Claude가 스스로 맞았는지 확인할 기준을 주는 것을 가장 효과가 큰 방법으로 꼽아요. 고르면 "어떻게 확인했는지와 결과를 함께 보여 주세요" 가 붙어서, 다 됐다는 말 대신 증거를 받게 돼요.','🧭 진행 방식에서 계획 먼저 보여 주기를 고르면 Claude가 바로 만들지 않고 계획부터 보여 줘요. 먼저 질문받기를 고르면 원하는 것이 정리될 때까지 하나씩 물어봐요.','⚙️ 더 하기의 🏁 끝날 조건으로 걸기를 켜면 /goal 줄이 따로 만들어져요. 이 줄을 먼저 넣으면 확인 기준이 모두 맞을 때까지 Claude가 스스로 이어서 해요.','사용 예시 1, 월간 매출 보고서: 📊 월간 매출 보고서 예시를 누르면 칸이 채워져요. 파일 이름만 내 것으로 바꾸고 📋 부탁 글 복사를 눌러 Claude Code에 붙여 넣어요.','사용 예시 2, 자주 하는 부탁 저장: 매주 같은 부탁을 한다면 ⌨️ 명령어로 저장을 눌러요. 이름을 weekly-report 처럼 바꾸고 적용하면 다음부터 /weekly-report 한 줄로 끝나요.'],tip:['적은 내용은 이 브라우저에 남아 있어서, 창을 닫았다 열어도 이어서 다듬을 수 있어요.','깊게 생각하기는 어려운 일에만 켜세요. 쉬운 일에 켜면 느려지기만 해요.']};
+MAN_GO.ask='dash';
+(()=>{const P=MAN_PARTS[1];if(P&&!P[2].includes('ask')){const i=P[2].indexOf('quick');P[2].splice(i<0?0:i+1,0,'ask')}})();
+
 /* ---------- 시작 ---------- */
 load();
 S.datasets=S.datasets||[];S.meta.hideHelp=S.meta.hideHelp||{};S.formats.forEach(f=>{if(f.numFmt==null)f.numFmt=NUMFMT_STD;if(f.writeRule==null)f.writeRule=WRITE_RULE;Object.entries(FN_DEF).forEach(([k,v])=>{if(f[k]==null)f[k]=v});if(f.align==null)f.align=f.id==='f-ppt'?'왼쪽 정렬':ALIGN_DEF;if(f.lineBreak==null)f.lineBreak=LB_DEF;if(f.pageNum==null){Object.entries(PAGE_DEF).forEach(([k,v])=>{if(f[k]==null)f[k]=v});if(/^[^가-힣]*(바닥글:)?\s*-?\s*쪽번호\s*-?\s*\((가운데|우측|좌측)\)\s*$|^쪽번호\((가운데|우측|좌측)\)$/.test(f.footer||''))f.footer=''}});save();
