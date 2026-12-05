@@ -4749,7 +4749,7 @@ const GR_SKILL={name:'gpt-review',title:'ChatGPT에게 검토받기 (API)',icon:
  steps:'검토할 파일과 원래 부탁을 정해요. 파일을 주지 않았으면 방금 만든 결과물을 검토해요\n워드, 엑셀, PPT, PDF 처럼 글 파일이 아니면 내용을 글로 뽑아 임시 .md 파일로 저장해요\nWindows 에서는 powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME/.claude/agent-studio/gpt-review.ps1" -Path "<글 파일>" -Ask "<원래 부탁>" 을, Mac 과 Linux 에서는 python3 "$HOME/.claude/agent-studio/gpt-review.py" --path "<글 파일>" --ask "<원래 부탁>" 을 실행해요\n키가 없거나 연결이 안 된다는 답이 오면 그 문구를 사용자에게 그대로 알리고, 대시보드의 🤝 다른 AI와 함께에서 붙여 넣기용 검토 부탁 글을 쓰라고 안내해요\n받은 지적을 하나씩 원본과 견줘 [번호] [맞음 / 틀림 / 확인 필요] [이유] 표로 정리해요\n맞는 지적만 고칠지 사용자에게 물어보고, 허락하면 고친 뒤 다시 열어 확인해요',
  rules:'개인 정보나 회사 비밀이 들어 있으면 보내기 전에 사용자에게 물어봐요\nChatGPT의 지적을 그대로 믿지 않아요\n임시로 만든 글 파일은 끝나면 지워요'};
 function grSkill(){let x=(S.skills||[]).find(s=>s.name==='gpt-review');if(!x){x=xNew('skill',GR_SKILL);save()}return x}
-function grCfg(){const g=grS();return JSON.stringify({model:String(g.model||'gpt-5').trim(),maxRounds:+g.maxRounds||2,minChars:+g.minChars||300,mask:g.mask!==false},null,1)}
+function grCfg(){const g=grS();return JSON.stringify({model:String(g.model||'').replace(/[^A-Za-z0-9._:\-]/g,'')||'gpt-5',maxRounds:+g.maxRounds||2,minChars:+g.minChars||300,mask:g.mask!==false},null,1)}
 const GR_CMD_WIN='& "$HOME\\.claude\\agent-studio\\gpt-review.ps1" -Hook',GR_CMD_NIX='python3 "$HOME/.claude/agent-studio/gpt-review.py" --hook';
 function grWin(on){const g=grS(),q=s=>"'"+String(s).replace(/'/g,"''")+"'",L=['$ErrorActionPreference="Stop"','Remove-TypeData System.Array -ErrorAction SilentlyContinue','$U8=New-Object Text.UTF8Encoding $false','$B8=New-Object Text.UTF8Encoding $true','function F($b){[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b))}','$D=Join-Path $HOME ".claude\\agent-studio"','New-Item -ItemType Directory -Force -Path $D|Out-Null'];
  if(on){L.push("[IO.File]::WriteAllText((Join-Path $D 'gpt-review.ps1'),(F '"+psB64(GR_PS1)+"'),$B8)","[IO.File]::WriteAllText((Join-Path $D 'gpt-review.json'),(F '"+psB64(grCfg())+"'),$U8)");
@@ -4785,7 +4785,7 @@ function grDlg(){const g=grS(),w=OS_==='win',sh=w?'PowerShell':'터미널',ok=k=
   <li>"키를 넣었어요" 가 나오면 끝이에요. Claude 앱을 껐다가 다시 켜요.</li></ol>
   <button class="btn s p" onclick="grCopy('key')">📋 키 넣기 줄 복사</button> ${ok('key')}</div>
  <div class="card" style="margin:8px 0"><b>2. 설정</b><div class="grid g2" style="margin-top:6px;align-items:end">
-  <div><label class="f">ChatGPT 모델 <small>OpenAI 모델 이름</small></label><input style="width:100%" value="${h(g.model)}" oninput="grUp('model',this.value.trim())" aria-label="ChatGPT 모델"></div>
+  <div><label class="f">ChatGPT 모델 <small>OpenAI 모델 이름</small></label><input style="width:100%" value="${h(g.model)}" oninput="const v=this.value.replace(/[^A-Za-z0-9._:\-]/g,'');if(v!==this.value){this.value=v;toast('모델 이름에는 영어, 숫자, 점, 줄표만 쓸 수 있어요')}grUp('model',v)" aria-label="ChatGPT 모델"></div>
   <div><label class="f">한 번 마칠 때 최대 검토 횟수</label><select style="width:100%" onchange="grUp('maxRounds',+this.value)" aria-label="최대 검토 횟수">${[1,2,3].map(n=>`<option ${+g.maxRounds===n?'selected':''}>${n}</option>`).join('')}</select></div>
   <div><label class="f">이보다 짧은 답은 건너뛰기 <small>글자 수</small></label><input type="number" min="0" step="100" style="width:100%" value="${+g.minChars}" oninput="grUp('minChars',+this.value)" aria-label="건너뛸 글자 수"></div>
   <div><label class="f">자동 검토를 켤 곳</label><select style="width:100%" onchange="grUp('scope',this.value)" aria-label="적용 범위"><option value="global" ${g.scope!=='project'?'selected':''}>전체 (모든 작업)</option><option value="project" ${g.scope==='project'?'selected':''}>이번 프로젝트만</option></select></div></div>
@@ -4955,7 +4955,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev21';
+const APP_REV='Rev22';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- 시작 ---------- */
