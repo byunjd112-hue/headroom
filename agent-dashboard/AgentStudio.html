@@ -4249,6 +4249,44 @@ const _aiCfg23=aiCfg;aiCfg=function(t){if(/아이콘|홈 ?화면에 ?추가|바�
 MAN_NEW.icon={id:'icon',t:'📲 아이콘으로 바로 열기 (휴대폰, PC)',p:['브라우저 탭과 즐겨찾기에는 ✦ 아이콘이 저절로 보여요.','대시보드의 도구 모음에서 📲 아이콘 만들기를 누르거나, 도우미에게 "아이콘" 이라고 말하면 순서 안내 창이 열려요. 쓰는 기기(아이폰, 안드로이드, Windows PC, Mac)를 고르면 그 기기에 맞는 순서가 나와요.','아이폰: 이 파일을 인터넷 주소로 연 뒤 Safari 의 공유 단추, 홈 화면에 추가를 눌러요. 파일 앱에서 바로 연 파일은 홈 화면에 추가가 안 될 수 있어요.','안드로이드: 크롬 오른쪽 위 ⋮, 홈 화면에 추가를 눌러요.','Windows PC: 창에서 Windows용 아이콘(.ico)을 받고, AgentStudio.html 바로 가기를 만든 뒤 속성, 아이콘 변경에서 받은 아이콘을 골라요.','Mac: 창에서 아이콘 그림을 받아 복사하고, Finder 에서 파일을 고른 뒤 ⌘I 창의 왼쪽 위 작은 아이콘을 누르고 붙여 넣어요.'],tip:['파일 자체의 모양(파일 탐색기에서 보이는 모양)은 컴퓨터가 정해서 바로 바뀌지 않아요. 바로 가기나 Mac 정보 창에서 바꿔요.']};
 (()=>{const P=MAN_PARTS[0];if(P&&!P[2].includes('icon')){const i=P[2].indexOf('phone');P[2].splice(i<0?P[2].length:i+1,0,'icon')}})();
 
+/* ---------- ext24: 에이전트 고급 설정 (기억하기, 미리 익힐 스킬, 생각 깊이, 최대 단계, 뒤에서 일하기) ---------- */
+// Claude Code 에이전트 파일이 읽는 칸: memory, skills, effort, maxTurns, background
+const AX_MEM=[['','끔'],['user','내 모든 작업에서 기억'],['project','이 프로젝트에서만 기억']];
+const AX_EFF=[['','기본'],['low','가볍게 (빠름)'],['medium','보통'],['high','깊게'],['max','아주 깊게 (느림)']];
+function axOn(a){return !!(a&&(a.memory||(a.skillsPre||[]).length||a.effort||a.maxTurns||a.bg))}
+function axLines(a){const L=[];if(!a)return L;
+ if(a.memory)L.push('memory: '+a.memory);
+ const sp=(a.skillsPre||[]).filter(Boolean);if(sp.length)L.push('skills: '+sp.join(', '));
+ if(a.effort)L.push('effort: '+a.effort);
+ const mt=parseInt(a.maxTurns,10);if(mt>0)L.push('maxTurns: '+mt);
+ if(a.bg)L.push('background: true');return L}
+const _buildMd24=buildMd;buildMd=function(a){const md=_buildMd24(a),L=axLines(a);if(!L.length)return md;const i=md.indexOf('\n---',4);return i<0?md:md.slice(0,i)+'\n'+L.join('\n')+md.slice(i)};
+const _parseAgentMd24=parseAgentMd;parseAgentMd=function(txt,src){const a=_parseAgentMd24(txt,src);if(!a)return a;try{const m=String(txt).replace(/^﻿/,'').match(/^---\r?\n([\s\S]*?)\r?\n---/),fm=m?fmParse(m[1]):{};
+ if(/^(user|project|local)$/.test(fm.memory||''))a.memory=fm.memory;
+ if(fm.skills)a.skillsPre=String(fm.skills).replace(/[\[\]"']/g,'').split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
+ if(/^(low|medium|high|max)$/.test(fm.effort||''))a.effort=fm.effort;
+ if(parseInt(fm.maxturns,10)>0)a.maxTurns=parseInt(fm.maxturns,10);
+ if(String(fm.background)==='true')a.bg=true}catch(e){}return a};
+function axSkill(n,on){const s=draft.skillsPre=(draft.skillsPre||[]).filter(x=>x!==n);if(on)s.push(n);pv()}
+function axHtml(a){const sk=(S.skills||[]).filter(x=>x.on!==false),sel=(v,L,k)=>`<select onchange="upd('${k}',this.value)">${L.map(o=>`<option value="${o[0]}" ${String(v||'')===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+ return `<details id="axbox" style="margin-top:14px" ${axOn(a)?'open':''}><summary class="f" style="cursor:pointer">⚙️ 고급 설정 <small>기억하기, 미리 익힐 스킬, 생각 깊이${axOn(a)?' (켜 둔 것 있음)':''}</small></summary>
+ <div class="grid g2" style="gap:10px;margin-top:6px"><div><label class="f">🧠 기억하기 <small>일하며 알게 된 내 말투, 자주 쓰는 표현을 메모해 두고 다음에 이어 써요</small></label>${sel(a.memory,AX_MEM,'memory')}</div>
+ <div><label class="f">💪 생각 깊이 <small>어려운 분석은 깊게, 간단한 정리는 가볍게</small></label>${sel(a.effort,AX_EFF,'effort')}</div>
+ <div><label class="f">🔁 최대 단계 수 <small>비우면 제한 없음. 너무 오래 헤매지 않게 막아요</small></label><input type="number" min="1" max="500" value="${h(a.maxTurns||'')}" placeholder="예: 30" oninput="upd('maxTurns',this.value)"></div>
+ <div><label class="f">🌙 뒤에서 일하기</label><label class="chk ${a.bg?'on':''}"><input type="checkbox" ${a.bg?'checked':''} onchange="upd('bg',this.checked);this.parentNode.classList.toggle('on',this.checked)">다른 일을 하는 동안 뒤에서 하고 끝나면 알려 줘요</label></div></div>
+ <label class="f">🪄 미리 익혀 둘 스킬 <small>이 에이전트가 시작할 때부터 이 스킬 내용을 알고 일해요</small></label>${sk.length?`<div>${sk.map(x=>`<label class="chk ${(a.skillsPre||[]).includes(x.name)?'on':''}"><input type="checkbox" ${(a.skillsPre||[]).includes(x.name)?'checked':''} onchange="axSkill('${h(x.name)}',this.checked);this.parentNode.classList.toggle('on',this.checked)">${h(x.icon||'🪄')} ${h(x.title||x.name)}</label>`).join('')}</div>`:`<div class="sm mut">켠 스킬이 없어요. 🪄 스킬 화면에서 먼저 켜 주세요.</div>`}
+ <p class="sm mut" style="margin-top:6px">미리 익힐 스킬은 Claude Code에 그 스킬도 함께 넣어 두어야 써요. 기억은 .claude/agent-memory 폴더 안에 에이전트별로 쌓여요.</p></details>`}
+const _vBuilder24=vBuilder;vBuilder=function(){let s=_vBuilder24();const k='<div class="row" style="margin-top:16px"><button class="btn p" onclick="saveDraft()">';const i=s.indexOf(k);return i<0?s:s.slice(0,i)+axHtml(draft)+s.slice(i)};
+// 도우미, 찾기, 설명서
+const _aiCfg24=aiCfg;aiCfg=function(t){
+ if(/(에이전트|비서).{0,10}(기억|배운|배워|익힌)|기억(하게|하도록|해 ?두게)|(말투|습관|취향).{0,8}(기억|익히)/.test(t))return {text:'🧠 에이전트 만들기의 ⚙️ 고급 설정에서 기억하기를 켜면, 에이전트가 일하며 알게 된 내 말투와 자주 쓰는 표현을 메모해 두고 다음에 이어 써요.',acts:[['🛠️ 에이전트 빌더 열기',"go('builder')"],['📘 설명서에서 보기',"aiMan('adv')"]]};
+ if(/(생각|고민).{0,6}(깊|더 ?많이|꼼꼼)|effort|최대 ?단계|뒤에서 ?(일|작업)|백그라운드/i.test(t))return {text:'⚙️ 에이전트 만들기의 고급 설정에서 생각 깊이, 최대 단계 수, 뒤에서 일하기를 정할 수 있어요.',acts:[['🛠️ 에이전트 빌더 열기',"go('builder')"],['📘 설명서에서 보기',"aiMan('adv')"]]};
+ return _aiCfg24(t)};
+MAN_NEW.adv={id:'adv',t:'⚙️ 에이전트 고급 설정: 기억하기, 미리 익힐 스킬',go:'builder',p:['🛠️ 에이전트 빌더 아래쪽의 ⚙️ 고급 설정을 펼쳐요. 아무것도 켜지 않으면 예전과 똑같이 만들어져요.','🧠 기억하기: "내 모든 작업에서 기억" 을 고르면 에이전트가 일하면서 알게 된 것(내가 좋아하는 말투, 자주 고쳐 달라는 표현, 회사 용어)을 메모해 두고 다음 일에 이어 써요. 한 프로젝트에서만 쓰는 내용이면 "이 프로젝트에서만 기억" 을 골라요.','🪄 미리 익혀 둘 스킬: 고른 스킬의 내용을 에이전트가 시작할 때부터 알고 일해요. 예를 들어 주간 보고 에이전트에 주간 보고 작성 스킬을 붙이면 매번 스킬을 부르지 않아도 같은 양식으로 써요.','💪 생각 깊이: 숫자 분석, 계약서 검토처럼 어려운 일은 깊게, 메일 분류처럼 쉬운 일은 가볍게 두면 빠르고 알맞게 일해요.','🔁 최대 단계 수: 에이전트가 같은 일을 오래 되풀이하지 않게 막아요. 처음에는 비워 두고, 너무 오래 걸리는 에이전트만 30 정도로 정해 보세요.','🌙 뒤에서 일하기: 켜면 에이전트가 뒤에서 일하는 동안 나는 Claude와 다른 이야기를 할 수 있어요. 끝나면 결과를 알려 줘요.','사용 예시 1, 내 말투를 익히는 메일 비서: 메일 정리 에이전트에 기억하기를 "내 모든 작업에서 기억" 으로 켜요. "이렇게 딱딱하게 말고 부드럽게 써 줘" 라고 한 번 고쳐 주면 다음 메일부터 그 말투로 써요.','사용 예시 2, 양식을 늘 지키는 보고서 에이전트: 주간 보고 에이전트의 미리 익혀 둘 스킬에 주간 보고 작성을 고르고, 생각 깊이를 깊게로 두어요. 매주 같은 순서와 표로 보고서가 나와요.','사용 예시 3, 긴 리서치를 맡기고 다른 일 하기: 깊이 있는 조사 에이전트에 뒤에서 일하기를 켜요. "전기차 배터리 시장 조사해 줘" 라고 맡긴 뒤 다른 질문을 해도 되고, 조사가 끝나면 알려 줘요.'],tip:['고급 설정은 Claude Code에 넣는 에이전트 파일(.md) 맨 위 설정 칸에 적혀요. 미리보기에서 memory, skills, effort 같은 줄로 볼 수 있어요.','플러그인으로 나눌 때도 고급 설정은 함께 들어가요.']};
+MAN_GO.adv='builder';
+(()=>{for(const P of MAN_PARTS){const i=P[2].indexOf('build');if(i>=0&&!P[2].includes('adv')){P[2].splice(i+1,0,'adv');return}}const P=MAN_PARTS[2]||MAN_PARTS[MAN_PARTS.length-1];if(!P[2].includes('adv'))P[2].push('adv')})();
+if(typeof GLOSS!=='undefined'&&!GLOSS.some(g=>g[0]==='에이전트 기억'))GLOSS.push(['에이전트 기억','에이전트가 일하면서 알게 된 것을 메모해 두고 다음 일에 이어 쓰는 기능. 고급 설정의 기억하기로 켜요.']);
+
 /* ---------- 시작 ---------- */
 load();
 S.datasets=S.datasets||[];S.meta.hideHelp=S.meta.hideHelp||{};S.formats.forEach(f=>{if(f.numFmt==null)f.numFmt=NUMFMT_STD;if(f.writeRule==null)f.writeRule=WRITE_RULE;Object.entries(FN_DEF).forEach(([k,v])=>{if(f[k]==null)f[k]=v});if(f.align==null)f.align=f.id==='f-ppt'?'왼쪽 정렬':ALIGN_DEF;if(f.lineBreak==null)f.lineBreak=LB_DEF;if(f.pageNum==null){Object.entries(PAGE_DEF).forEach(([k,v])=>{if(f[k]==null)f[k]=v});if(/^[^가-힣]*(바닥글:)?\s*-?\s*쪽번호\s*-?\s*\((가운데|우측|좌측)\)\s*$|^쪽번호\((가운데|우측|좌측)\)$/.test(f.footer||''))f.footer=''}});save();
