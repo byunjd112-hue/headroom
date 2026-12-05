@@ -4463,7 +4463,7 @@ function coDlg(t){if(t)COT=t;const T=[['out','📤 다른 AI로 옮기기'],['re
  else{b=`<p class="sm">AI마다 잘하는 일이 조금씩 달라요. 한 AI에 모두 맡기기보다 잘하는 일을 나눠 맡기고, 결과를 서로 검토하게 하면 더 좋아요.</p>
   <table class="tbl" style="width:100%;margin-top:8px"><tr><th>하는 일</th><th>이렇게 나눠 보세요</th></tr>${CO_ROLE.map(r=>`<tr><td>${h(r[0])}</td><td class="sm">${h(r[1])}</td></tr>`).join('')}</table>
   <p class="sm mut" style="margin-top:8px">어느 AI가 무엇을 더 잘하는지는 새 버전이 나올 때마다 바뀌어요. 같은 일을 두 AI에 시켜 보고 결과가 나은 쪽을 고르는 것이 가장 확실해요.</p>`}
- modal(`<h2>🤝 다른 AI와 함께 쓰기</h2><div class="tabs" style="margin:8px 0 12px">${T.map(x=>`<button class="btn s ${COT===x[0]?'p':''}" onclick="coDlg('${x[0]}')">${x[1]}</button>`).join('')}</div>${b}`)}
+ modal(`<h2>🤝 다른 AI와 함께 쓰기</h2><div class="tabs" style="margin:8px 0 12px;display:flex;flex-wrap:wrap;gap:4px">${T.map(x=>`<button class="btn s ${COT===x[0]?'p':''}" onclick="coDlg('${x[0]}')">${x[1]}</button>`).join('')}</div>${b}`)}
 const CO_REV='당신은 꼼꼼한 검토자예요. 아래 결과물을 읽고 다음만 찾아 주세요.\n1. 사실이 틀린 곳\n2. 숫자나 계산이 맞지 않는 곳\n3. 요청에 있었는데 빠진 내용\n\n문체, 말투, 표현 취향은 지적하지 마세요. 문제마다 [위치] [무엇이 문제인지] [근거] [고칠 방법]을 표로 적고, 문제가 없으면 "고칠 것 없음" 이라고만 답해 주세요.\n\n--- 원래 요청 ---\n(여기에 Claude에게 했던 부탁을 붙여 넣어요)\n\n--- 검토할 결과물 ---\n(여기에 Claude가 만든 결과를 붙여 넣어요)';
 const CO_ROLE=[['긴 문서 읽고 정리, 보고서 쓰기, 여러 파일 한꺼번에 고치기','Claude Code에 맡겨요. 내 컴퓨터의 파일을 직접 읽고 만들어요.'],['그림, 포스터, 이미지 만들기','이미지를 만들 수 있는 AI(예: ChatGPT의 이미지 만들기, Gemini)에 맡기고, 들어갈 문구는 Claude가 써요.'],['구글 문서, 지메일, 구글 드라이브 안의 일','Gemini가 구글 서비스 안에서 바로 하기 편해요. Claude도 서비스 연결로 할 수 있어요.'],['최신 뉴스, 가격 찾기','검색이 되는 AI 둘에게 같이 물어보고, 겹치는 것만 믿어요.'],['중요한 숫자, 계약서, 대외 문서','만든 AI가 아닌 다른 AI에게 🔍 서로 검토하기로 한 번 더 보여 줘요.'],['같은 규칙으로 여러 AI 쓰기','📤 다른 AI로 옮기기로 AGENTS.md, GEMINI.md, 맞춤 GPT 지침을 만들어 같은 규칙을 넣어요.']];
 function coSkill(){let x=(S.skills||[]).find(s=>s.name==='second-opinion');if(!x){x=xNew('skill',{name:'second-opinion',title:'다른 AI에게 한 번 더 검토받기',icon:'🔍',desc:'중요한 결과물을 다른 회사 AI(OpenAI Codex, Gemini CLI)에게 검토받아 놓친 실수를 찾을 때 써요.',hint:'[검토할 파일]',
@@ -4648,6 +4648,26 @@ const _aiCfg30=aiCfg;aiCfg=function(t){if(/(ps1|파워 ?셸|powershell)/i.test(t
 // 4) 동료에게 보내는 ZIP: 회사 PC에서 막힐 때 할 일을 설치방법.txt 에 넣어요
 const PS_ZIP_NOTE='\n\n회사 PC라서 install-windows.cmd 가 막히면\n1. 받은 ZIP 파일을 마우스 오른쪽 단추로 눌러 속성을 열고, 맨 아래 "차단 해제" 에 표시한 뒤 확인을 눌러요.\n2. 풀어 둔 폴더를 지우고 ZIP 을 다시 풀어요. 그다음 install-windows.cmd 를 더블클릭해요.\n3. 그래도 막히면 아래 "직접 설치" 를 써요. 파일을 실행하지 않아서 막히지 않아요.\n';
 const _plugFiles30=plugFiles;plugFiles=function(o){const F=_plugFiles30.apply(this,arguments);const f=F.find(x=>/\/설치방법\.txt$/.test(x.name));if(f&&typeof f.data==='string'&&!f.data.includes('회사 PC라서'))f.data=f.data.replace('\n- Mac, Linux:',PS_ZIP_NOTE+'\n- Mac, Linux:');return F};
+
+/* ---------- ext31: 새로 바뀐 것 안내, 마무리 ---------- */
+const NEW_VER='2026.12.05';
+const NEW_LIST=[['✍️','부탁 다듬기','칸을 채우면 확인 기준까지 들어간 부탁 글을 만들어요. 다 됐다는 말 대신 증거를 받아요.','prDlg()'],
+ ['🤝','다른 AI와 함께','같은 규칙을 ChatGPT, Gemini, Codex에도 넣고, 결과를 서로 검토하게 해요.',"coDlg('out')"],
+ ['🏆','고수들의 활용법','Claude Code를 만든 사람들이 쓰는 방법 17가지를 사무 일에 맞게 정리했어요.',"aiMan('pro')"],
+ ['📜','배운 것 노트','바로잡아 준 것을 Claude가 CLAUDE.md 에 적어 두고 다음부터 지켜요.',"CTAB='memo';go('links')"],
+ ['🛡️','회사 PC 설치','설치 파일이 막히면 PowerShell 에 한 줄을 붙여 넣어 설치하고 점검해요.','chkDlg()'],
+ ['💾','저장 공간 지키기','브라우저 저장 공간이 차면 정리하고, 모자라면 백업부터 하게 알려 줘요.','stoDlg()'],
+ ['⌨️','새 명령어 안내','/goal, /voice, /schedule, /branch, /rename, /fewer-permission-prompts',"go('cmds')"]];
+function newDlg(){S.meta.seenVer=NEW_VER;save();modal(`<h2>🆕 새로 바뀐 것 <span class="sm mut">${NEW_VER}</span></h2><div class="xlist" style="margin-top:8px">${NEW_LIST.map(x=>`<div class="xit"><div class="xh"><span class="xic">${x[0]}</span><div style="flex:1;min-width:0"><b>${x[1]}</b><div class="sm mut">${x[2]}</div></div><button class="btn s" onclick="closeModal();${h(x[3])}">열기</button></div></div>`).join('')}</div><p class="sm mut" style="margin-top:8px">키보드만으로도 쓸 수 있게 손봤고, 흐린 글씨를 더 읽기 쉽게 진하게 했어요.</p><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn p" onclick="closeModal()">확인</button></div>`)}
+setTimeout(()=>{try{if(S.meta.onboarded&&S.meta.seenVer!==NEW_VER&&!$('#modal').innerHTML)newDlg();else if(!S.meta.onboarded)S.meta.seenVer=NEW_VER}catch(e){}},1200);
+QTOOLS.push(['🆕','새로 바뀐 것',NEW_VER+' 바뀐 기능','newDlg()']);
+const _srItems31=srItems;srItems=function(){const L=_srItems31();L.push(['화면','🆕','새로 바뀐 것','새 기능 업데이트 바뀐 점 버전','newDlg()']);return L};
+const _aiCfg31=aiCfg;aiCfg=function(t){
+ if(/(새로 ?(바뀐|생긴|나온)|업데이트|새 ?기능|뭐가 ?바뀌)/.test(t))return {text:'🆕 '+NEW_VER+' 에 바뀐 것은 '+NEW_LIST.map(x=>x[1]).join(', ')+' 이에요.',acts:[['🆕 새로 바뀐 것 보기','newDlg()']]};
+ if(/(깊게|깊이|꼼꼼히|신중하게).{0,8}(생각|고민|분석)/.test(t))return {text:'🧠 생각 깊이는 세 가지로 정해요. 부탁 하나만 깊게 하려면 부탁 끝에 ultrathink 를 적어요. 늘 깊게 하려면 Claude Code에서 /effort 로 정해요. 에이전트마다 정하려면 에이전트 빌더의 ⚙️ 고급 설정에서 💪 생각 깊이를 골라요.',acts:[['📋 /effort 복사',"copy('/effort')"],['🛠️ 에이전트 빌더 열기',"go('builder')"],['✍️ 부탁 다듬기',"prDlg()"]]};
+ return _aiCfg31(t)};
+MAN_NEW.whatsnew={id:'whatsnew',t:'🆕 새로 바뀐 것 ('+NEW_VER+')',go:'dash',p:NEW_LIST.map(x=>x[0]+' '+x[1]+': '+x[2]).concat(['♿ 키보드와 화면 읽기 프로그램: Tab 으로 카드와 버튼을 옮겨 다니고 Enter 로 누를 수 있어요. 기호만 있는 버튼에도 이름을 붙였어요.']),tip:['빠른 도구의 🆕 새로 바뀐 것에서 언제든 다시 볼 수 있어요.']};
+MAN_GO.whatsnew='dash';(()=>{const P=MAN_PARTS[0];if(P&&!P[2].includes('whatsnew'))P[2].push('whatsnew')})();
 
 /* ---------- 시작 ---------- */
 load();
