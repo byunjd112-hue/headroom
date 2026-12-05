@@ -3700,6 +3700,7 @@ function aiTypo(t){const fixes=[];const words=t.split(/(\s+)/);const V=aiVoc(),v
 aiBg=function(s){const o=new Set();String(s||'').toLowerCase().replace(/[^0-9a-z가-힣ㄱ-ㅎ/$@\s]/g,' ').split(/\s+/).forEach(w=>{if(!w)return;if(w.length>2)w=w.replace(/(으로|에서|에게|한테|까지|부터|이랑|처럼|은|는|이|가|을|를|에|로|와|과|도|만|랑)$/,'');if(w.length===1){o.add(w);return}for(let i=0;i<w.length-1;i++){const b=w.slice(i,i+2);if(!AI_STOP.has(b))o.add(b)}});return o};
 // 3) 더 많은 지식: Claude Code 쓰는 법, 템플릿 설명
 const AI_QA=[['에이전트 스킬 명령어 차이 다른 점 무엇이 달라요','에이전트는 일을 맡는 사람, 스킬은 그 사람이 따르는 작업 설명서, 명령어는 /이름 으로 부르는 단축키예요. 스킬은 Claude가 말뜻을 보고 알아서 꺼내 쓸 수 있고, 명령어는 내가 부를 때만 써요. 스킬과 명령어 안에서 에이전트를 골라 함께 일하게 할 수 있어요.'],
+ ['스킬 명령어 켜는 법 끄는 법 켜기 끄기 스위치','🪄 스킬이나 ⌨️ 명령어 모음 화면의 카드마다 켬, 끔 스위치가 있어요. 켠 것만 Claude에 들어가고, 끈 뒤 📂 적용하기를 누르면 폴더에서 빠져요. 도우미에게 "주간 보고 스킬 꺼 줘", "스킬 다 켜 줘"처럼 말해도 돼요.'],
  ['PPT에 사진 이미지 넣기','PPT 보고서 작성 에이전트는 무료로 쓸 수 있는 실제 사진을 찾아 넣어요. 사진을 찾으려면 Claude Code가 웹 검색을 할 수 있어야 해요. 내 사진을 쓰려면 작업 폴더에 넣고 파일 이름을 말해 주세요.'],
  ['스킬 쓰는 법 어떻게 써요 사용법','스킬은 📂 적용하기로 넣은 뒤 Claude Code를 다시 켜면 써요. 하고 싶은 일을 말하면 Claude가 알아서 꺼내 쓰고, /스킬이름 으로 직접 불러도 돼요.'],
  ['명령어 만드는 법 내 명령어 만들기','⌨️ 명령어 모음의 내 명령어 탭에서 ＋ 새 명령어를 누르거나 모음에서 골라요. 시킬 일 칸에 Claude에게 보낼 글을 적고, 부를 때 뒤에 적을 말이 들어갈 자리에 $ARGUMENTS 를 넣어요.'],
@@ -3757,7 +3758,7 @@ const AI_VG={만들:'만들어 줘',정리하:'정리해 줘',넣:'넣어 줘',�
 function aiSplit(t){let s=t.replace(/\s*(그리고 나서|그리고|그 ?다음에?|한 ?다음에?|한 ?뒤에?|하고 ?나서|다음으로|또한|;|\n)\s*/g,'\u0001');
  s=s.replace(/(만들|정리하|넣|적용하|번역하|요약하|분석하|찾|고치|켜|끄|추가하|저장하|보여 ?주|작성하|지우|점검하)고\s+(?!싶|있|나서|보니|해야|하는|해서|할 ?수)/g,(m,v)=>' '+(AI_VG[v.replace(/\s/,' ')]||AI_VG[v]||v+'어 줘')+'\u0001');
  const P=s.split('\u0001').map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>1).slice(0,4);
- for(let i=1;i<P.length;i++){if(!/스킬|명령어|에이전트/.test(P[i])&&!aiFind(P[i]).length&&/적용|넣|켜|꺼|끄|고쳐|지워|점검|복사/.test(P[i])){const k=(P[i-1].match(/스킬|명령어|에이전트/)||[])[0];const e=aiFind(P[i-1])[0];if(e)P[i]=(e[1].title||e[1].name)+' '+P[i];else if(k)P[i]=k+' '+P[i]}}
+ for(let i=1;i<P.length;i++){if(!/스킬|명령어|에이전트/.test(P[i])&&!aiFind(P[i]).length&&/적용|넣|켜|꺼|끄|고쳐|지워|점검|복사/.test(P[i])){const k=(P[i-1].match(/스킬|명령어|에이전트/)||[])[0];const e=aiFind(P[i-1])[0];if(k)P[i]=k+' '+P[i];else if(e)P[i]=(e[1].title||e[1].name)+' '+P[i]}}
  return P}
 // 7) 한 낱말만 물었을 때
 function aiShort(t){const w=t.replace(/[?!.~\s]/g,''),wl=w.toLowerCase();if(w.length>12||/\s/.test(t.trim()))return null;
@@ -3841,6 +3842,20 @@ function runTaskSaved(){const p=runText(),t=(p.split('\n').find(l=>l.trim())||''
 
 // 설명서: 시키기 창이 바로 실행되지 않는 까닭
 const _manualData21=manualData;manualData=function(){return _manualData21().map(c=>{if(c.id!=='run')return c;const n=Object.assign({},c);n.p=(n.p||[]).concat(['왜 여기서 바로 실행되지 않나요? 이 대시보드는 Claude에게 보낼 부탁 글을 만들어 주는 곳이에요. 실제 일은 내 컴퓨터의 Claude Code가 해요. 그래서 시키기 창은 ① Claude에 넣기 ② 시킬 일 적기 ③ 복사해서 Claude Code에 붙여 넣기, 세 단계로 되어 있어요.','① 에이전트를 아직 넣지 않았으면 창 맨 위에 아직 안 넣었어요 가 보여요. 🌐 전체에 넣기를 한 번만 누르면 돼요.','③ 📋 복사하기를 누르면 붙여 넣는 방법이 나와요. Claude Code 창에서 Ctrl+V (Mac은 ⌘+V) 를 누르고 Enter 를 누르면 일을 시작해요.','📌 나중에 하기는 지금 하지 않고 작업 보드에 적어만 둬요. 나중에 작업 보드에서 다시 꺼내 시키면 돼요.','아침마다, 매일처럼 되풀이할 일을 적으면 /loop 명령어로 되풀이하는 방법을 알려 줘요.']);return n})};
+
+// 12) 스킬, 명령어 켜기, 끄기 (이름을 조금 다르게 말해도, 모두 한꺼번에도)
+function aiXBest(k,t){const q=aiBg(t.replace(/스킬|명령어|켜|꺼|끄|줘|주세요|다시|좀|해/g,' '));let best=null,bs=0;XL(k).forEach(x=>{const s=Math.max(aiSim(q,aiBg((x.title||'')+' '+x.name.replace(/-/g,' '))),aiSim(q,aiBg(x.title||'')));if(s>bs){bs=s;best=x}});return bs>=0.34?best:null}
+const aiJo=(w,a,b)=>{const c=String(w).trim().slice(-1).charCodeAt(0)-0xAC00;return w+(c>=0&&c<11172&&c%28?a:b)};
+function aiOnOff(t){if(/법|방법|어떻게|뭐야|뭐예요|\?|왜|안 ?(돼|되)/.test(t))return null;const on=/켜|켜 ?줘|사용|활성/.test(t)&&!/꺼|끄|끌|비활성|안 ?써/.test(t),off=/꺼|끄|끌|비활성|안 ?써|빼/.test(t);if(!on&&!off)return null;
+ const ks=/스킬/.test(t)&&/명령어/.test(t)?['skill','cmd']:/스킬/.test(t)?['skill']:/명령어|단축키/.test(t)?['cmd']:null;if(!ks)return null;
+ const nm=k=>k==='skill'?'스킬':'명령어',v=on;
+ if(/다|모두|전부|모든|싹|한꺼번에|전체/.test(t.replace(/다시/g,''))&&!ks.some(k=>aiXBest(k,t))){const n=ks.reduce((s,k)=>s+XL(k).length,0);if(!n)return {text:`아직 ${ks.map(nm).join(', ')}${ks.length>1||ks[0]==='cmd'?'가':'이'} 없어요. 모음에서 먼저 넣어 보세요.`,acts:ks.map(k=>['🧩 '+nm(k)+' 모음 모두 넣기',`go('${XK[k].v}');xAddAll('${k}')`])};
+  return {text:`${ks.map(k=>nm(k)+' '+XL(k).length+'개').join(', ')}를 모두 ${v?'켤':'끌'}게요.${v?' 적용하면 Claude에 들어가요.':' 다음에 적용하면 폴더에서 빠져요.'}`,acts:[[(v?'✅ 모두 켜기':'⏸️ 모두 끄기'),`${JSON.stringify(ks)}.forEach(k=>XL(k).forEach(x=>x.on=${v}));save();render();toast('모두 ${v?'켰어요':'껐어요'}')`,1],...ks.map(k=>['📂 '+nm(k)+' 적용하기',`go('${XK[k].v}');xApply('${k}')`])]}}
+ for(const k of ks){const x=aiXBest(k,t);if(x){AI_CTX.ent=[k,x];const already=(x.on!==false)===v;
+  return {text:`${x.icon||''} ${x.title||x.name} ${aiJo(nm(k),'을','를')} ${v?'켤':'끌'}게요.${already?' (지금도 '+(v?'켜':'꺼')+'져 있어요)':''} ${v?'적용하면 Claude에 들어가요.':'다음에 적용하면 폴더에서 빠져요.'}`,acts:[[v?'✅ 켜기':'⏸️ 끄기',`xToggle('${k}','${x.id}',${v})`,1],['📂 '+nm(k)+' 적용하기',`go('${XK[k].v}');xApply('${k}')`],['✏️ 고치기',`xEdit('${k}','${x.id}')`]]}}}
+ const k=ks[0],T=XK[k].tpl(),q=aiBg(t),b=T.map((s,i)=>({i,s:aiSim(q,aiBg(s.title))})).sort((a,b)=>b.s-a.s)[0];
+ return {text:`말씀하신 ${nm(k)}${k==='skill'?'이':'가'} 내 ${nm(k)}에 없어요.`+(b&&b.s>0.3?` 모음에 "${T[b.i].title}" ${nm(k)}${k==='skill'?'이':'가'} 있어요. 넣으면 켜진 채로 들어가요.`:''),acts:[...(b&&b.s>0.3?[['＋ '+T[b.i].title+' 넣기',`xAdd('${k}',${b.i})`]]:[]),['🪄 내 '+nm(k)+' 보기',`go('${XK[k].v}')`]]}}
+const _aiOne21=aiOne;aiOne=function(t){return aiOnOff(t)||_aiOne21(t)};
 
 /* ---------- 시작 ---------- */
 load();
