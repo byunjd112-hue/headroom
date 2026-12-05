@@ -4778,7 +4778,12 @@ function grCopy(what){const w=OS_==='win';let t='';if(what==='key')t=w?GR_KEY_WI
 function grDlg(){const g=grS(),w=OS_==='win',sh=w?'PowerShell':'터미널',ok=k=>`<span id="gr-ok-${k}" class="sm" style="display:none;color:#2f9e44">복사했어요. ${sh} 창에 붙여 넣고 Enter 를 눌러요.</span>`;
  modal(`<h2>⚡ ChatGPT 자동 검토 (OpenAI API)</h2><p class="sm">복사해서 붙여 넣는 대신 Claude Code가 OpenAI API로 ChatGPT에게 직접 검토를 맡겨요. 두 가지를 넣어요.</p>
  <ul class="sm" style="margin:4px 0 8px 18px;line-height:1.8"><li>🔁 끝날 때 자동 검토 (훅): Claude가 일을 마치려 할 때 마지막 답을 ChatGPT에 보내요. 지적이 오면 Claude가 원본과 견줘 맞는 것만 고친 뒤 다시 마쳐요. 정한 횟수까지만 해요.</li><li>⚡ /gpt-review 스킬: 원할 때 파일 하나를 골라 검토받아요. 워드, PPT 같은 파일 내용도 Claude가 글로 뽑아 보내요.</li></ul>
- <div class="card" style="margin:8px 0"><b>1. OpenAI API 키 넣기 (한 번만)</b><div class="sm mut" style="margin:4px 0 6px">키는 platform.openai.com 의 API keys 에서 만들어요. ChatGPT 구독과는 따로라 결제 등록이 필요해요. 키는 이 대시보드에 저장하지 않고 ${w?'내 Windows 사용자 환경 변수':'내 폴더의 .claude/agent-studio 안 파일(나만 읽기)'}에만 들어가요.</div><button class="btn s p" onclick="grCopy('key')">📋 키 넣기 줄 복사</button> ${ok('key')}</div>
+ <div class="card" style="margin:8px 0"><b>1. OpenAI API 키 넣기 (한 번만)</b><div class="sm mut" style="margin:4px 0 6px">키는 platform.openai.com 의 API keys 에서 만들어요. ChatGPT 구독과는 따로라 결제 등록이 필요해요. 키는 이 대시보드에 저장하지 않고 ${w?'내 Windows 사용자 환경 변수':'내 폴더의 .claude/agent-studio 안 파일(나만 읽기)'}에만 들어가요.</div>
+  <ol class="sm" style="margin:6px 0 8px 18px;line-height:1.9"><li>platform.openai.com 에 로그인해 API keys 에서 Create new secret key 를 눌러요. sk- 로 시작하는 키가 나오면 복사해요. 이 창을 닫으면 다시 볼 수 없어요.</li>
+  <li>키는 이 대시보드 어디에도 붙여 넣지 않아요. 아래 버튼을 눌러요.${ocOn()?'':` 그다음 ${w?'시작 단추를 오른쪽 클릭해 터미널 또는 Windows PowerShell':'터미널'}을 열고 붙여 넣은 뒤 Enter 를 눌러요.`}</li>
+  <li>${sh} 창에 "OpenAI API 키를 붙여 넣고 Enter" 가 나오면 1번에서 복사한 키를 붙여 넣고(${w?'Ctrl+V 또는 마우스 오른쪽 클릭':'Cmd+V'}) Enter 를 눌러요. 붙여 넣어도 글자가 보이지 않는 게 정상이에요.</li>
+  <li>"키를 넣었어요" 가 나오면 끝이에요. Claude 앱을 껐다가 다시 켜요.</li></ol>
+  <button class="btn s p" onclick="grCopy('key')">📋 키 넣기 줄 복사</button> ${ok('key')}</div>
  <div class="card" style="margin:8px 0"><b>2. 설정</b><div class="grid g2" style="margin-top:6px;align-items:end">
   <div><label class="f">ChatGPT 모델 <small>OpenAI 모델 이름</small></label><input style="width:100%" value="${h(g.model)}" oninput="grUp('model',this.value.trim())" aria-label="ChatGPT 모델"></div>
   <div><label class="f">한 번 마칠 때 최대 검토 횟수</label><select style="width:100%" onchange="grUp('maxRounds',+this.value)" aria-label="최대 검토 횟수">${[1,2,3].map(n=>`<option ${+g.maxRounds===n?'selected':''}>${n}</option>`).join('')}</select></div>
@@ -4950,7 +4955,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev20';
+const APP_REV='Rev21';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- 시작 ---------- */
