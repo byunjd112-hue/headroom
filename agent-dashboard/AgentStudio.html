@@ -308,6 +308,13 @@ body.dark .diff .dl.m{background:#3a1420;color:#ffc2cc}body.dark .diff .dl.p{bac
 body[data-v=flow] #view label.f{display:block}body[data-v=flow] #view :is(input:not([type=checkbox]),textarea,select){width:100%;box-sizing:border-box}body[data-v=flow] #view label.f input,body[data-v=flow] #view label.f textarea{margin-top:4px}
 .help>.hi{min-width:0;flex:none}@media(max-height:450px) and (orientation:landscape){.help{padding:8px 12px;margin-bottom:10px}.help .hi{display:none}.help .sm{font-size:12px}}
 body.dark{background-attachment:fixed;min-height:100vh}
+textarea.pved{display:block;width:100%;box-sizing:border-box;background:#262a3b!important;color:#e8eaf5!important;border:2px solid transparent!important;border-radius:8px;padding:14px;font:12.5px/1.6 Consolas,"D2Coding",monospace;min-height:62vh;max-height:none;resize:vertical;tab-size:2;caret-color:#ff8fb6}
+textarea.pved:focus{border-color:var(--pink)!important;outline:0;box-shadow:0 0 0 3px rgba(240,67,127,.18)}
+body.dark textarea.pved{background:#0c0d18!important;color:#d8dcf0!important}
+.pvw{margin-top:8px;padding:10px 12px;border-radius:8px;background:#fff8e1;border:1px solid #f5d98b;color:#6b5200;font-size:12.5px;line-height:1.6}.pvw .btn{margin-top:6px}
+body.dark .pvw{background:#2a2410;border-color:#5a4a16;color:#f5e6b8}
+@media(max-width:760px){textarea.pved{min-height:50vh}}
+.dirbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;background:linear-gradient(90deg,rgba(240,67,127,.06),rgba(124,108,255,.06))}.dirbox>div{flex:1;min-width:200px}.dirbox b{display:block;font-size:15px;margin-top:2px}.dirbox code{font-size:14px}.dirbox.alt{background:none}
 </style>
 </head>
 <body>
@@ -840,7 +847,7 @@ function vDeploy(){
     <div class="opt"><h4>설치 스크립트</h4><p>프로젝트 폴더에서 실행하면 설치됩니다.</p><div class="row"><button class="btn s" onclick="dlScript('project','sh')">macOS, Linux (.sh)</button><button class="btn s" onclick="dlScript('project','ps1')">Windows (.ps1)</button></div></div></div></div>
    <div class="card"><h3>🌐 전체 적용 (모든 프로젝트)</h3><div class="sub">사용자 홈의 <kbd>~/.claude/agents/</kbd>, 어디서나 사용</div>
     <div class="grid" style="gap:10px"><div class="opt"><h4>설치 스크립트 <span class="bd c-pink">권장</span></h4><p>한 번 실행하면 홈 폴더에 설치됩니다. 숨김 폴더를 찾을 필요가 없습니다.</p><div class="row"><button class="btn v" onclick="dlScript('global','sh')">macOS, Linux (.sh)</button><button class="btn v" onclick="dlScript('global','ps1')">Windows (.ps1)</button></div></div>
-    <div class="opt"><h4>폴더에 바로 쓰기</h4><p>홈 폴더 안의 <kbd>.claude</kbd> 폴더를 선택하세요. (숨김 폴더 표시: Mac <kbd>⌘⇧.</kbd>)</p><button class="btn" onclick="applyTo('global')">.claude 폴더 선택 후 적용</button></div></div></div>
+    <div class="opt"><h4>폴더에 바로 쓰기</h4><p>누르면 기본 폴더(<kbd>.claude</kbd>) 경로를 복사하고 폴더 창을 열어 드려요. 한 번 고르면 다음부터는 바로 들어가요.</p><button class="btn" onclick="applyTo('global')">📂 기본 폴더에 적용</button></div></div></div>
    <div class="card"><h3>⇩ 다운로드</h3><div class="sub">파일로 보관하거나 직접 복사</div>
     <div class="row"><button class="btn p" onclick="dlZip()" title=".claude/agents 폴더 구조로 담아요">에이전트 ZIP 받기</button><button class="btn" onclick="dlBackup()">백업 JSON</button><button class="btn" onclick="exportHtml()">에이전트 포함 대시보드 HTML</button></div>
     <p class="sm mut">"에이전트 포함 대시보드 HTML" 은 이 대시보드와 에이전트 구성을 파일 하나에 담습니다. 받은 사람은 파일을 열기만 하면 됩니다.</p></div>
@@ -2814,6 +2821,81 @@ const _runPrompt13=runPrompt;runPrompt=function(id){const t=S.tasks.find(x=>x.id
 
 const _mtMigrate13=window.mtMigrate;window.mtMigrate=function(){_mtMigrate13&&_mtMigrate13();const cl=x=>typeof x!=='string'?x:x.replace(/\s*·\s*/g,', ').replace(/\s+[—―]\s+/g,', ');
  S.agents.forEach(a=>{if(a.raw||!TEMPLATES.some(t=>t.name===a.name))return;['title','desc','role','steps','output','rules'].forEach(k=>{if(typeof a[k]==='string'&&/[·—]/.test(a[k]))a[k]=cl(a[k])})})};
+/* ---------- ext14: 미리보기 창에서 바로 고치기 ---------- */
+const PV_SEC=['작업 절차','출력 형식','지켜야 할 규칙'],PV_GEN=['문서 포맷','결과 보고','작업 방식','마지막 품질 점검','회사 용어집'];
+let pvWarn='',pvStruct=false,pvT=0;
+const _vBuilder14=vBuilder;vBuilder=function(){let x=_vBuilder14();
+ [['title',"oninput=\"upd('title',"],['name',"oninput=\"upd('name',"],['desc',"oninput=\"upd('desc',"],['icon',"oninput=\"upd('icon',"],['extraTools',"oninput=\"upd('extraTools',"],['role',"oninput=\"upd('role',"],['steps',"oninput=\"upd('steps',"],['output',"oninput=\"upd('output',"],['rules',"oninput=\"upd('rules',"],['cat',"onchange=\"upd('cat',"],['model',"onchange=\"upd('model',"],['formatId',"onchange=\"upd('formatId',"]].forEach(([k,a])=>{x=x.split(a).join('data-k="'+k+'" '+a)});
+ return x.replace('<div class="sub">실제로 저장되는 에이전트 파일 내용</div><pre class="pv" id="pv"></pre>',
+  `<div class="sub">실제로 저장되는 파일 내용이에요. 여기서 바로 고쳐도 왼쪽 칸에 저절로 반영돼요.</div><textarea class="pv pved" id="pv" spellcheck="false" oninput="pvEdit(this)" onblur="pvBlur()" aria-label="에이전트 파일 내용 바로 고치기"></textarea><div id="pvmsg">${pvWarn}</div>`)};
+const _pv14=pv;pv=function(){const p=$('#pv');if(!p||p.tagName!=='TEXTAREA')return _pv14();const d=Object.assign({},draft,{name:slug(draft.name)||'agent-name',title:draft.title||'에이전트 이름'});
+ if(document.activeElement!==p){const st=p.scrollTop;p.value=buildMd(d);p.scrollTop=st}$('#pvn').textContent=d.name+'.md'};
+function pvSecs(md){const L=md.split('\n'),out={_:[]};let cur='_';L.forEach(l=>{const m=l.match(/^## (.+)$/);const k=m&&[...PV_SEC,...PV_GEN].find(s=>m[1].trim().startsWith(s));if(k){cur=k;out[k]=[]}else out[cur].push(l)});return out}
+const pvNorm=a=>(a||[]).join('\n').replace(/[ \t]+$/gm,'').trim();
+function pvParse(md){md=md.replace(/\r/g,'');const m=md.match(/^\s*---\n([\s\S]*?)\n---[ \t]*\n?([\s\S]*)$/);
+ if(!m)return {err:'맨 위 --- 두 줄 사이의 머리 정보(name, description)는 지우지 말아 주세요.'};
+ const fm={};m[1].split('\n').forEach(l=>{const x=l.match(/^([\w-]+):\s*(.*)$/);if(x)fm[x[1]]=x[2].trim()});
+ let desc=fm.description||'';if(/^".*"$/.test(desc)){try{desc=JSON.parse(desc)}catch(e){desc=desc.slice(1,-1)}}else if(/^'.*'$/.test(desc))desc=desc.slice(1,-1).replace(/''/g,"'");
+ const o={desc,model:fm.model||'inherit'};if(fm.name&&!(fm.name==='agent-name'&&!draft.name))o.name=fm.name;if(fm.color&&COLORS[fm.color])o.color=fm.color;
+ if(fm.tools){const t=fm.tools.split(/\s*,\s*/).filter(Boolean);o.inherit=false;o.tools=t.filter(x=>TOOLS.includes(x));o.extraTools=t.filter(x=>!TOOLS.includes(x)).join(', ')}else o.inherit=true;
+ const body=m[2];if(draft.raw){o.role=body.replace(/^\n+/,'').replace(/\s+$/,'');return {o,body}}
+ const L=body.split('\n');let i=0;while(i<L.length&&!L[i].trim())i++;
+ if(!/^# /.test(L[i]||''))return {o,body,warn:'맨 위 # 제목 줄이 없어서 칸으로 나눌 수 없어요.'};
+ const t=L[i].slice(2).trim();if(!(t==='에이전트 이름'&&!draft.title))o.title=t;
+ const S2=pvSecs(L.slice(i+1).join('\n'));
+ o.role=pvNorm(S2._);o.steps=S2['작업 절차']?S2['작업 절차'].map(x=>x.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean).join('\n'):'';
+ o.output=S2['출력 형식']?pvNorm(S2['출력 형식']):'';o.rules=S2['지켜야 할 규칙']?S2['지켜야 할 규칙'].map(x=>x.replace(/^\s*[-*•]\s*/,'').trim()).filter(Boolean).join('\n'):'';
+ if(draft.formatId&&!S2['문서 포맷'])o.formatId='';if(draft.useLog&&!S2['결과 보고'])o.useLog=false;
+ const cand=Object.assign({},draft,o),G=pvSecs(buildMd(Object.assign({},cand,{name:slug(cand.name)||'agent-name',title:cand.title||'에이전트 이름'})));
+ const bad=PV_GEN.filter(k=>(S2[k]||G[k])&&pvNorm(S2[k])!==pvNorm(G[k]));
+ return {o,body,bad}}
+function pvEdit(el){clearTimeout(pvT);pvT=setTimeout(()=>{const r=pvParse(el.value),msg=$('#pvmsg');
+ if(r.err){pvWarn=`<div class="pvw">⚠️ ${r.err}</div>`;msg.innerHTML=pvWarn;return}
+ ['color','inherit','tools','formatId','useLog'].forEach(k=>{if(k in r.o&&JSON.stringify(r.o[k])!==JSON.stringify(draft[k]))pvStruct=true});
+ Object.assign(draft,r.o);pvSync();
+ const bad=r.bad||[];if(r.warn||bad.length){pvWarn=`<div class="pvw">⚠️ ${r.warn||`자동으로 붙는 ${bad.map(b=>"'"+b+"'").join(', ')} 부분은 여기서 고쳐도 저장되지 않아요. 왼쪽 설정이나 문서 포맷 설정에서 바꿔 주세요.`}<br>지금 보이는 글 그대로 저장하려면 <button class="btn s" onclick="pvRaw()">원문 그대로 쓰기</button></div>`}else pvWarn='';
+ msg.innerHTML=pvWarn},350)}
+function pvSync(){document.querySelectorAll('#view [data-k]').forEach(e=>{if(e===document.activeElement)return;const v=draft[e.dataset.k];if(v!=null&&e.value!==String(v))e.value=v});$('#pvn')&&($('#pvn').textContent=(slug(draft.name)||'agent-name')+'.md')}
+function pvBlur(){clearTimeout(pvT);const el=$('#pv');if(el)pvEdit(el);setTimeout(()=>{if(pvStruct){pvStruct=false;const y=scrollY;render();scrollTo(0,y)}},400)}
+function pvRaw(){const el=$('#pv');if(!el)return;const r=pvParse(el.value);if(r.err)return toast(r.err);
+ if(!confirm('이 파일 글을 그대로 저장할까요?\n왼쪽의 작업 절차, 규칙, 문서 포맷 칸은 하나의 본문 칸으로 합쳐지고, 자동으로 붙던 부분도 지금 글로 고정돼요.'))return;
+ Object.assign(draft,r.o,{raw:true,role:String(r.body||'').replace(/^\n+/,'').replace(/\s+$/,''),steps:'',output:'',rules:''});pvWarn='';pvStruct=false;render();toast('원문 그대로 쓰기로 바꿨어요. 💾 저장을 눌러 주세요')}
+const _editAgent14=typeof editAgent==='function'?editAgent:null;if(_editAgent14)editAgent=function(){pvWarn='';return _editAgent14.apply(this,arguments)};
+const _manualData14=manualData;manualData=function(){const D=_manualData14(),b=D.find(c=>/직접 만들기/.test(c.t||''));
+ if(b&&b.p&&!b.p.some(x=>/미리보기 창/.test(x)))b.p.push('오른쪽 미리보기 창에서 바로 고쳐도 돼요. 제목, 설명, 역할, 작업 절차, 출력 형식, 규칙, 도구, 모델, 색을 고치면 왼쪽 칸에 저절로 반영돼요. 자동으로 붙는 문서 포맷, 결과 보고 부분은 왼쪽 설정에서 바꾸고, 통째로 지우면 그 기능이 꺼져요.');return D};
+
+if(HELP.builder&&!/미리보기 창/.test(HELP.builder[2]))HELP.builder[2]+=' 오른쪽 미리보기 창에서 바로 고쳐도 왼쪽 칸에 함께 반영돼요.';
+/* ---------- ext15: 적용 폴더 자동 안내와 기억 ---------- */
+const OS_=(()=>{const u=navigator.userAgent||'';return /Windows/i.test(u)?'win':/Mac/i.test(u)?'mac':'other'})();
+const DIRP={win:'%USERPROFILE%\\.claude',mac:'~/.claude',other:'~/.claude'};
+let APR=null,dirMem={};
+const _closeModal15=closeModal;closeModal=function(){const r=APR;APR=null;_closeModal15();if(r)r(false)};
+async function dirGet(scope){if(dirMem[scope])return dirMem[scope];const x=await IDB.get('dir:'+scope);if(x&&typeof x.requestPermission==='function'){dirMem[scope]=x;return x}return null}
+async function dirSet(scope,hd){dirMem[scope]=hd;try{await IDB.put('dir:'+scope,hd)}catch(e){}}
+const _applyTo15=applyTo;
+applyTo=async function(scope){const list=picked();if(!list.length)return toast('적용할 에이전트가 없습니다');if(!window.showDirectoryPicker)return _applyTo15(scope);
+ const g=scope==='global',saved=await dirGet(scope),label=g?'전체 적용 (모든 프로젝트)':'이번 프로젝트 적용';
+ const how=g?(OS_==='win'?`폴더 창이 열리면 맨 아래 <b>폴더:</b> 칸을 누르고 <kbd>Ctrl</kbd>+<kbd>V</kbd> 로 붙여 넣은 뒤 <b>폴더 선택</b>을 누르세요. 경로는 버튼을 누를 때 저절로 복사돼요.`:OS_==='mac'?`폴더 창이 열리면 <kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd> 를 누르고 <kbd>⌘</kbd><kbd>V</kbd> 로 붙여 넣은 뒤 Enter, 그다음 <b>열기</b>를 누르세요. 경로는 버튼을 누를 때 저절로 복사돼요.`:'폴더 창에서 홈 폴더 안의 .claude 폴더를 고르세요. 경로는 버튼을 누를 때 저절로 복사돼요.')
+  :'Claude Code 를 여는 작업 폴더를 고르세요. 그 안에 <kbd>.claude/agents</kbd> 폴더를 저절로 만들어 넣어요.';
+ return new Promise(res=>{APR=res;modal(`<h2>${g?'🌐':'📁'} ${label}</h2><p class="sm mut">${list.length}개 에이전트를 넣을 폴더를 정해요. 한 번 정하면 다음부터는 누르기만 하면 바로 들어가요.</p>
+  ${saved?`<div class="dirbox"><div><span class="sm mut">지난번에 고른 폴더</span><b>📂 ${h(saved.name)}</b></div><button class="btn p" onclick="dirGo('${scope}',0)">이 폴더에 바로 적용</button></div>`:''}
+  <div class="dirbox${saved?' alt':''}"><div style="flex:1;min-width:220px"><span class="sm mut">${saved?'다른 폴더로 바꾸기':'기본 폴더'}</span><b>📂 ${g?`<code>${h(DIRP[OS_])}</code>`:'작업 폴더'}</b>${g?`<span class="sm mut" style="display:block">${OS_==='win'?'C:\\Users\\(내 이름)\\.claude':'(내 홈 폴더)/.claude'}</span>`:''}</div><button class="btn ${saved?'':'p'}" onclick="dirGo('${scope}',1)">${g?'📂 기본 폴더 열기':'📂 작업 폴더 고르기'}</button></div>
+  <p class="sm" style="margin-top:10px;line-height:1.7">${how}</p>
+  ${g?`<p class="sm mut">.claude 폴더가 없다고 나오면 Claude Code 를 한 번도 실행하지 않은 경우예요. 아래 설치 파일을 쓰면 폴더를 찾지 않고 한 번에 들어가요.</p><div class="row" style="gap:6px"><button class="btn s" onclick="dlScript('global','${OS_==='win'?'ps1':'sh'}')">설치 파일로 받기 (${OS_==='win'?'Windows':'macOS, Linux'})</button></div>`:''}`)})};
+async function dirGo(scope,pick){const list=picked(),g=scope==='global';let root=null;
+ try{
+  if(!pick){root=await dirGet(scope);if(root){const q=await root.queryPermission({mode:'readwrite'});if(q!=='granted'&&await root.requestPermission({mode:'readwrite'})!=='granted')return toast('폴더에 쓸 수 있게 허용해 주세요')}}
+  if(!root){if(g&&OS_!=='other')copy(DIRP[OS_]);const prev=await dirGet(scope);const o={mode:'readwrite',id:'agst-'+scope};o.startIn=prev||(g?'documents':'documents');
+   root=await window.showDirectoryPicker(o)}
+  if(g&&root.name!=='.claude'&&root.name!=='agents'){let c=null;try{c=await root.getDirectoryHandle('.claude')}catch(e){}
+   if(c)root=c;else if(!confirm('고른 폴더 "'+root.name+'" 는 .claude 폴더가 아니에요.\n이 안에 .claude/agents 를 새로 만들어 넣을까요?\n(전체 적용은 보통 홈 폴더의 .claude 를 고릅니다)'))return}
+  await writeAgents(root,list);await dirSet(scope,root);if(!g)projDir=root;
+  const label=g?'전체(모든 프로젝트)':'이번 프로젝트';mark(list,scope);log(label+' 적용',list.length+'개 → '+root.name+'/…/agents','green','✓');
+  const r=APR;APR=null;_closeModal15();toast(list.length+'개 에이전트를 '+label+'에 넣었어요 ('+root.name+')');render();afterApply(list,g?null:root);if(r)r(true)
+ }catch(e){if(e.name!=='AbortError')toast('적용하지 못했어요: '+e.message)}}
+const _manualData15=manualData;manualData=function(){const D=_manualData15(),c=D.find(x=>/Claude에 적용/.test(x.t||''));
+ if(c&&c.p&&!c.p.some(x=>/지난번에 고른 폴더/.test(x)))c.p.push('전체 적용을 누르면 기본 폴더(Windows는 %USERPROFILE%\\.claude, Mac은 ~/.claude) 경로가 저절로 복사돼요. 폴더 창의 폴더 칸에 붙여 넣고 폴더 선택을 누르면 끝나요. Mac은 ⌘⇧G 를 누른 뒤 붙여 넣어요.','한 번 고른 폴더는 기억해요. 다음부터는 지난번에 고른 폴더에 바로 적용을 누르기만 하면 돼요. 다른 폴더로 바꾸려면 아래 버튼으로 다시 고르면 돼요.');return D};
+
 /* ---------- 시작 ---------- */
 load();
 S.datasets=S.datasets||[];S.meta.hideHelp=S.meta.hideHelp||{};S.formats.forEach(f=>{if(f.numFmt==null)f.numFmt=NUMFMT_STD;if(f.writeRule==null)f.writeRule=WRITE_RULE;Object.entries(FN_DEF).forEach(([k,v])=>{if(f[k]==null)f[k]=v});if(f.align==null)f.align=f.id==='f-ppt'?'왼쪽 정렬':ALIGN_DEF;if(f.lineBreak==null)f.lineBreak=LB_DEF;if(f.pageNum==null){Object.entries(PAGE_DEF).forEach(([k,v])=>{if(f[k]==null)f[k]=v});if(/^[^가-힣]*(바닥글:)?\s*-?\s*쪽번호\s*-?\s*\((가운데|우측|좌측)\)\s*$|^쪽번호\((가운데|우측|좌측)\)$/.test(f.footer||''))f.footer=''}});save();
