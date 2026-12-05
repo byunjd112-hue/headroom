@@ -427,6 +427,15 @@ body.dark #aip{background:#14162a}body.dark .aib.bot{background:#1f2238;color:#e
 .rn{flex:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#f0437f,#a64bd6);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
 .rok{color:#1b7a46;font-weight:700}.rno{color:#c05600;font-weight:700}body.dark .rok{color:#8fe0b4}body.dark .rno{color:#ffcf8a}
 .rstep textarea{width:100%;box-sizing:border-box}
+.cfgpre{background:#f6f7fb;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:6px 0}
+.rtv{border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;line-height:1.6}
+.rtv.ok{background:#e6f7ee;color:#1b5e3a}.rtv.warn{background:#fff4e0;color:#7a4300}
+.rtr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.rtn{flex:0 0 190px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.rtb{flex:1;min-width:80px;height:10px;background:#eef0f6;border-radius:6px;overflow:hidden}.rtb i{display:block;height:100%;background:linear-gradient(90deg,#f0437f,#a64bd6)}
+body.dark .cfgpre{background:#1c1f33;border-color:#33375a}body.dark .rtb{background:#2a2d48}
+body.dark .rtv.ok{background:#173a2a;color:#8fe0b4}body.dark .rtv.warn{background:#3d2e14;color:#ffcf8a}
+@media(max-width:600px){.rtn{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -765,9 +774,9 @@ function render(){
   const cnt={agents:S.agents.length,tasks:S.tasks.filter(t=>t.status!=='done').length,results:S.results.length,tpl:TEMPLATES.length};
   $('#nav').innerHTML=NAV.map(n=>n?`<a class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}${cnt[n[0]]!=null?`<b class="cnt">${cnt[n[0]]}</b>`:''}</a>`:'<div class="sep">────</div>').join('');
   $('#ttl').textContent=(NAV.find(n=>n&&n[0]===view)||[])[2]||'';
-  const on=navigator.onLine; $('#net').className='pill'+(on?' ok':''); $('#net').textContent=(on?'온라인':'오프라인 사용 중')+(memOnly?' · 저장 불가':'');
+  const on=navigator.onLine; $('#net').className='pill'+(on?' ok':''); $('#net').textContent=(on?'온라인':'오프라인 사용 중')+(memOnly?', 저장 불가':'');
   document.body.classList.toggle('big',!!S.meta.big);
-  $('#view').innerHTML=helpBox(view)+({dash:vDash,agents:vAgents,tpl:vTpl,builder:vBuilder,fmt:vFmt,tasks:vTasks,results:vResults,deploy:vDeploy,guide:vGuide,analysis:vAnalysis,manual:vManual,meet:vMeet,trans:vTrans,research:vRes,pptx:vPpt,flow:vFlow,skills:vSkills,cmds:vCmds})[view]();
+  $('#view').innerHTML=helpBox(view)+({dash:vDash,agents:vAgents,tpl:vTpl,builder:vBuilder,fmt:vFmt,tasks:vTasks,results:vResults,deploy:vDeploy,guide:vGuide,analysis:vAnalysis,manual:vManual,meet:vMeet,trans:vTrans,research:vRes,pptx:vPpt,flow:vFlow,skills:vSkills,cmds:vCmds,links:vLinks})[view]();
   if(view==='builder')pv();
 }
 function series(days){
@@ -3750,7 +3759,7 @@ let AI_CTX={ent:null,last:null};
 function aiNewest(){const L=[...S.agents.map(a=>['agent',a]),...(S.skills||[]).map(x=>['skill',x]),...(S.cmds||[]).map(x=>['cmd',x])];return L.sort((a,b)=>(b[1].updated||0)-(a[1].updated||0))[0]||null}
 function aiCtxSub(t){const pr=/(그거|그것|이거|이것|그 ?에이전트|그 ?스킬|그 ?명령어|방금 ?(만든|고친|넣은) ?(거|것|에이전트|스킬|명령어)?)/;if(!pr.test(t))return t;
  let e=/방금/.test(t)?aiNewest():AI_CTX.ent;if(!e)e=aiNewest();if(!e)return t;return t.replace(pr,(e[1].title||e[1].name)+' ')}
-const AI_YES=/^(응|ㅇㅇ|ㅇㅋ|네|넵|넹|예|그래|그래요|좋아|좋아요|ok|okay|오케이|해 ?줘|해 ?주세요|그걸로|진행|고고|부탁해|맞아|맞아요)[.!~ ]*$/i,AI_NO=/^(아니|아니요|아뇨|ㄴㄴ|노|다른 ?거|별로|그거 ?말고|틀렸어)/;
+const AI_YES=/^(응|ㅇㅇ|ㅇㅋ|네|넵|넹|예|그래|그래요|좋아|좋아요|ok|okay|오케이|해 ?줘|해 ?주세요|그걸로|진행|고고|부탁해|맞아|맞아요)[.!~ ]*$/i,AI_NO=/^(아니|아니요|아뇨|ㄴㄴ|노(?![가-힣])|다른 ?거|별로|그거 ?말고|틀렸어)/;
 const AI_NTH=t=>{const m=t.match(/^(첫|두|세|네|1|2|3|4)\s*(번째|번|째)/);return m?({첫:0,'1':0,두:1,'2':1,세:2,'3':2,네:3,'4':3})[m[1]]:-1};
 function aiRunAct(a){if(!a)return;setTimeout(()=>{if(!a[2]&&innerWidth<1100)aiClose();try{(new Function(a[1]))()}catch(e){toast('하지 못했어요: '+e.message)}},60)}
 // 6) 여러 부탁 나누기
@@ -3856,6 +3865,235 @@ function aiOnOff(t){if(/법|방법|어떻게|뭐야|뭐예요|\?|왜|안 ?(돼|�
  const k=ks[0],T=XK[k].tpl(),q=aiBg(t),b=T.map((s,i)=>({i,s:aiSim(q,aiBg(s.title))})).sort((a,b)=>b.s-a.s)[0];
  return {text:`말씀하신 ${nm(k)}${k==='skill'?'이':'가'} 내 ${nm(k)}에 없어요.`+(b&&b.s>0.3?` 모음에 "${T[b.i].title}" ${nm(k)}${k==='skill'?'이':'가'} 있어요. 넣으면 켜진 채로 들어가요.`:''),acts:[...(b&&b.s>0.3?[['＋ '+T[b.i].title+' 넣기',`xAdd('${k}',${b.i})`]]:[]),['🪄 내 '+nm(k)+' 보기',`go('${XK[k].v}')`]]}}
 const _aiOne21=aiOne;aiOne=function(t){return aiOnOff(t)||_aiOne21(t)};
+
+/* ---------- ext22: 바깥 서비스 연결(MCP), 자동 규칙(훅), 허락 규칙, 팀에 나눠 주기(플러그인), 맡을 에이전트 시험 ---------- */
+// 1. 자료 (Claude Code 공식 문서 2026년 12월 기준)
+const MCP_CAT=[
+ ['notion','📝','노션','노션 페이지와 데이터베이스를 읽고 써요. 회의록, 보고서를 노션에 바로 올릴 때 좋아요.','work',{type:'http',url:'https://mcp.notion.com/mcp'},'login'],
+ ['slack','💬','슬랙','슬랙 채널 글을 읽고 요약하거나 글을 올려요.','work',{type:'http',url:'https://mcp.slack.com/mcp'},'login'],
+ ['asana','✅','아사나','아사나의 할 일과 프로젝트를 보고 고쳐요.','work',{type:'sse',url:'https://mcp.asana.com/sse'},'login'],
+ ['linear','📐','리니어','리니어의 이슈를 찾고 새로 만들어요.','work',{type:'http',url:'https://mcp.linear.app/mcp'},'login'],
+ ['hubspot','🤝','허브스팟','고객, 거래 기록을 찾아 정리해요. 영업, 마케팅 팀에 좋아요.','work',{type:'http',url:'https://mcp.hubspot.com/anthropic'},'login'],
+ ['stripe','💳','스트라이프','결제, 환불, 구독 내역을 찾아봐요.','work',{type:'http',url:'https://mcp.stripe.com'},'login'],
+ ['playwright','🌐','웹 브라우저 조작','Claude가 브라우저를 열어 웹 페이지를 누르고 읽어요. 사이트 점검, 화면 캡처, 입력 반복에 좋아요.','tool',{type:'stdio',command:'npx',args:['-y','@playwright/mcp@latest']},'node'],
+ ['memory','🧠','오래 기억하기','대화가 끝나도 남길 내용을 따로 저장해 두고 다음에 꺼내 써요.','tool',{type:'stdio',command:'npx',args:['-y','@modelcontextprotocol/server-memory']},'node'],
+ ['github','🐙','깃허브','저장소, 이슈, 풀 리퀘스트를 보고 다뤄요.','dev',{type:'http',url:'https://api.githubcopilot.com/mcp/'},'login'],
+ ['sentry','🚨','센트리','서비스 오류 기록을 찾아 원인을 살펴요.','dev',{type:'http',url:'https://mcp.sentry.dev/mcp'},'login'],
+ ['context7','📚','최신 개발 문서','프로그램 라이브러리의 최신 사용법 문서를 찾아 줘요.','dev',{type:'http',url:'https://mcp.context7.com/mcp'},'']];
+const MCP_GRP=[['work','💼 업무 서비스'],['tool','🧰 도구'],['dev','💻 개발할 때'],['mine','✏️ 직접 추가한 연결']];
+const MCP_NOTE={login:'처음 쓸 때 Claude Code에서 /mcp 를 열고 이 서비스를 골라 로그인해요.',node:'컴퓨터에 Node.js(nodejs.org)가 설치돼 있어야 해요.'};
+const HK=[
+ ['done','🔔','일을 마치면 알려 주기','Claude가 답을 다 쓰면 알림이나 소리로 알려 줘요. 다른 일을 하다가 돌아오기 좋아요.','Stop'],
+ ['ask','🙋','확인이 필요하면 알려 주기','허락을 기다리거나 내 대답을 기다릴 때 알려 줘요.','Notification'],
+ ['start','🗓️','시작할 때 오늘 날짜와 기본 부탁 알려 주기','새 대화를 열 때마다 오늘 날짜와 아래에 적은 부탁을 Claude에게 먼저 알려 줘요. 날짜를 틀리거나 말투가 바뀌는 일이 줄어요.','SessionStart'],
+ ['log','🧾','고친 파일 기록 남기기','Claude가 파일을 만들거나 고칠 때마다 작업 폴더의 .claude/agent-dashboard/changes.jsonl 에 한 줄씩 적어요. 무엇을 고쳤는지 나중에 볼 수 있어요.','PostToolUse']];
+const PM=[
+ ['web','🔎','웹 검색과 웹 페이지 읽기는 묻지 않기','리서치를 맡길 때 매번 허락을 누르지 않아도 돼요.',{allow:['WebSearch','WebFetch']}],
+ ['edit','✍️','파일 만들기와 고치기는 묻지 않기','작업 폴더 안의 파일을 만들고 고칠 때 묻지 않아요. 마음에 안 들면 /rewind 로 되돌려요.',{mode:'acceptEdits'}],
+ ['danger','🛑','지우기 같은 위험한 명령 막기','폴더 통째로 지우기, 관리자 권한 명령, 강제로 올리기를 아예 못 하게 막아요.',{deny:['Bash(rm -rf *)','Bash(sudo *)','Bash(git push --force *)']}],
+ ['secret','🔐','비밀 파일 읽지 못하게 하기','.env 같은 비밀번호, 열쇠 파일과 secrets 폴더를 읽지 못하게 막아요.',{deny:['Read(./.env)','Read(./.env.*)','Read(./secrets/**)']}],
+ ['push','📤','올리기 전에는 꼭 묻기','깃허브 같은 곳에 올리기(push) 전에는 반드시 물어봐요.',{ask:['Bash(git push *)']}]];
+let CTAB='mcp';
+function CF(){const c=S.cfg||(S.cfg={});c.mcp=c.mcp||{};c.my=c.my||[];c.hk=c.hk||{};c.pm=c.pm||{};c.own=c.own||{};c.ownM=c.ownM||[];c.ap=c.ap||{};if(c.hkTxt==null)c.hkTxt='답은 한국어로, 처음 쓰는 사람도 알 수 있게 쉬운 말로 써 주세요.';if(c.allowX==null)c.allowX='';if(c.denyX==null)c.denyX='';return c}
+const kebab=s=>String(s||'').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+const sq=s=>"'"+String(s).replace(/'/g,"'\\''")+"'";
+
+// 2. 만들어질 내용
+function mcpAll(){const c=CF();return MCP_CAT.filter(m=>c.mcp[m[0]]).map(m=>({name:m[0],spec:m[5],t:m[2],note:m[6]}))
+ .concat(c.my.filter(x=>x.on!==false&&x.name&&(x.url||x.cmd)).map(x=>({name:x.name,t:x.name,note:x.url?'login':'',spec:x.url?{type:/\/sse\/?$/.test(x.url)?'sse':'http',url:x.url.trim()}:{type:'stdio',command:x.cmd.trim().split(/\s+/)[0],args:x.cmd.trim().split(/\s+/).slice(1)}})))}
+function mcpJson(list,win){const o={};list.forEach(m=>{const s=m.spec;o[m.name]=s.type==='stdio'?(win&&s.command==='npx'?{type:'stdio',command:'cmd',args:['/c','npx',...s.args]}:{type:'stdio',command:s.command,args:s.args}):{type:s.type,url:s.url}});return o}
+function mcpCli(m,sc){const s=m.spec,o=sc==='global'?' --scope user':' --scope project';return s.type==='stdio'?`claude mcp add${o} ${m.name} -- ${OS_==='win'&&s.command==='npx'?'cmd /c ':''}${s.command} ${s.args.join(' ')}`:`claude mcp add --transport ${s.type}${o} ${m.name} ${s.url}`}
+function hkNotify(msg){return OS_==='mac'?'osascript -e '+sq('display notification "'+msg+'" with title "Claude Code" sound name "Glass"'):OS_==='win'?'powershell.exe -NoProfile -Command "[console]::beep(880,250);[console]::beep(1175,300)"':"notify-send 'Claude Code' "+sq(msg)+" 2>/dev/null || printf '\\a'"}
+function hkObj(){const c=CF(),H={},add=(ev,cmd,m)=>{(H[ev]=H[ev]||[]).push(Object.assign(m?{matcher:m}:{},{hooks:[{type:'command',command:cmd}]}))};
+ if(c.hk.done)add('Stop',hkNotify('작업을 마쳤어요')+' # agent-studio:done');
+ if(c.hk.ask)add('Notification',hkNotify('확인이 필요해요')+' # agent-studio:ask');
+ if(c.hk.start)add('SessionStart','echo "오늘은 $(date +%Y-%m-%d) 이에요."; echo '+sq(String(c.hkTxt||'').trim())+' # agent-studio:start');
+ if(c.hk.log)add('PostToolUse','mkdir -p "$CLAUDE_PROJECT_DIR/.claude/agent-dashboard" && { tr -d \'\\n\'; echo; } >> "$CLAUDE_PROJECT_DIR/.claude/agent-dashboard/changes.jsonl" # agent-studio:log','Write|Edit|MultiEdit');
+ return H}
+function cfgPerm(){const c=CF(),P={allow:[],deny:[],ask:[]};let mode=null;
+ PM.forEach(p=>{if(!c.pm[p[0]])return;const r=p[4];['allow','deny','ask'].forEach(k=>(r[k]||[]).forEach(x=>P[k].push(x)));if(r.mode)mode=r.mode});
+ lines(c.allowX).forEach(x=>P.allow.includes(x)||P.allow.push(x));lines(c.denyX).forEach(x=>P.deny.includes(x)||P.deny.push(x));return {P,mode}}
+function cfgMerge(old,sc){const c=CF(),o=JSON.parse(JSON.stringify(old||{})),own=c.own[sc]||{perm:[],mode:null},{P,mode}=cfgPerm();
+ o.permissions=o.permissions||{};
+ ['allow','deny','ask'].forEach(k=>{const a=(o.permissions[k]||[]).filter(x=>!own.perm.includes(k+':'+x));P[k].forEach(x=>{if(!a.includes(x))a.push(x)});if(a.length)o.permissions[k]=a;else delete o.permissions[k]});
+ if(mode)o.permissions.defaultMode=mode;else if(own.mode&&o.permissions.defaultMode===own.mode)delete o.permissions.defaultMode;
+ if(!Object.keys(o.permissions).length)delete o.permissions;
+ const H=hkObj();o.hooks=o.hooks||{};
+ Object.keys(o.hooks).forEach(ev=>{o.hooks[ev]=(o.hooks[ev]||[]).filter(g=>!(g.hooks||[]).some(x=>/# agent-studio:/.test(x.command||'')));if(!o.hooks[ev].length)delete o.hooks[ev]});
+ Object.keys(H).forEach(ev=>{o.hooks[ev]=(o.hooks[ev]||[]).concat(H[ev])});if(!Object.keys(o.hooks).length)delete o.hooks;
+ return {o,own:{perm:[].concat(...['allow','deny','ask'].map(k=>P[k].map(x=>k+':'+x))),mode}}}
+function cfgCount(){const c=CF(),{P,mode}=cfgPerm();return {m:mcpAll().length,h:Object.keys(c.hk).filter(k=>c.hk[k]).length,p:P.allow.length+P.deny.length+P.ask.length+(mode?1:0)}}
+
+// 3. 켜고 끄기
+function cfgMcp(k,on){CF().mcp[k]=on;save();render()}
+function cfgHk(k,on){CF().hk[k]=on;save();render()}
+function cfgPm(k,on){CF().pm[k]=on;save();render()}
+function cfgSet(f,v){CF()[f]=v;save()}
+function cfgMy(){const c=CF();modal(`<h2>✏️ 연결 직접 추가</h2><p class="sm mut">서비스 안내 페이지에 적힌 MCP 주소나 실행 명령을 그대로 붙여 넣어요. 둘 중 하나만 적으면 돼요.</p>
+ <label class="sm">이름 (영문 소문자, 예: my-crm)</label><input type="text" id="cm-n" placeholder="my-crm">
+ <label class="sm" style="margin-top:8px;display:block">주소 (https 로 시작)</label><input type="text" id="cm-u" placeholder="https://example.com/mcp">
+ <label class="sm" style="margin-top:8px;display:block">또는 실행 명령</label><input type="text" id="cm-c" placeholder="npx -y 패키지이름">
+ <div class="row" style="justify-content:flex-end;gap:6px;margin-top:14px"><button class="btn" onclick="closeModal()">닫기</button><button class="btn p" onclick="cfgMyAdd()">추가</button></div>`)}
+function cfgMyAdd(){const n=kebab($('#cm-n').value),u=$('#cm-u').value.trim(),cm=$('#cm-c').value.trim();if(!n)return toast('이름을 영문으로 적어 주세요');if(!u&&!cm)return toast('주소나 실행 명령을 적어 주세요');if(u&&!/^https?:\/\//.test(u))return toast('주소는 https:// 로 시작해요');
+ const c=CF();if(c.my.some(x=>x.name===n)||MCP_CAT.some(m=>m[0]===n))return toast('같은 이름이 이미 있어요');c.my.push({id:uid(),name:n,url:u,cmd:u?'':cm,on:true});save();closeModal();CTAB='mcp';render();toast(n+' 연결을 추가했어요')}
+function cfgMyDel(id){const c=CF();c.my=c.my.filter(x=>x.id!==id);save();render()}
+function cfgMyOn(id,on){const x=CF().my.find(y=>y.id===id);if(x)x.on=on;save();render()}
+
+// 4. 넣기
+async function wtxt(d,n,t){const fh=await d.getFileHandle(n,{create:true});const w=await fh.createWritable();await w.write(t);await w.close()}
+async function rjson(d,n){try{const t=await (await (await d.getFileHandle(n)).getFile()).text();return t.trim()?JSON.parse(t):{}}catch(e){if(e&&e.name==='SyntaxError')throw e;return {}}}
+async function cfgApply(){const cn=cfgCount();if(!cn.m&&!cn.h&&!cn.p&&!Object.keys(CF().own).length)return toast('켜 둔 연결이나 규칙이 없어요');
+ const sp=await dirGet('project'),sg=await dirGet('global');
+ const box=(sc,s)=>`<div class="dirbox${s?'':' alt'}"><div style="flex:1;min-width:200px"><b>${sc==='project'?'📁 이번 프로젝트':'🌐 전체 (모든 프로젝트)'}</b><span class="sm mut" style="display:block">${s?'지난번 폴더: 📂 '+h(s.name):sc==='global'?'기본 폴더 '+h(DIRP[OS_]):'Claude Code를 여는 작업 폴더'}</span></div>
+  ${s?`<button class="btn p" onclick="cfgGo('${sc}',0)">이 폴더에 바로 넣기</button>`:''}<button class="btn ${s?'':'p'}" onclick="cfgGo('${sc}',1)">📂 ${s?'다른 폴더':'폴더 고르기'}</button></div>`;
+ modal(`<h2>📂 연결과 규칙 적용하기</h2><p class="sm mut">서비스 연결 ${cn.m}개, 자동 규칙 ${cn.h}개, 허락 규칙 ${cn.p}개를 넣어요. 원래 있던 다른 설정은 그대로 두고, 이 앱이 넣은 것만 바꿔요.</p>
+ ${window.showDirectoryPicker?box('project',sp)+box('global',sg)+`<p class="sm mut">이번 프로젝트: .claude/settings.json 과 작업 폴더의 .mcp.json 에 들어가요. 전체: 홈 폴더의 .claude/settings.json 에 들어가고, 서비스 연결은 명령어를 복사해 한 번 붙여 넣어요.</p>`:`<p class="sm">이 브라우저는 폴더에 바로 넣지 못해요(PC의 크롬, 엣지에서 돼요). 아래 📄 내용 보기에서 복사하거나 파일로 받아 주세요.</p>`}
+ <div class="row" style="justify-content:flex-end;gap:6px;margin-top:12px"><button class="btn" onclick="cfgShow()">📄 내용 보기</button><button class="btn" onclick="closeModal()">닫기</button></div>`)}
+async function cfgGo(sc,pick){try{const cl=await xRoot(sc,pick);if(!cl)return;const c=CF();let old;
+  try{old=await rjson(cl,'settings.json')}catch(e){if(!confirm('.claude/settings.json 내용을 읽지 못했어요(형식 오류).\n이 앱의 설정만 담아 새로 쓸까요? 원래 내용은 settings.json.bak 으로 남겨요.'))return;try{await wtxt(cl,'settings.json.bak',await (await (await cl.getFileHandle('settings.json')).getFile()).text())}catch(_){}old={}}
+  const r=cfgMerge(old,sc);await wtxt(cl,'settings.json',JSON.stringify(r.o,null,2)+'\n');c.own[sc]=r.own;
+  const M=mcpAll();let mDone=false;
+  if(sc==='project'){const root=await dirGet('project');if(root&&root.name!=='.claude'){let mj;try{mj=await rjson(root,'.mcp.json')}catch(e){mj={}}mj.mcpServers=mj.mcpServers||{};c.ownM.forEach(n=>delete mj.mcpServers[n]);Object.assign(mj.mcpServers,mcpJson(M,OS_==='win'));
+   if(Object.keys(mj.mcpServers).length||M.length||c.ownM.length){await wtxt(root,'.mcp.json',JSON.stringify(mj,null,2)+'\n')}c.ownM=M.map(m=>m.name);mDone=true}}
+  c.ap[sc]=Date.now();save();const lab=sc==='global'?'전체':'이번 프로젝트',cn=cfgCount();
+  log('연결과 규칙 '+lab+' 적용','연결 '+cn.m+', 자동 '+cn.h+', 허락 '+cn.p,'green','✓');closeModal();render();
+  const cli=M.map(m=>mcpCli(m,sc)).join('\n'),needLogin=M.filter(m=>m.note==='login');
+  modal(`<h2>✅ 넣었어요</h2><p>${lab}의 settings.json 에 자동 규칙 ${cn.h}개, 허락 규칙 ${cn.p}개를 넣었어요.${mDone&&M.length?` 서비스 연결 ${M.length}개는 .mcp.json 에 넣었어요.`:''}</p>
+  ${!mDone&&M.length?`<div class="riskb"><b>서비스 연결은 한 번 더 해 주세요</b><div class="sm">아래 명령어를 복사해 터미널(명령 프롬프트)에 붙여 넣고 Enter 를 누르면 연결돼요.</div><pre class="cfgpre">${h(cli)}</pre><button class="btn s p" onclick="copy(${h(JSON.stringify(cli))})">📋 명령어 복사</button></div>`:''}
+  <ol class="sm" style="line-height:1.9;margin-left:18px"><li>Claude Code를 끄고 다시 켜요.</li>${mDone&&M.length?'<li>처음 켤 때 이 폴더의 연결을 쓸지 물으면 허용을 골라요.</li>':''}${needLogin.length?`<li><kbd>/mcp</kbd> 를 치고 로그인해요. 로그인할 서비스: ${needLogin.map(m=>h(m.t)).join(', ')}</li>`:''}<li><kbd>/hooks</kbd> 로 자동 규칙을, <kbd>/permissions</kbd> 로 허락 규칙을 확인할 수 있어요.</li></ol>
+  <div class="row" style="justify-content:flex-end"><button class="btn p" onclick="closeModal()">확인</button></div>`)}
+ catch(e){if(e&&e.name==='AbortError')return;toast('넣지 못했어요: '+(e&&e.message||e))}}
+function cfgShow(){const M=mcpAll(),st=JSON.stringify(cfgMerge({},'x').o,null,2),mj=JSON.stringify({mcpServers:mcpJson(M,OS_==='win')},null,2),cli=M.map(m=>mcpCli(m,'global')).join('\n');
+ modal(`<h2>📄 만들어질 내용</h2><p class="sm mut">폴더에 바로 넣을 수 없을 때 이 내용을 복사해 직접 넣어요.</p>
+ <h4>1. .claude/settings.json <span class="sm mut">자동 규칙, 허락 규칙</span></h4><pre class="cfgpre">${h(st)}</pre><div class="row" style="gap:6px"><button class="btn s" onclick="copy(${h(JSON.stringify(st))})">📋 복사</button><button class="btn s" onclick="dl('settings.json',${h(JSON.stringify(st))})">⇩ 파일 받기</button></div>
+ ${M.length?`<h4 style="margin-top:12px">2. 작업 폴더의 .mcp.json <span class="sm mut">이번 프로젝트 연결</span></h4><pre class="cfgpre">${h(mj)}</pre><div class="row" style="gap:6px"><button class="btn s" onclick="copy(${h(JSON.stringify(mj))})">📋 복사</button><button class="btn s" onclick="dl('.mcp.json',${h(JSON.stringify(mj))})">⇩ 파일 받기</button></div>
+ <h4 style="margin-top:12px">3. 모든 프로젝트에서 쓰는 연결 <span class="sm mut">터미널에 붙여 넣기</span></h4><pre class="cfgpre">${h(cli)}</pre><button class="btn s" onclick="copy(${h(JSON.stringify(cli))})">📋 복사</button>`:''}
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeModal()">닫기</button></div>`)}
+
+// 5. 화면
+function vLinks(){const c=CF(),cn=cfgCount(),ap=Object.keys(c.ap).map(k=>(k==='global'?'전체':'이번 프로젝트')+' '+vtm22(c.ap[k])).join(', ');
+ const tabs=[['mcp','🔌 서비스 연결',cn.m],['hook','🪝 자동 규칙',cn.h],['perm','🛡️ 허락 규칙',cn.p],['share','📦 팀에 나눠 주기','']];
+ return `<details class="card xintro" ${ap?'':'open'}><summary><b>🔌 연결과 자동 설정이 뭐예요?</b> <span class="sm mut">처음이면 눌러서 읽어 보세요</span></summary><ol class="sm" style="line-height:1.9;margin:10px 0 0 18px">
+  <li>서비스 연결: 노션, 슬랙 같은 서비스를 Claude Code에 이어 줘요. 이어 두면 "노션에 회의록 올려 줘"처럼 시킬 수 있어요.</li>
+  <li>자동 규칙: 정해 둔 때마다 저절로 일어나는 일이에요. 예: 일을 마치면 알림.</li>
+  <li>허락 규칙: Claude가 묻지 않고 해도 되는 일, 절대 하면 안 되는 일을 정해요.</li>
+  <li>켤 것을 고른 뒤 📂 적용하기를 누르면 Claude Code 설정 파일에 들어가요. 원래 있던 설정은 그대로 둬요.</li></ol></details>
+ <div class="card"><div class="row" style="gap:8px"><div class="tabs xtabs" style="margin:0">${tabs.map(t=>`<button class="btn ${CTAB===t[0]?'p':''}" onclick="CTAB='${t[0]}';render()">${t[1]}${t[2]?' ('+t[2]+')':''}</button>`).join('')}</div>
+  <div class="row" style="gap:6px;margin-left:auto"><button class="btn p" onclick="cfgApply()">📂 적용하기</button><button class="btn" onclick="cfgShow()">📄 내용 보기</button></div></div>
+  <div class="sm mut" style="margin-top:6px">${ap?'마지막 적용: '+h(ap):'아직 적용하지 않았어요. 켜고 끈 것은 적용해야 Claude에 반영돼요.'}</div>
+  ${CTAB==='hook'?vHooks():CTAB==='perm'?vPerm():CTAB==='share'?vShare():vMcp()}</div>`}
+function vtm22(t){const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+const tg22=(on,fn)=>`<label class="tg"><input type="checkbox" ${on?'checked':''} onchange="${fn}"><i></i><span>${on?'켬':'끔'}</span></label>`;
+function vMcp(){const c=CF();return MCP_GRP.map(g=>{const L=g[0]==='mine'?c.my:MCP_CAT.filter(m=>m[4]===g[0]);if(g[0]==='mine'&&!L.length)return `<div class="row" style="margin-top:14px;gap:8px"><h4 style="margin:0">${g[1]}</h4><button class="btn s" onclick="cfgMy()">＋ 직접 추가</button><span class="sm mut">목록에 없는 서비스는 안내 페이지의 MCP 주소를 넣어요.</span></div>`;
+  return `<div class="row" style="margin-top:14px;gap:8px"><h4 style="margin:0">${g[1]}</h4>${g[0]==='mine'?'<button class="btn s" onclick="cfgMy()">＋ 직접 추가</button>':''}</div><div class="xlist">${L.map(m=>{if(g[0]==='mine')return `<div class="xit ${m.on===false?'off':''}"><div class="xh"><span class="xic">🔗</span><div style="flex:1;min-width:0"><b>${h(m.name)}</b><div class="sm mut" style="word-break:break-all">${h(m.url||m.cmd)}</div></div>${tg22(m.on!==false,`cfgMyOn('${m.id}',this.checked)`)}</div><div class="row"><button class="btn s" onclick="cfgMyDel('${m.id}')">🗑️ 지우기</button></div></div>`;
+   const on=!!c.mcp[m[0]];return `<div class="xit ${on?'':'off'}"><div class="xh"><span class="xic">${m[1]}</span><div style="flex:1;min-width:0"><b>${m[2]}</b> <code class="sm">${m[0]}</code><div class="sm mut">${m[3]}</div></div>${tg22(on,`cfgMcp('${m[0]}',this.checked)`)}</div>${m[6]?`<div class="xst-row"><span class="xst ${m[6]==='login'?'':'warn'}">${m[6]==='login'?'🔑 로그인 필요':'⚙️ Node.js 필요'}</span></div>`:''}</div>`}).join('')}</div>`}).join('')+
+ `<p class="sm mut" style="margin-top:12px">${Object.values(MCP_NOTE).join(' ')} 더 많은 서비스는 claude.ai/directory 에서 찾을 수 있어요. 처음 보는 서비스는 믿을 만한 곳인지 먼저 확인하세요.</p>`}
+function vHooks(){const c=CF();return `<div class="xlist" style="margin-top:12px">${HK.map(k=>{const on=!!c.hk[k[0]];return `<div class="xit ${on?'':'off'}"><div class="xh"><span class="xic">${k[1]}</span><div style="flex:1;min-width:0"><b>${k[2]}</b><div class="sm mut">${k[3]}</div></div>${tg22(on,`cfgHk('${k[0]}',this.checked)`)}</div>
+  ${k[0]==='start'?`<textarea rows="2" style="width:100%" oninput="cfgSet('hkTxt',this.value)" placeholder="예: 답은 한국어로 써 주세요">${h(c.hkTxt)}</textarea>`:''}<div class="xst-row"><span class="xst">때: ${k[4]}</span></div></div>`}).join('')}</div>
+ <p class="sm mut" style="margin-top:10px">알림은 지금 쓰는 컴퓨터(${OS_==='win'?'Windows: 소리':OS_==='mac'?'Mac: 알림 센터':'Linux: 알림'})에 맞춰 만들어요. 다른 종류의 컴퓨터에서 쓸 때는 그 컴퓨터에서 다시 적용해 주세요.</p>`}
+function vPerm(){const c=CF();return `<div class="xlist" style="margin-top:12px">${PM.map(p=>{const on=!!c.pm[p[0]],r=p[4];return `<div class="xit ${on?'':'off'}"><div class="xh"><span class="xic">${p[1]}</span><div style="flex:1;min-width:0"><b>${p[2]}</b><div class="sm mut">${p[3]}</div></div>${tg22(on,`cfgPm('${p[0]}',this.checked)`)}</div>
+  <div class="xst-row">${(r.allow||[]).map(x=>`<span class="xst ok">허락 ${h(x)}</span>`).join('')}${(r.deny||[]).map(x=>`<span class="xst warn">막기 ${h(x)}</span>`).join('')}${(r.ask||[]).map(x=>`<span class="xst">묻기 ${h(x)}</span>`).join('')}${r.mode?`<span class="xst ok">기본 방식 ${r.mode}</span>`:''}</div></div>`}).join('')}</div>
+ <details style="margin-top:12px"><summary class="sm">직접 적기 (익숙한 사람용)</summary><div class="grid g2" style="margin-top:8px"><div><label class="sm">묻지 않고 해도 되는 일 (한 줄에 하나)</label><textarea rows="3" style="width:100%" placeholder="Bash(npm run test *)" oninput="cfgSet('allowX',this.value)">${h(c.allowX)}</textarea></div><div><label class="sm">절대 하면 안 되는 일 (한 줄에 하나)</label><textarea rows="3" style="width:100%" placeholder="Read(./private/**)" oninput="cfgSet('denyX',this.value)">${h(c.denyX)}</textarea></div></div></details>
+ <p class="sm mut" style="margin-top:10px">막기가 가장 먼저 적용되고, 그다음 묻기, 허락 순서예요. 회사에서 정한 설정이 있으면 그 설정이 이겨요.</p>`}
+function vShare(){const n=S.agents.length,sk=(S.skills||[]).filter(x=>x.on!==false).length,cm=(S.cmds||[]).filter(x=>x.on!==false).length,cn=cfgCount();
+ return `<div class="grid g2" style="margin-top:12px"><div><h4>📦 플러그인으로 묶어 나눠 주기</h4><ol class="sm" style="line-height:1.9;margin-left:18px"><li>에이전트, 스킬, 명령어, 자동 규칙, 서비스 연결을 한 묶음(플러그인)으로 만들어요.</li><li>받은 동료는 Claude Code에서 명령어 두 줄로 한꺼번에 설치해요.</li><li>고친 뒤 다시 나눠 주면 동료는 업데이트만 하면 돼요.</li></ol>
+  <div class="xst-row" style="margin:8px 0"><span class="xst ok">에이전트 ${n}</span><span class="xst ok">스킬 ${sk}</span><span class="xst ok">명령어 ${cm}</span><span class="xst">자동 규칙 ${cn.h}</span><span class="xst">연결 ${cn.m}</span></div>
+  <button class="btn p" onclick="plugDlg()">📦 플러그인 만들기</button></div>
+  <div><h4>받은 동료가 할 일</h4><ol class="sm" style="line-height:1.9;margin-left:18px"><li>받은 ZIP 을 풀어요.</li><li>Claude Code 입력창에 <kbd>/plugin marketplace add 푼 폴더 경로</kbd></li><li>이어서 <kbd>/plugin install 플러그인이름@묶음이름</kbd></li><li>Claude Code를 다시 켜면 끝이에요.</li></ol><p class="sm mut">깃허브 저장소에 올려 두면 경로 대신 <kbd>계정/저장소</kbd> 로 더 쉽게 받을 수 있어요. 허락 규칙은 플러그인에 넣을 수 없어서 각자 적용해야 해요.</p></div></div>`}
+
+// 6. 플러그인 만들기
+function plugDlg(){const ag=S.agents.length,sk=(S.skills||[]).filter(x=>x.on!==false),cm=(S.cmds||[]).filter(x=>x.on!==false),cn=cfgCount();
+ modal(`<h2>📦 플러그인 만들기</h2><p class="sm mut">한 묶음으로 만들어 ZIP 으로 받아요. 동료는 이 ZIP 하나로 모두 설치해요.</p>
+ <div class="grid g2"><div><label class="sm">플러그인 이름 (영문 소문자)</label><input type="text" id="pg-n" value="${h(S.meta.plugName||'my-team-kit')}"></div><div><label class="sm">만든 사람, 팀</label><input type="text" id="pg-a" value="${h(S.meta.plugAuthor||'')}" placeholder="예: 기획팀"></div></div>
+ <label class="sm" style="margin-top:8px;display:block">한 줄 설명</label><input type="text" id="pg-d" value="${h(S.meta.plugDesc||'우리 팀이 쓰는 에이전트, 스킬, 명령어 묶음')}">
+ <div style="margin-top:10px">${[['ag','🤖 에이전트 '+ag+'개',ag],['sk','🪄 켠 스킬 '+sk.length+'개',sk.length],['cm','⌨️ 켠 명령어 '+cm.length+'개',cm.length],['hk','🪝 자동 규칙 '+cn.h+'개',cn.h],['mc','🔌 서비스 연결 '+cn.m+'개',cn.m]].map(x=>`<label class="chk ${x[2]?'on':''}"><input type="checkbox" id="pg-${x[0]}" ${x[2]?'checked':'disabled'}>${x[1]}</label>`).join('')}</div>
+ <p class="sm mut">플러그인 안의 스킬, 명령어는 <code>/플러그인이름:스킬이름</code> 으로 불러요. 에이전트는 평소처럼 알아서 맡거나 @ 로 불러요.</p>
+ <div class="row" style="justify-content:flex-end;gap:6px;margin-top:12px"><button class="btn" onclick="closeModal()">닫기</button><button class="btn p" onclick="plugZip()">⇩ ZIP 으로 받기</button></div>`)}
+function plugFiles(o){const pn=o.pn,mk=pn+'-market',base=mk+'/plugins/'+pn+'/',F=[];
+ F.push({name:mk+'/.claude-plugin/marketplace.json',data:JSON.stringify({name:mk,owner:{name:o.au||'Agent Studio'},plugins:[{name:pn,source:'./plugins/'+pn,description:o.ds}]},null,2)+'\n'});
+ F.push({name:base+'.claude-plugin/plugin.json',data:JSON.stringify({name:pn,version:o.ver,description:o.ds,author:{name:o.au||'Agent Studio'}},null,2)+'\n'});
+ if(o.ag)agentFiles(S.agents,base+'agents/').forEach(f=>F.push(f));
+ if(o.sk)(S.skills||[]).filter(x=>x.on!==false).forEach(x=>F.push({name:base+'skills/'+x.name+'/SKILL.md',data:xMd('skill',x)}));
+ if(o.cm)(S.cmds||[]).filter(x=>x.on!==false).forEach(x=>F.push({name:base+'commands/'+x.name+'.md',data:xMd('cmd',x)}));
+ if(o.hk){const H=hkObj();if(Object.keys(H).length)F.push({name:base+'hooks/hooks.json',data:JSON.stringify({hooks:H},null,2)+'\n'})}
+ if(o.mc){const M=mcpAll();if(M.length)F.push({name:base+'.mcp.json',data:JSON.stringify({mcpServers:mcpJson(M,false)},null,2)+'\n'})}
+ F.push({name:mk+'/설치방법.txt',data:'['+pn+'] '+o.ds+'\n버전 '+o.ver+'\n\n설치하는 법\n1. 이 ZIP 을 풀어요.\n2. Claude Code 입력창에 아래를 차례로 적어요.\n   /plugin marketplace add <푼 폴더 안의 '+mk+' 폴더 경로>\n   /plugin install '+pn+'@'+mk+'\n3. Claude Code를 끄고 다시 켜요.\n\n쓰는 법\n- 스킬, 명령어: /'+pn+':이름\n- 에이전트: 평소처럼 말하거나 @ 로 골라 불러요.\n- 서비스 연결이 들어 있으면 /mcp 에서 로그인해요.\n\n새 버전을 받았을 때\n- 같은 자리에 풀고 /plugin 에서 업데이트해요.\n'});
+ return F}
+function plugZip(){const pn=kebab($('#pg-n').value);if(!pn)return toast('이름을 영문으로 적어 주세요');const o={pn,au:$('#pg-a').value.trim(),ds:$('#pg-d').value.trim()||pn,ag:$('#pg-ag').checked,sk:$('#pg-sk').checked,cm:$('#pg-cm').checked,hk:$('#pg-hk').checked,mc:$('#pg-mc').checked};
+ if(!o.ag&&!o.sk&&!o.cm&&!o.hk&&!o.mc)return toast('넣을 것을 하나 이상 골라 주세요');
+ const vs=S.meta.plugVer||{};vs[pn]=(vs[pn]||0)+1;S.meta.plugVer=vs;o.ver='1.0.'+(vs[pn]-1);S.meta.plugName=pn;S.meta.plugAuthor=o.au;S.meta.plugDesc=o.ds;save();
+ dl(pn+'_v'+o.ver+'.zip',zip(plugFiles(o)));log('플러그인 만들기',pn+' v'+o.ver,'blue','📦');closeModal();toast('ZIP 을 받았어요. 동료에게 보내 주세요')}
+
+// 7. 맡을 에이전트 시험: Claude는 에이전트 설명을 보고 맡길 곳을 고르므로, 설명이 겹치거나 비면 엉뚱한 곳에 가요
+function rtScore(q){const b=aiBg(q);return S.agents.map(a=>({a,s:Math.min(1,aiSim(b,aiBg(a.title+' '+a.desc+' '+(a.cat||'')))*0.8+aiSim(b,aiBg((a.steps||'')+' '+(a.role||'')))*0.3)})).sort((x,y)=>y.s-x.s)}
+function rtDlg(q){modal(`<h2>🎯 누가 맡을까 시험</h2><p class="sm mut">Claude는 에이전트의 설명을 보고 일을 맡길 곳을 골라요. 평소 하듯 부탁을 적어 보면, 어느 에이전트가 맡을 가능성이 큰지 미리 볼 수 있어요. 인터넷 없이 이 앱 안에서 어림잡은 결과예요.</p>
+ <div class="row" style="gap:6px"><input type="text" id="rt-q" style="flex:1" placeholder="예: 지난달 매출 엑셀 분석해서 보고서로 만들어 줘" value="${h(q||'')}" onkeydown="if(event.key==='Enter')rtRun()"><button class="btn p" onclick="rtRun()">시험하기</button></div>
+ <div id="rt-o" style="margin-top:12px"></div><div class="row" style="justify-content:space-between;margin-top:12px;gap:6px"><button class="btn" onclick="rtOverlap()">🔁 겹치는 에이전트 찾기</button><button class="btn" onclick="closeModal()">닫기</button></div>`);if(q)rtRun();setTimeout(()=>{const i=$('#rt-q');i&&i.focus()},50)}
+function rtRun(){const q=$('#rt-q').value.trim(),o=$('#rt-o');if(!q){o.innerHTML='<p class="sm">부탁을 적어 주세요.</p>';return}if(!S.agents.length){o.innerHTML='<p class="sm">아직 에이전트가 없어요.</p>';return}
+ const R=rtScore(q),t=R[0],s2=R[1]||{s:0},pc=x=>Math.round(x*100);let v,cls;
+ if(t.s<0.2||(t.s<0.32&&t.s-s2.s<0.03)){v=`🤔 딱 맞는 에이전트가 없어요. Claude가 직접 하거나 다른 에이전트에게 맡길 수 있어요. 새로 만들거나, 맡길 에이전트의 설명에 이 부탁을 넣어 주세요.`;cls='warn'}
+ else if(s2.s>=0.2&&t.s-s2.s<0.08){v=`⚖️ ${h(t.a.title)} 와 ${h(s2.a.title)} 가 비슷해서 Claude가 헷갈릴 수 있어요. 둘 중 맡길 쪽 설명에 이 부탁을 넣거나, 부탁할 때 @ 로 꼭 집어 불러 주세요.`;cls='warn'}
+ else{v=`✅ ${h(t.a.icon||'🤖')} ${h(t.a.title)} 가 맡을 가능성이 커요.`;cls='ok'}
+ o.innerHTML=`<div class="rtv ${cls}">${v}</div>${R.slice(0,5).map(r=>`<div class="rtr"><span class="rtn">${h(r.a.icon||'🤖')} ${h(r.a.title)}</span><span class="rtb"><i style="width:${Math.max(3,pc(r.s))}%"></i></span><span class="sm">${pc(r.s)}</span><button class="btn s" onclick="rtPin('${r.a.id}')" title="이 에이전트 설명에 이 부탁을 예로 넣어요">이 에이전트가 맡게</button></div>`).join('')}
+  <div class="row sm" style="gap:8px;margin-top:8px"><span class="mut">꼭 집어 부르기:</span><code>@agent-${h(t.a.name)} ${h(q.slice(0,30))}</code><button class="btn s" onclick="copy(${h(JSON.stringify('@agent-'+t.a.name+' '+q))})">📋 복사</button>${t.s<0.32?`<button class="btn s p" onclick="closeModal();aiMake(${h(JSON.stringify(q))})">＋ 이 일로 새 에이전트</button>`:''}</div>`}
+function rtPin(id){const a=agentBy(id),q=$('#rt-q').value.trim();if(!a||!q)return;const add='예: "'+q.replace(/"/g,'')+'" 같은 부탁을 받으면 이 에이전트가 맡아요.';if(String(a.desc||'').includes(q))return toast('이미 들어 있어요');
+ try{verSnap()}catch(e){}a.desc=(String(a.desc||'').trim()+' '+add).trim();a.updated=Date.now();save();log('맡을 일 추가',a.title,'green','🎯');toast(a.title+' 설명에 넣었어요. 다시 적용해야 Claude에 반영돼요');rtRun()}
+function rtOverlap(){const A=S.agents.map(a=>({a,b:aiBg(a.title+' '+a.desc)})),P=[];
+ for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const x=A[i].b,y=A[j].b;let n=0;x.forEach(g=>{if(y.has(g))n++});const s=n/Math.max(1,Math.min(x.size,y.size));if(s>=0.5)P.push([A[i].a,A[j].a,s])}
+ P.sort((p,q)=>q[2]-p[2]);$('#rt-o').innerHTML=P.length?`<div class="rtv warn">설명이 많이 닮은 에이전트가 ${P.length}쌍 있어요. Claude가 둘 중 아무에게나 맡길 수 있어요. 한쪽 설명을 더 또렷하게 고치거나 하나로 합쳐 보세요.</div>${P.slice(0,8).map(p=>`<div class="rtr"><span class="rtn">${h(p[0].title)} ↔ ${h(p[1].title)}</span><span class="sm">${Math.round(p[2]*100)}% 닮음</span><button class="btn s" onclick="editAgent('${p[0].id}')">✏️ 앞쪽 고치기</button></div>`).join('')}`:'<div class="rtv ok">✅ 설명이 겹치는 에이전트가 없어요.</div>'}
+
+// 8. 화면 연결
+NAV.splice(NAV.findIndex(n=>n&&n[0]==='cmds')+1,0,['links','🔌','연결과 자동 설정']);
+HELP.links=['🔌','연결과 자동 설정','노션, 슬랙 같은 서비스를 이어 주고, 일을 마치면 알림 같은 자동 규칙과 묻지 않고 해도 되는 일, 막을 일을 정해요. 묶어서 팀에 나눠 줄 수도 있어요.'];
+QTOOLS.push(['🔌','연결과 자동 설정','서비스 연결, 알림, 허락',"go('links')"]);
+const _render22=render;render=function(){_render22();try{
+ if(view==='agents'&&S.agents.length&&!$('#rtbtn')){const b=[...document.querySelectorAll('#view .mbar .btn')].find(e=>/함께 시키기/.test(e.textContent));const x=document.createElement('button');x.id='rtbtn';x.className='btn s';x.textContent='🎯 누가 맡을까 시험';x.title='부탁을 적으면 어느 에이전트가 맡을지 미리 봐요';x.onclick=()=>rtDlg('');if(b)b.parentNode.insertBefore(x,b);else $('#view').insertAdjacentElement('afterbegin',x)}
+ if(view==='deploy'&&!$('#plugc')){const d=document.createElement('div');d.id='plugc';d.className='card';d.style.marginTop='16px';d.innerHTML=`<div class="row" style="gap:8px"><div style="flex:1;min-width:220px"><h3 style="margin:0">📦 팀에 한 번에 나눠 주기 (플러그인)</h3><div class="sm mut">에이전트, 스킬, 명령어, 자동 규칙, 서비스 연결을 한 묶음으로 만들어요. 동료는 명령어 두 줄로 설치하고, 고친 뒤에는 업데이트만 하면 돼요.</div></div><button class="btn p" onclick="plugDlg()">📦 플러그인 만들기</button><button class="btn" onclick="CTAB='mcp';go('links')">🔌 연결과 자동 설정</button></div>`;const f=[...document.querySelectorAll('#view [onclick="goHome()"]')].pop(),fr=f&&f.parentNode;if(fr&&fr.parentNode)fr.parentNode.insertBefore(d,fr);else $('#view').appendChild(d)}
+}catch(e){}};
+const _backup22=backup;backup=function(l){const b=_backup22(l);if(S.cfg){const c=JSON.parse(JSON.stringify(S.cfg));c.own={};c.ownM=[];c.ap={};b.cfg=c}return b};
+const _merge22=mergeData;mergeData=function(d,q){const r=_merge22(d,q);try{if(d&&d.cfg){const c=CF(),x=d.cfg;Object.assign(c.mcp,x.mcp||{});Object.assign(c.hk,x.hk||{});Object.assign(c.pm,x.pm||{});(x.my||[]).forEach(m=>{if(!c.my.some(y=>y.name===m.name))c.my.push(Object.assign({},m,{id:uid()}))});['hkTxt','allowX','denyX'].forEach(k=>{if(x[k]&&!c[k])c[k]=x[k]});save()}}catch(e){}return r};
+const _srItems22=srItems;srItems=function(){const L=_srItems22();
+ MCP_CAT.forEach(m=>L.push(['서비스 연결',m[1],m[2]+' 연결 '+m[0],m[3],`CTAB='mcp';go('links')`]));
+ HK.forEach(k=>L.push(['자동 규칙',k[1],k[2],k[3],`CTAB='hook';go('links')`]));PM.forEach(p=>L.push(['허락 규칙',p[1],p[2],p[3],`CTAB='perm';go('links')`]));
+ L.push(['화면','🔌','연결과 자동 설정','MCP 훅 hooks 권한 permissions',"go('links')"],['화면','📦','플러그인 만들기','팀 공유 plugin marketplace',"plugDlg()"],['화면','🎯','누가 맡을까 시험','에이전트 고르기 겹침',"rtDlg('')"]);return L};
+
+// 9. 도우미가 알아듣기
+const MCP_RE=[['notion',/노션|notion/i],['slack',/슬랙|slack/i],['asana',/아사나|asana/i],['linear',/리니어|linear/i],['hubspot',/허브스팟|hubspot/i],['stripe',/스트라이프|stripe/i],['playwright',/브라우저|playwright|웹 ?페이지 ?(조작|누르)/i],['memory',/오래 ?기억|기억 ?저장/],['github',/깃허브|github/i],['sentry',/센트리|sentry/i],['context7',/개발 ?문서|context7/i]];
+function aiCfg(t){const A=(text,acts)=>({text,acts:acts||[]});
+ if(/(법|방법|어떻게|왜|\?|뭐야|뭔가요|무엇)/.test(t)&&!/(해 ?줘|켜 ?줘|연결해)/.test(t)){if(/^\s*\S{1,8}\s*(이|가|은|는|란|이란)?\s*(뭐야|뭐예요|뭔가요|무엇)/.test(t))return null;
+  const T=[[/(연결|연동|mcp)/i,0,'mcp','🔌 서비스 연결 열기'],[/(자동 ?규칙|훅|hook|알림)/i,1,'hook','🪝 자동 규칙 열기'],[/(허락|권한|permission)/i,2,'perm','🛡️ 허락 규칙 열기'],[/(플러그인|팀.{0,6}(나눠|공유)|마켓)/,3,'share','📦 팀에 나눠 주기 열기'],[/(누가 ?맡|어느 ?에이전트|안 ?불려|엉뚱한 ?에이전트)/,4,'','🎯 누가 맡을까 시험']].find(x=>x[0].test(t)||(MCP_RE.some(r=>r[1].test(t))&&x[1]===0));
+  if(!T)return null;const q=AI_QA[AI_QA.length-5+T[1]];return A(q[1],[[T[3],T[2]?`CTAB='${T[2]}';go('links')`:"rtDlg('')"],['📘 설명서에서 보기',`aiMan('${['links','hookc','permc','plug','route'][T[1]]}')`]])}
+ if(/(연결|연동|이어|붙여|mcp)/i.test(t)){const off=/(끊|빼|끄|해제)/.test(t),hit=MCP_RE.filter(r=>r[1].test(t));if(hit.length){const m=MCP_CAT.find(x=>x[0]===hit[0][0]);return A(`${m[1]} ${m[2]} 연결을 ${off?'끌':'켤'}게요. ${off?'끈':'켠'} 뒤 📂 적용하기를 눌러야 Claude Code에 들어가요.${m[6]&&!off?' '+MCP_NOTE[m[6]]:''}`,[[off?'⏸️ 끄기':'✅ 켜기',`cfgMcp('${m[0]}',${!off});CTAB='mcp';go('links')`],['📂 적용하기',`CTAB='mcp';go('links');cfgApply()`]])}
+  if(/서비스|mcp/i.test(t))return A('🔌 연결과 자동 설정에서 노션, 슬랙 같은 서비스를 켜고 적용하면 돼요. 목록에 없으면 ✏️ 직접 추가로 주소를 넣어요.',[['🔌 서비스 연결 열기',`CTAB='mcp';go('links')`]])}
+ if(/(끝나면|다 ?되면|마치면|끝났을 ?때|완료되면).{0,8}(알려|알림|소리)|알림 ?(켜|받)/.test(t))return A('🔔 일을 마치면 알려 주는 자동 규칙을 켤게요. 확인이 필요할 때 알려 주기도 함께 켜 두면 좋아요.',[['✅ 둘 다 켜기',`cfgHk('done',true);cfgHk('ask',true);CTAB='hook';go('links')`],['📂 적용하기',`CTAB='hook';go('links');cfgApply()`]]);
+ if(/(허락|권한|확인).{0,10}(묻지|안 ?묻|그만|귀찮|번거)|매번.{0,6}(허락|물어|묻)/.test(t))return A('🛡️ 웹 검색, 파일 고치기처럼 자주 묻는 일은 묻지 않게 하고, 위험한 명령과 비밀 파일은 막아 둘게요.',[['✅ 추천대로 켜기',`['web','edit','danger','secret'].forEach(k=>CF().pm[k]=true);save();CTAB='perm';go('links')`],['🛡️ 허락 규칙 보기',`CTAB='perm';go('links')`]]);
+ if(/(위험|지우|삭제).{0,10}(막|못 ?하게)|비밀 ?파일/.test(t))return A('🛑 위험한 명령과 🔐 비밀 파일 읽기를 막는 규칙을 켤게요.',[['✅ 켜기',`cfgPm('danger',true);cfgPm('secret',true);CTAB='perm';go('links')`],['📂 적용하기',`CTAB='perm';go('links');cfgApply()`]]);
+ if(/플러그인|(팀|동료|팀원).{0,10}(나눠|공유|보내|설치|배포)|한 ?묶음/.test(t))return A('📦 에이전트, 스킬, 명령어를 한 묶음(플러그인)으로 만들어 ZIP 으로 받아요. 동료는 명령어 두 줄로 설치해요.',[['📦 플러그인 만들기','plugDlg()'],['받은 사람이 할 일 보기',`CTAB='share';go('links')`]]);
+ if(/(누가|어느|어떤 ?에이전트(가|에게)).{0,12}(맡|불려|할까|하게)|맡을 ?에이전트|에이전트.{0,6}(시험|헷갈|겹치)/.test(t)){const q=t.replace(/(누가|어느 ?에이전트가?|어떤 ?에이전트가?)\s*(맡을지|맡아|맡나|할까).*$/,'').trim();return A('🎯 부탁을 적어 보면 어느 에이전트가 맡을지 미리 볼 수 있어요.',[['🎯 누가 맡을까 시험',`rtDlg(${JSON.stringify(q.length>4?q:'')})`]])}
+ return null}
+const _aiOne22=aiOne;aiOne=function(t){return aiCfg(t)||_aiOne22(t)};
+AI_QA.push(['서비스 연결 mcp 노션 슬랙 연동 바깥 서비스 잇기','🔌 연결과 자동 설정의 서비스 연결에서 쓰고 싶은 서비스를 켜고 📂 적용하기를 눌러요. 그다음 Claude Code를 다시 켜고 /mcp 에서 그 서비스를 골라 로그인하면 "노션에 올려 줘"처럼 시킬 수 있어요.'],
+ ['자동 규칙 훅 hooks 알림 끝나면 알려','🔌 연결과 자동 설정의 자동 규칙에서 켜요. 일을 마치면 알림, 확인이 필요하면 알림, 시작할 때 오늘 날짜 알려 주기, 고친 파일 기록 남기기가 있어요. 켠 뒤 📂 적용하기를 눌러요.'],
+ ['허락 규칙 권한 permissions 묻지 않게 매번 허락 막기','🔌 연결과 자동 설정의 허락 규칙에서 묻지 않고 해도 되는 일과 막을 일을 골라요. 막기가 가장 먼저 적용돼요. Claude Code 안에서는 /permissions 로 확인해요.'],
+ ['플러그인 팀 공유 동료 나눠 주기 한꺼번에 설치 마켓플레이스','적용과 공유 아래나 🔌 연결과 자동 설정의 팀에 나눠 주기에서 📦 플러그인 만들기를 눌러 ZIP 을 받아요. 동료는 ZIP 을 풀고 /plugin marketplace add 폴더경로, /plugin install 이름@묶음이름 두 줄로 설치해요.'],
+ ['에이전트가 안 불려요 엉뚱한 에이전트 누가 맡을지 시험 헷갈려','내 에이전트 화면의 🎯 누가 맡을까 시험에 부탁을 적어 보세요. 맡을 에이전트가 없거나 둘이 비슷하면 알려 줘요. 이 에이전트가 맡게를 누르면 설명에 그 부탁이 예로 들어가요. 다시 적용해야 반영돼요.']);
+
+// 10. 설명서, 자주 묻는 질문, 용어
+MAN_GO.links='links';MAN_GO.hookc='links';MAN_GO.permc='links';MAN_GO.plug='links';MAN_GO.route='agents';
+MAN_NEW.links={id:'links',t:'🔌 노션, 슬랙 같은 서비스 연결하기',go:'links',p:['왼쪽 메뉴에서 🔌 연결과 자동 설정을 누르고 위쪽 🔌 서비스 연결 탭을 골라요.','쓰고 싶은 서비스의 스위치를 켬으로 바꿔요. 업무 서비스(노션, 슬랙, 아사나 등), 도구(웹 브라우저 조작, 오래 기억하기), 개발할 때 쓰는 것으로 나뉘어 있어요.','📂 적용하기를 누르고 이번 프로젝트나 전체를 골라요. 이번 프로젝트는 작업 폴더의 .mcp.json 에 들어가요. 전체는 보여 주는 명령어를 복사해 터미널에 한 번 붙여 넣어요.','Claude Code를 다시 켜고 /mcp 를 쳐서 그 서비스를 골라 로그인해요. 🔑 로그인 필요 표시가 있는 서비스만 하면 돼요.','이제 "노션에 오늘 회의록 올려 줘", "슬랙 마케팅 채널 어제 글 요약해 줘"처럼 시키면 돼요.','목록에 없는 서비스는 ✏️ 직접 추가에 서비스 안내 페이지의 MCP 주소를 넣어요. 처음 보는 곳은 믿을 만한지 먼저 확인하세요.'],tip:['서비스를 끄고 다시 적용하면 이 앱이 넣은 연결만 빠지고, 내가 따로 넣은 연결은 그대로 남아요.']};
+MAN_NEW.hookc={id:'hookc',t:'🪝 자동 규칙: 일을 마치면 알려 주기',go:'links',p:['🔌 연결과 자동 설정에서 🪝 자동 규칙 탭을 골라요.','🔔 일을 마치면 알려 주기: Claude가 답을 다 쓰면 알림이나 소리가 나요. 긴 일을 맡기고 다른 일을 하기 좋아요.','🙋 확인이 필요하면 알려 주기: 허락을 기다릴 때 알려 줘요. 자리를 비웠다가 일이 멈춰 있는 일이 줄어요.','🗓️ 시작할 때 오늘 날짜와 기본 부탁 알려 주기: 새 대화마다 날짜와 적어 둔 부탁(예: 한국어로, 쉬운 말로)을 먼저 알려 줘요.','🧾 고친 파일 기록 남기기: 만들고 고친 파일을 .claude/agent-dashboard/changes.jsonl 에 남겨요.','켠 뒤 📂 적용하기를 누르고 Claude Code를 다시 켜요. /hooks 를 치면 들어간 규칙이 보여요.'],tip:['알림은 지금 쓰는 컴퓨터 종류에 맞춰 만들어요. Windows 는 소리, Mac 은 알림 센터로 알려요.']};
+MAN_NEW.permc={id:'permc',t:'🛡️ 허락 규칙: 묻지 않을 일, 막을 일',go:'links',p:['🔌 연결과 자동 설정에서 🛡️ 허락 규칙 탭을 골라요.','처음이라면 🔎 웹 검색, ✍️ 파일 고치기는 묻지 않게, 🛑 위험한 명령과 🔐 비밀 파일은 막도록 켜 두면 편하고 안전해요.','📤 올리기 전에는 꼭 묻기를 켜면 깃허브 같은 곳에 올리기 전에 반드시 물어봐요.','익숙해지면 직접 적기에 규칙을 한 줄에 하나씩 적을 수 있어요. 예: Bash(npm run test *)','📂 적용하기를 누르면 .claude/settings.json 에 들어가요. 원래 있던 규칙은 그대로 두고 이 앱이 넣은 것만 바꿔요.','막기가 가장 먼저, 그다음 묻기, 허락 순서로 적용돼요. Claude Code 안에서는 /permissions 로 확인해요.']};
+MAN_NEW.plug={id:'plug',t:'📦 팀에 한 번에 나눠 주기 (플러그인)',go:'links',p:['적용과 공유 화면 아래나 🔌 연결과 자동 설정의 📦 팀에 나눠 주기 탭에서 📦 플러그인 만들기를 눌러요.','플러그인 이름(영문), 만든 사람, 한 줄 설명을 적고, 넣을 것(에이전트, 켠 스킬, 켠 명령어, 자동 규칙, 서비스 연결)을 골라 ZIP 으로 받아요.','동료는 ZIP 을 풀고 Claude Code 입력창에 /plugin marketplace add 푼 폴더 경로, 이어서 /plugin install 플러그인이름@묶음이름 을 적으면 한꺼번에 설치돼요. ZIP 안의 설치방법.txt 에도 적혀 있어요.','플러그인으로 받은 스킬과 명령어는 /플러그인이름:이름 으로 불러요.','고친 뒤 다시 만들면 버전 숫자가 저절로 올라가요. 동료는 /plugin 에서 업데이트만 하면 돼요.'],tip:['허락 규칙은 플러그인에 넣을 수 없어서 각자 적용해야 해요.','깃허브 저장소에 올려 두면 동료가 /plugin marketplace add 계정/저장소 로 더 쉽게 받아요.']};
+MAN_NEW.route={id:'route',t:'🎯 누가 맡을까 시험',go:'agents',p:['Claude는 에이전트의 설명을 보고 일을 맡길 곳을 골라요. 설명이 비어 있거나 서로 닮으면 엉뚱한 에이전트가 맡거나 아무도 맡지 않아요.','내 에이전트 화면 위쪽의 🎯 누가 맡을까 시험을 누르고 평소 하듯 부탁을 적은 뒤 시험하기를 눌러요.','맡을 가능성이 큰 순서로 막대가 보여요. ✅ 는 잘 맞는다는 뜻, ⚖️ 는 둘이 비슷해 헷갈린다는 뜻, 🤔 는 맞는 에이전트가 없다는 뜻이에요.','이 에이전트가 맡게를 누르면 그 에이전트 설명에 이 부탁이 예로 들어가요. 고친 뒤 다시 적용해야 Claude에 반영돼요.','🔁 겹치는 에이전트 찾기는 설명이 많이 닮은 에이전트 쌍을 알려 줘요. 한쪽을 더 또렷하게 고치거나 하나로 합쳐요.','꼭 그 에이전트에게 맡기고 싶으면 부탁 앞에 @agent-이름 을 붙여요. 시험 창에서 바로 복사할 수 있어요.'],tip:['인터넷 없이 이 앱 안에서 어림잡은 결과라 실제와 조금 다를 수 있어요.']};
+(()=>{const P=MAN_PARTS[4];if(P&&!P[2].includes('links')){const i=P[2].indexOf('use3');P[2].splice(i<0?P[2].length:i+1,0,'links','hookc','permc','plug');P[0]='Claude에 넣고 나누기, 연결하기'}
+ const Q=MAN_PARTS[3];if(Q&&!Q[2].includes('route')){const i=Q[2].indexOf('check');Q[2].splice(i<0?Q[2].length:i+1,0,'route')}
+ const add=[['노션, 슬랙 같은 서비스와 이을 수 있나요?','네. 🔌 연결과 자동 설정에서 서비스를 켜고 📂 적용하기를 누른 뒤, Claude Code에서 /mcp 로 로그인하면 돼요.'],
+  ['허락 묻는 창이 너무 자주 떠요','🔌 연결과 자동 설정의 🛡️ 허락 규칙에서 자주 하는 일을 묻지 않게 켜고 적용하세요. 위험한 명령과 비밀 파일 막기도 함께 켜 두면 안전해요.'],
+  ['만든 것을 팀원 모두에게 한 번에 주고 싶어요','📦 플러그인 만들기로 ZIP 을 받아 보내 주세요. 받은 사람은 명령어 두 줄로 에이전트, 스킬, 명령어를 한꺼번에 설치해요.'],
+  ['에이전트가 알아서 불리지 않아요','🎯 누가 맡을까 시험에 부탁을 적어 보세요. 맡을 에이전트가 없거나 닮은 에이전트가 있으면 알려 주고, 설명을 바로 보완할 수 있어요.']];
+ add.reverse().forEach(q=>{if(!FAQ.some(f=>f[0]===q[0]))FAQ.splice(6,0,q)});
+ [['MCP','바깥 서비스(노션, 슬랙 등)를 Claude Code에 이어 주는 연결 방식'],['훅','정해 둔 때마다 저절로 실행되는 자동 규칙. 예: 일을 마치면 알림'],['허락 규칙','Claude가 묻지 않고 해도 되는 일, 꼭 물어볼 일, 절대 하면 안 되는 일을 정한 것'],['플러그인','에이전트, 스킬, 명령어, 자동 규칙, 연결을 한 묶음으로 만든 것. 명령어 두 줄로 설치해요'],['마켓플레이스','플러그인을 모아 둔 목록. /plugin marketplace add 로 추가해요']].forEach(x=>{if(!GLOSS.some(y=>y[0]===x[0]))GLOSS.push(x)})})();
+const _aiVoc22=aiVoc;aiVoc=function(){if(AI_VOC)return AI_VOC;const V=_aiVoc22(),have=new Set(V.map(v=>v[0]));['노션','슬랙','아사나','리니어','허브스팟','스트라이프','깃허브','센트리','브라우저','플러그인','허락','권한','알림','연결','연동','자동','규칙','공유'].forEach(w=>{if(!have.has(w))V.push([w,ajSplit(w)])});return V};
 
 /* ---------- 시작 ---------- */
 load();
