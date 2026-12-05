@@ -4958,8 +4958,34 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev23';
+const APP_REV='Rev24';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
+
+/* ---------- ext37: 결과 자동 돌려받기 (PC 실행 결과가 대시보드로 바로 돌아옴) ---------- */
+function ocRetHead(){const url=location.href.split('#')[0],br=/Edg\//.test(navigator.userAgent||'')?'msedge':'chrome',q=s=>"'"+String(s).replace(/'/g,"''")+"'";
+ return ['$RETURL='+q(url),'$BROWSER='+q(br),
+ 'function AgstRet([string]$k,[string]$v){$b=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($v));$u=$RETURL+"#agstret="+$k+"."+$b;if($u.Length -gt 30000){Write-Host "결과가 길어 대시보드로 바로 보내지 못했어요. 이 창의 글을 복사해 써 주세요." -ForegroundColor Yellow;return};try{Start-Process $BROWSER -ArgumentList (\'"\'+$u+\'"\')}catch{try{Start-Process $u}catch{}};Write-Host "결과를 대시보드로 보냈어요." -ForegroundColor Green}'].join('\r\n')}
+function ocRetRun(body,label){return ocRun(ocRetHead()+'\r\n'+body,label)}
+const RET_ID=Math.random().toString(36).slice(2);let retBC=null;try{retBC=new BroadcastChannel('agst-ret')}catch(e){}
+function retShow(k,v){if(k==='chk'){closeModal();chkDlg();const i=$('#chk-in');if(i){i.value=v;chkRun()}toast('PC 점검 결과가 돌아왔어요');return}
+ const n=v.indexOf('\n'),t=n<0?v:v.slice(0,n),b=n<0?'':v.slice(n+1);modal(`<h2>📥 ${h(t)}</h2><p class="sm mut">PC에서 실행한 결과가 돌아왔어요.</p><pre style="white-space:pre-wrap;max-height:60vh;overflow:auto;font-size:13px;background:var(--bg2,#f4f5f8);padding:12px;border-radius:10px">${h(b.trim())}</pre>`)}
+if(retBC)retBC.onmessage=e=>{const m=e.data||{};if(m.t==='ret'&&m.from!==RET_ID){retBC.postMessage({t:'ack',id:m.id,from:RET_ID});try{window.focus()}catch(x){}retShow(m.k,m.v)}};
+(function(){const H=location.hash;if(!H.startsWith('#agstret='))return;try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}
+ const s=H.slice(9),i=s.indexOf('.');if(i<1)return;const k=s.slice(0,i).replace(/[^a-z]/g,'');let v='';try{v=new TextDecoder().decode(Uint8Array.from(atob(decodeURIComponent(s.slice(i+1))),c=>c.charCodeAt(0)))}catch(e){return}
+ const id=Math.random().toString(36).slice(2);let acked=false;
+ if(retBC){const f=e=>{const m=e.data||{};if(m.t==='ack'&&m.id===id){acked=true;retBC.removeEventListener('message',f)}};retBC.addEventListener('message',f);retBC.postMessage({t:'ret',id,k,v,from:RET_ID})}
+ setTimeout(()=>{if(acked){window.__agstDelegated=1;modal(`<h2>📥 결과를 원래 창으로 보냈어요</h2><p>먼저 열려 있던 대시보드 창에 결과가 떴어요. 이 탭은 닫아도 돼요.</p><button class="btn p" onclick="window.close();toast('브라우저가 막아서 직접 닫아 주세요. Ctrl+W')">이 탭 닫기</button>`)}else retShow(k,v)},700)})();
+/* 점검: 결과 바로 받기 */
+function chkRetBody(){return psBody(chkCmd()).replace('Read-Host "Enter 를 누르면 닫혀요"','').replace(/\r?\nif\(\$c\)\{Write-Host "위 점검 글[^\n]*/,'').replace('Write-Host "";Write-Host $code;Write-Host ""','Write-Host "점검을 마쳤어요."')+'\r\nAgstRet "chk" $code'}
+function chkRetGo(){if(!ocOn())return ocDlg();ocRetRun(chkRetBody(),'내 Claude 점검')}
+const _chkDlg37=chkDlg;chkDlg=function(){_chkDlg37.apply(this,arguments);if(OS_!=='win')return;const m=document.querySelector('#modal h2');if(!m||document.querySelector('#chk-ret'))return;const d=document.createElement('div');d.id='chk-ret';d.className='card';d.style.margin='8px 0';
+ d.innerHTML=ocOn()?'<b>▶ 한 번에 점검</b><div class="sm mut" style="margin:4px 0 6px">버튼을 누르고 PowerShell 창에서 Y 만 누르면, 점검 결과가 이 화면으로 바로 돌아와요. 붙여 넣을 것이 없어요.</div><button class="btn p" onclick="chkRetGo()">▶ 점검하고 결과 바로 받기</button>':'<div class="sm">▶ 원클릭 실행을 켜 두면 점검 결과가 붙여 넣기 없이 이 화면으로 바로 돌아와요. <a href="#" onclick="ocDlg();return false">원클릭 실행 켜기</a></div>';
+ m.insertAdjacentElement('afterend',d)};
+/* ChatGPT 자동 검토: 상태와 연결 시험 결과 바로 받기 */
+const GR_RET_PS=w=>'$o=(& "$HOME\\.claude\\agent-studio\\gpt-review.ps1" '+w+' *>&1|Out-String);Write-Host $o;AgstRet "txt" ("'+(w==='-Status'?'ChatGPT 자동 검토 상태':'ChatGPT 연결 시험')+'`n"+$o)';
+const _grCopy37=grCopy;grCopy=function(what){if(ocOn()&&(what==='status'||what==='test'))return ocRetRun(GR_RET_PS(what==='status'?'-Status':'-Test'),what==='status'?'ChatGPT 자동 검토 상태 보기':'ChatGPT 연결 시험');return _grCopy37.apply(this,arguments)};
+MAN_NEW.pro&&MAN_NEW.pro.tip&&MAN_NEW.pro.tip.push('원클릭 실행을 켜 두면 🩺 내 Claude 점검, ChatGPT 상태 보기, 연결 시험 결과가 붙여 넣기 없이 대시보드로 바로 돌아와요.');
+if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='결과 바로 받기'))NEW_LIST.splice(0,0,['📥','결과 바로 받기','원클릭 실행으로 돌린 점검, 상태 보기, 연결 시험 결과가 붙여 넣기 없이 대시보드로 바로 돌아와요.','chkDlg()']);
 
 /* ---------- 시작 ---------- */
 load();
