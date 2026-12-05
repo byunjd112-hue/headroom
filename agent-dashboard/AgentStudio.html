@@ -4561,7 +4561,7 @@ function psBody(cmd){const i=cmd.indexOf('#AGSTPS#');return i<0?cmd:cmd.slice(i+
 function psWrap(cmd){return '& {\r\n'+psBody(cmd).replace('Read-Host "Enter 를 누르면 닫혀요";exit 1}','break}')+'\r\n}\r\n'}
 function psB64(s){const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(r)}
 function psInline(cmd){return "& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('"+psB64(psWrap(cmd))+"'))))"}
-function psFileLine(pre){return '$f=Get-ChildItem "$HOME\\Downloads\\'+pre+'*.txt"|Sort-Object LastWriteTime|Select-Object -Last 1;if($f){iex ([IO.File]::ReadAllText($f.FullName,[Text.Encoding]::UTF8))}else{Write-Host "다운로드 폴더에서 '+pre+' 파일을 찾지 못했어요"}'}
+function psFileLine(pre){return '$d=@((New-Object -ComObject Shell.Application).NameSpace(\'shell:Downloads\').Self.Path,"$HOME\\Downloads")|?{$_ -and (Test-Path $_)};$f=Get-ChildItem -Path ($d|%{Join-Path $_ \''+pre+'*.txt\'})|Sort-Object LastWriteTime|Select-Object -Last 1;if($f){iex ([IO.File]::ReadAllText($f.FullName,[Text.Encoding]::UTF8))}else{Write-Host "다운로드 폴더에서 '+pre+' 파일을 찾지 못했어요. 받은 파일을 다운로드 폴더로 옮긴 뒤 다시 붙여 넣어 주세요."}'}
 const PS_HOW='<ol class="sm" style="line-height:1.9;margin-left:18px"><li>윈도우 시작 단추를 누르고 PowerShell 을 검색해서 열어요. 관리자로 열 필요는 없어요.</li><li>파란 창 안에서 마우스 오른쪽 단추를 한 번 누르면 복사한 줄이 붙어요. 그다음 Enter 를 눌러요.</li></ol>';
 
 // 점검: 파일 없이 클립보드로 실행
@@ -4645,6 +4645,9 @@ const _wizard30=wizard;wizard=function(step){const r=_wizard30.apply(this,argume
  d.innerHTML='<b>🛡️ 회사 PC라서 설치 파일이 막히면</b><div class="sm mut" style="margin:4px 0 6px">"파일을 복사할 수 없음", "디지털 서명" 같은 글이 뜨거나 아무 일이 없으면, 파일 없이 PowerShell 에 한 줄을 붙여 넣어 설치해요.</div><button class="btn s p" onclick="psAgentsCopy(\'global\',1)">📋 설치 줄 복사 (전체 적용)</button>';g.parentNode.insertBefore(d,g.nextSibling)}}return r};
 const _dlScript30=dlScript;dlScript=async function(scope,kind){const r=await _dlScript30.apply(this,arguments);if(kind==='ps1'&&!wz.active)modal(`<h2>⚙️ Windows 설치 파일을 받았어요</h2><ol class="sm" style="line-height:1.9;margin-left:18px"><li>받은 install-agents-${scope}.ps1 을 마우스 오른쪽 단추로 눌러 "PowerShell에서 실행" 을 골라요.</li><li>"실행 정책" 이나 "보안 경고" 를 물으면 Y 또는 R(한 번 실행)을 적고 Enter 를 눌러요.</li><li>"에이전트 ○개를 넣었어요" 가 나오면 Enter 로 닫고 Claude Code를 다시 켜요.</li></ol><div class="card" style="margin:8px 0"><b>🛡️ 회사 PC라서 막히면</b><div class="sm mut" style="margin:4px 0 6px">파일 없이 PowerShell 에 한 줄을 붙여 넣어 설치해요.</div><button class="btn s p" onclick="psAgentsCopy('${scope}',0)">📋 설치 줄 복사</button></div><div class="row" style="justify-content:flex-end"><button class="btn p" onclick="closeModal()">확인</button></div>`);return r};
 const _aiCfg30=aiCfg;aiCfg=function(t){if(/(ps1|파워 ?셸|powershell)/i.test(t)&&/(안 ?돼|막|오류|에러|닫혀|사라|실행)/.test(t))return {text:'⚙️ Windows 설치 파일(.ps1)은 마우스 오른쪽 단추로 눌러 "PowerShell에서 실행" 으로 열어요. 회사 PC라서 막히면 파일 없이 PowerShell 에 한 줄을 붙여 넣어 설치할 수 있어요.',acts:[['📋 설치 줄 복사 (전체 적용)',"psAgentsCopy('global',0)"],['🩺 점검 창 열기','chkDlg()']]};return _aiCfg30(t)};
+// 4) 동료에게 보내는 ZIP: 회사 PC에서 막힐 때 할 일을 설치방법.txt 에 넣어요
+const PS_ZIP_NOTE='\n\n회사 PC라서 install-windows.cmd 가 막히면\n1. 받은 ZIP 파일을 마우스 오른쪽 단추로 눌러 속성을 열고, 맨 아래 "차단 해제" 에 표시한 뒤 확인을 눌러요.\n2. 풀어 둔 폴더를 지우고 ZIP 을 다시 풀어요. 그다음 install-windows.cmd 를 더블클릭해요.\n3. 그래도 막히면 아래 "직접 설치" 를 써요. 파일을 실행하지 않아서 막히지 않아요.\n';
+const _plugFiles30=plugFiles;plugFiles=function(o){const F=_plugFiles30.apply(this,arguments);const f=F.find(x=>/\/설치방법\.txt$/.test(x.name));if(f&&typeof f.data==='string'&&!f.data.includes('회사 PC라서'))f.data=f.data.replace('\n- Mac, Linux:',PS_ZIP_NOTE+'\n- Mac, Linux:');return F};
 
 /* ---------- 시작 ---------- */
 load();
