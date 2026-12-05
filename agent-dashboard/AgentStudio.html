@@ -4585,6 +4585,20 @@ MAN_NEW.chk.tip=(MAN_NEW.chk.tip||[]).concat(['회사 PC에서 점검 파일이 
 MAN_NEW.plugex.tip=(MAN_NEW.plugex.tip||[]).concat(['회사 PC에서 .cmd 설치 파일이 막히면 설치 창의 🛡️ 글 파일로 받고 실행 줄 복사를 누른 뒤 PowerShell 에 붙여 넣어요. '+PS_UNBLOCK]);
 const _aiCfg27=aiCfg;aiCfg=function(t){if(/(복사할 수 없|보안 설정|차단|막혀|막혔|안 ?열려|실행이 안|smartscreen|pc 보호)/i.test(t)&&/(cmd|파일|설치|점검|실행)/i.test(t))return {text:'🛡️ Windows가 인터넷에서 받은 .cmd 파일을 막은 거예요. 파일 속성에서 차단 해제를 하거나, 파일 없이 PowerShell 에 한 줄을 붙여 넣어 실행하는 방법을 쓰면 돼요.',acts:[['🩺 점검 창 열기 (파일 없이 실행)','chkDlg()'],['📦 플러그인 설치 창 열기','plugDlg()'],['❓ 차단 해제 방법 보기',"aiMan('faq')"]]};return _aiCfg27(t)};
 
+/* ---------- ext28: 접근성 (화면 읽기 프로그램, 키보드로도 쓰기) ---------- */
+const A11Y_SYM={'→':'다음 단계로 옮기기','←':'앞 단계로 옮기기','✕':'지우기','×':'닫기','＋':'추가','+':'추가','−':'줄이기','-':'줄이기','↑':'위로','↓':'아래로','⋯':'더보기','…':'더보기','↺':'되돌리기','✓':'확인'};
+function a11yName(e){const lab=e.closest('label');if(lab)return '';let p=e.previousElementSibling;for(let i=0;p&&i<3;i++,p=p.previousElementSibling){if(p.tagName==='LABEL'||(p.classList&&p.classList.contains('f'))){const t=p.textContent.replace(/\s+/g,' ').trim();if(t)return t.slice(0,60)}}
+ const par=e.parentElement;if(par){const l=par.querySelector(':scope>label,:scope>.f,:scope>b');if(l&&l!==e){const t=l.textContent.replace(/\s+/g,' ').trim();if(t)return t.slice(0,60)}}
+ if(e.type==='date'||e.type==='datetime-local')return '날짜';const o=e.tagName==='SELECT'&&e.options[0]?e.options[0].textContent.trim().replace(/[….\s]+$/,''):'';return o?(/(고르기|선택)$/.test(o)?o:o.slice(0,40)+' 고르기'):''}
+function a11yFix(root){(root||document).querySelectorAll('button:not([aria-label]),a[onclick]:not([aria-label])').forEach(e=>{const t=(e.textContent||'').replace(/\s+/g,'');if(A11Y_SYM[t]){e.setAttribute('aria-label',A11Y_SYM[t]);if(!e.title)e.title=A11Y_SYM[t]}});
+ (root||document).querySelectorAll('input:not([aria-label]):not([type=checkbox]):not([type=radio]):not([type=hidden]),select:not([aria-label]),textarea:not([aria-label])').forEach(e=>{if(e.placeholder&&e.tagName!=='SELECT')return;if(e.id&&document.querySelector('label[for="'+CSS.escape(e.id)+'"]'))return;const n=a11yName(e);if(n)e.setAttribute('aria-label',n)});
+ (root||document).querySelectorAll('div[onclick]:not([role]):not(.scrim):not(.modal),span[onclick]:not([role]),li[onclick]:not([role]),td[onclick]:not([role])').forEach(e=>{e.setAttribute('role','button');if(!e.hasAttribute('tabindex'))e.tabIndex=0});
+ document.querySelectorAll('.scrim:not([aria-hidden])').forEach(e=>e.setAttribute('aria-hidden','true'))}
+let A11Y_T=0;new MutationObserver(()=>{if(A11Y_T)return;A11Y_T=requestAnimationFrame(()=>{A11Y_T=0;try{a11yFix()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t&&t.getAttribute&&t.getAttribute('role')==='button'&&t.tagName!=='BUTTON'&&t.tagName!=='A'){e.preventDefault();t.click()}});
+(()=>{const s=document.createElement('style');s.textContent=':root{--mut:#5f6479}:focus-visible{outline:3px solid #7c5cff!important;outline-offset:2px}[role=button]{cursor:pointer}';document.head.appendChild(s);
+ const m=document.getElementById('modal');if(m){m.setAttribute('role','dialog');m.setAttribute('aria-modal','true')}a11yFix()})();
+
 /* ---------- 시작 ---------- */
 load();
 S.datasets=S.datasets||[];S.meta.hideHelp=S.meta.hideHelp||{};S.formats.forEach(f=>{if(f.numFmt==null)f.numFmt=NUMFMT_STD;if(f.writeRule==null)f.writeRule=WRITE_RULE;Object.entries(FN_DEF).forEach(([k,v])=>{if(f[k]==null)f[k]=v});if(f.align==null)f.align=f.id==='f-ppt'?'왼쪽 정렬':ALIGN_DEF;if(f.lineBreak==null)f.lineBreak=LB_DEF;if(f.pageNum==null){Object.entries(PAGE_DEF).forEach(([k,v])=>{if(f[k]==null)f[k]=v});if(/^[^가-힣]*(바닥글:)?\s*-?\s*쪽번호\s*-?\s*\((가운데|우측|좌측)\)\s*$|^쪽번호\((가운데|우측|좌측)\)$/.test(f.footer||''))f.footer=''}});save();
