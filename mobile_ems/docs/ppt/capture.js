@@ -63,7 +63,7 @@ const { chromium } = require("playwright"); const B = process.argv[2] || "http:/
   // 2) 고장: 2등급 급전선 과전류 트립 + 연료전지 통신 두절
   await sim({ action: "fault", target: "L2", code: 51 }); await sim({ action: "mute", target: "FC", on: true }); await p.waitForTimeout(6000);
   await go("overview", "fault_overview", 2000); await go("sld", "fault_sld"); await go("alarms", "alarms"); await p.evaluate(() => { const b = [...document.querySelectorAll("#almRows tr")].find(r => r.textContent.includes("트립")); (b || document).querySelector("[data-ts]")?.click(); }); await p.waitForTimeout(900); await p.screenshot({ path: D + "alarm_guide.png" }); await p.evaluate(() => closeModal()); await go("comm", "fault_comm");
-  await p.evaluate(t => { S.token = t; }, tok); await go("ai", null, 7000); await p.fill("#aiQ", "왜 경보가 떴어?"); await p.click("#aiGo"); await p.waitForTimeout(2500); await p.screenshot({ path: D + "ai.png" }); await p.evaluate(() => { S.token = null; });      // AI 도우미: 고장 장면의 권고와 질문 답
+  await p.evaluate(t => { S.token = S.token || t; }, tok); await go("ai", null, 7000); await p.fill("#aiQ", "왜 경보가 떴어?"); await p.click("#aiGo"); await p.waitForTimeout(2500); await p.screenshot({ path: D + "ai.png" });      // AI 도우미: 고장 장면의 권고와 질문 답
   await sim({ action: "scenario", name: "normal" }); await p.waitForTimeout(5000); await post("/api/ack", { ids: "all" });
   // 3) 주둔지: 상전 연계 → 정전
   await post("/api/ops", { mode: "grid" }); await p.waitForTimeout(6000);
