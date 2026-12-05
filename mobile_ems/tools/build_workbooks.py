@@ -193,7 +193,7 @@ def cost_book(src, dst, rev, ems_rev):
     rows = [(f"보완내역 — {rev} (TPCS {ems_rev} 의 무정전 구성 반영)",), (),
             ("더한 것", "금액(백만원)", "산출", "단가 근거(공개 시세 · 임시)"),
             (f"PPDU-20 {n_ppdu}대 / 식", p_ppdu, f"{n_ppdu}대 × {PRICE['ppdu'][0]} 백만원", f"{PRICE['ppdu'][1]} — {PRICE['ppdu'][2]}"),
-            (f"우회 결선 케이블 · 커넥터 / 식", p_by, f"{n_by}줄 × {l_by} m × {PRICE['cable_m'][0]} + 커넥터 {2 * n_by}개 × {PRICE['conn'][0]}", f"{PRICE['cable_m'][1]} — {PRICE['cable_m'][2]} / {PRICE['conn'][1]} — {PRICE['conn'][2]}"),
+            ("우회 결선 케이블 · 커넥터 / 식", p_by, f"{n_by}줄 × {l_by} m × {PRICE['cable_m'][0]} + 커넥터 {2 * n_by}개 × {PRICE['conn'][0]}", f"{PRICE['cable_m'][1]} — {PRICE['cable_m'][2]} / {PRICE['conn'][1]} — {PRICE['conn'][2]}"),
             (f"PPDU 우회 절체 스위치 {n_by}대 / 식", p_ats, f"{n_by}대 × {PRICE['ats'][0]} 백만원", f"{PRICE['ats'][1]} — {PRICE['ats'][2]}"),
             (f"장비별 차단기 상태 신호 연동(원격 I/O {n_dio}대) / 식", p_dio, f"{n_dio}대 × {PRICE['dio'][0]} 백만원", f"{PRICE['dio'][1]} — {PRICE['dio'][2]}"),
             ("시험: 우회 결선 절체", 70, "1회 × 70", "기존 'STS 무정전 절체' 항목의 단가를 준용"),

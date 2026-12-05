@@ -13,9 +13,10 @@ SITE = os.path.join(ROOT, "docs", "fmea_site.json")
 
 
 def fetch(base):
+    if not base.startswith(("http://127.0.0.1", "http://localhost")): sys.exit(f"주소는 이 PC 의 TPCS(http://127.0.0.1:포트)만 받습니다: {base}")      # 가상 장치 서버에서만 받는다(다른 스킴 · 외부 주소 금지)
     post = urllib.request.Request(base + "/api/login", data=json.dumps({"pin": "1111", "name": "빌드"}).encode(), method="POST")
-    with urllib.request.urlopen(post, timeout=10) as r: tok = json.load(r)["token"]
-    with urllib.request.urlopen(urllib.request.Request(base + "/api/archive/fmexport?doc=site&fmt=json", headers={"X-TPCS-Token": tok}), timeout=20) as r: data = json.load(r)
+    with urllib.request.urlopen(post, timeout=10) as r: tok = json.load(r)["token"]  # nosec B310 — 주소는 위에서 이 PC 의 TPCS 로 제한
+    with urllib.request.urlopen(urllib.request.Request(base + "/api/archive/fmexport?doc=site&fmt=json", headers={"X-TPCS-Token": tok}), timeout=20) as r: data = json.load(r)  # nosec B310 — 주소는 위에서 이 PC 의 TPCS 로 제한
     with open(SITE, "w", encoding="utf-8") as f: json.dump(data, f, ensure_ascii=False, indent=1)
     print(f"saved {SITE}  FMEA {len(data['fmea'])}줄 · FAT {len(data['fat'])}줄")
     return 0

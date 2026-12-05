@@ -14,6 +14,7 @@ from ifps_ems_rt.hmi import server                  # noqa: E402
 
 STATIC = os.path.join(ROOT, "ifps_ems_rt", "hmi", "static")
 FRAMES, GAP_S, SETTLE_S = 6, 1.2, 9.0
+ASK = ["지금 상태 어때?", "왜 경보가 떴어?", "ESS 언제까지 버텨?", "연료 언제 보충해?", "지금 할 일은?"]      # 교육 화면 AI 도우미의 예시 질문(고장 장면에서 녹화)
 SCENE_GET = ["/api/trend?since=0", "/api/forecast", "/api/energy", "/api/journal?n=300", "/api/points", "/api/archive/info", "/api/archive/devices", "/api/archive/events?unit=day", "/api/archive/inspect?unit=year", "/api/archive/xfer"] \
     + [f"/api/archive/{k}?unit={u}" for k in ("series", "ess") for u in ("hour", "day", "month", "year")] + ["/api/archive/ess?unit=raw"]
 GLOBAL_GET = ["/api/layout", "/api/photos", "/api/info", "/api/ai", "/api/audit?n=200", "/api/audit/verify", "/api/config", "/api/scenarios/catalog", "/api/archive/collect", "/api/archive/ring", "/api/archive/weather", "/api/archive/initcheck"]
@@ -50,7 +51,7 @@ def scenes(c):
     for mode in ("island", "grid"):
         for posture in ("평시", "저소음", "자립"): reset(mode, posture); out[f"{mode}|{posture}"] = record(c, devs)
     reset("grid", "평시"); sim({"action": "scenario", "name": "grid_outage"}); out["outage"] = record(c, devs); sim({"action": "scenario", "name": "grid_restore"})
-    reset("island", "평시"); sim({"action": "fault", "target": "L2", "code": 51}); sim({"action": "mute", "target": "FC", "on": True}); out["fault"] = record(c, devs); sim({"action": "scenario", "name": "normal"}); sim({"action": "mute", "target": "FC", "on": False})
+    reset("island", "평시"); sim({"action": "fault", "target": "L2", "code": 51}); sim({"action": "mute", "target": "FC", "on": True}); out["fault"] = record(c, devs); time.sleep(6); out["_ask"] = {q: c.call("/api/agent", {"op": "ask", "q": q}) for q in ASK}; sim({"action": "scenario", "name": "normal"}); sim({"action": "mute", "target": "FC", "on": False})
     reset("island", "평시"); time.sleep(4); c.call("/api/auto", {"on": False}); sel = c.call("/api/select", {"dev": "DG", "cmd": "start"})
     if sel.get("sid"): c.call("/api/operate", {"sid": sel["sid"]})
     out["dg_on"] = record(c, devs)
@@ -93,7 +94,7 @@ def build(out, rev):
         if os.path.isdir(out): shutil.rmtree(out)
         shutil.copytree(STATIC, out, ignore=shutil.ignore_patterns("viewer.*"))
         with open(os.path.join(out, "train_data.js"), "w", encoding="utf-8") as f:
-            f.write("window.TRAIN_DATA = " + json.dumps({"rev": rev, "made": time.strftime("%Y-%m-%d %H:%M"), "scenes": sc, "global": glob, "select": sel, "verify": ver, "files": files}, ensure_ascii=False, separators=(",", ":")) + ";\n")
+            f.write("window.TRAIN_DATA = " + json.dumps({"rev": rev, "made": time.strftime("%Y-%m-%d %H:%M"), "scenes": {k: v for k, v in sc.items() if k != "_ask"}, "ask": sc.get("_ask", {}), "global": glob, "select": sel, "verify": ver, "files": files}, ensure_ascii=False, separators=(",", ":")) + ";\n")
         with open(os.path.join(out, "index.html"), encoding="utf-8") as f: html = f.read()
         html = html.replace('<script src="core.js"></script>', '<script src="train_data.js"></script>\n<script src="train_mock.js"></script>\n<script src="core.js"></script>', 1)
         with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f: f.write(html)
@@ -101,7 +102,7 @@ def build(out, rev):
             f.write(f"IFPS 이동형 TPCS 교육용 가상 화면 ({rev})\n\nPC: index.html 을 두 번 눌러 브라우저(Edge·Chrome)로 연다. 설치나 서버가 필요 없다.\n휴대전화·태블릿: 같이 나온 '_모바일.html' 파일 하나를 기기에 넣어 브라우저로 연다(화면을 밀어서 보고, 교육 창의 －·맞춤·＋ 로 크기를 바꾼다).\n화면은 실제 TPCS 와 같은 파일이다. 값은 가상 장치에서 녹화한 가상값이며,\n운용 장소·태세·지령·고장은 녹화해 둔 장면을 바꾸는 식으로 움직인다(새로 계산하지 않는다).\n값이 실제로 계산되는 연습은 TPCS 의 가상 장치 모드(run_sim.bat)에서 '교육' 단추를 눌러 한다.\n")
         size = sum(os.path.getsize(os.path.join(dp, n)) for dp, _, fs in os.walk(out) for n in fs)
         one = single_file(out, out + "_모바일.html")
-        print(f"교육용 가상 화면: {out} (장면 {len(sc)}개, 묶음 {size / 1048576:.1f} MB, 파일 하나짜리 {one / 1048576:.1f} MB)")
+        print(f"교육용 가상 화면: {out} (장면 {len(sc) - ("_ask" in sc)}개, 묶음 {size / 1048576:.1f} MB, 파일 하나짜리 {one / 1048576:.1f} MB)")
     finally:
         shutil.rmtree(d, ignore_errors=True)
     return 0

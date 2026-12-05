@@ -29,7 +29,7 @@ def check(c, bad):
 class AgentWatch:
     def __init__(self, eng):
         self.cfg = dict(DEFAULTS, **(eng.cfg.get("agent") or {})); self.items = []; self.line = ""; self.t = 0.0
-        self.seen = {}; self.mute = {}; self.kb = None; self.t_auto_off = None; self.n_ask = 0
+        self.seen = {}; self.mute = {}; self.kb = None; self._g = None; self.t_auto_off = None; self.n_ask = 0
 
     # ── 상황 모으기
     def context(self, eng, k=None):
@@ -43,7 +43,7 @@ class AgentWatch:
                     absent=[n for n in rt.links if autodev.absent(eng, n)], forming=[n for kd in ("ESS", "DG") for n in rt.fleet.installed(kd) if n in rt.links],
                     forecast=fc if isinstance(fc, dict) else None, ess_kwh=rt.site.ess_kwh * max(1, rt.fleet.n("ESS")) + g1,
                     fuel=fuelwatch.status(eng), fuel_warn_h=float(eng.fuel_cfg.get("warn_h", 8.0)), n1=(eng.ringw.status() or {}).get("n1"),
-                    manual={n: d.manual for n, d in rt.dev.items() if not fleet.is_slot(n) or n in rt.fleet.ever}, shed=sorted(rt.shedder.mine))
+                    guides=self._guides(), manual={n: d.manual for n, d in rt.dev.items() if not fleet.is_slot(n) or n in rt.fleet.ever}, shed=sorted(rt.shedder.mine))
 
     # ── 주기 판단
     def step(self, eng, k=None):
@@ -66,6 +66,14 @@ class AgentWatch:
         now = time.time(); show = [x for x in self.items if not (x["id"] in self.mute and self.mute[x["id"]][0] > now)]
         return {"on": bool(self.cfg["enabled"]), "line": self.line, "t": self.t, "items": show, "muted": len(self.items) - len(show),
                 "n": {lv: sum(1 for x in show if x["level"] == lv) for lv in agent.LEVEL}}
+
+    def _guides(self):
+        """조치 안내 항목(경보 열쇠 앞머리 → 점검 순서). 처음 한 번 읽어 둔다."""
+        if self._g is None:
+            try:
+                with open(os.path.join(STATIC, "troubleshoot.json"), encoding="utf-8") as fh: self._g = [{k: it.get(k) for k in ("id", "match", "title", "meaning", "steps")} for it in json.load(fh).get("items", [])]
+            except (OSError, ValueError): self._g = []
+        return self._g
 
     # ── 질문 · 운용자 판단
     def _kb(self):

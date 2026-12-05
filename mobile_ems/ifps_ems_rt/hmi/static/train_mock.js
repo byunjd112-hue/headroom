@@ -33,6 +33,10 @@
     if (path === "/api/select") { const r = copy(D.select); r.dev = b.dev; r.cmd = b.cmd; st.pending = b; return r; }
     if (path === "/api/operate") { const p = st.pending || {}; if (p.dev === "DG" && p.cmd === "start") { st.extra = "dg_on"; st.frame = 0; } else if (p.dev === "DG" && p.cmd === "stop") { st.extra = ""; st.frame = 0; } return { ok: true }; }
     if (path === "/api/cancel") return { ok: true };
+    if (path === "/api/agent") {                     // AI 도우미: 예시 질문은 녹화한 답, 채택 · 보류는 받기만 한다
+      if (b.op === "ask") return copy((D.ask || {})[String(b.q || "").trim()] || { ok: true, lines: ["교육용 화면에서는 예시 질문(아래 단추)만 답합니다. 실제 TPCS 에서는 어떤 질문이든 설명서와 조치 안내에서 찾아 답합니다."], sources: [] });
+      return { ok: true, agent: copy(scene().frames[st.frame % scene().frames.length].agent || { on: true, items: [], n: {}, line: "" }) };
+    }
     if (path === "/api/ack") { scene().frames[0].alarms.forEach(a => { if (b.ids === "all" || (b.ids || []).includes(a.id)) st.acked.add(a.key); }); return { ok: true, n: 1 }; }
     if (path === "/api/sim") {
       if (b.action === "fault" || b.action === "mute" || b.action === "cb") st.extra = "fault"; else if (b.action === "scenario" && b.name === "grid_outage") { st.mode = "grid"; st.extra = "outage"; } else if (b.action === "scenario") st.extra = "";

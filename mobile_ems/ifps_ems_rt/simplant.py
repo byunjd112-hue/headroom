@@ -118,7 +118,7 @@ class Plant:
 
     def _tick_units(self):
         """장치마다 출력을 낸다(같은 종류가 여러 대면 대마다). 반환: (디젤 합, 연료전지 합, 수전해 합) kW"""
-        g, cb = self._g, self._cb; dg = fc = elz = 0.0
+        g = self._g; dg = fc = elz = 0.0
         for u in self.us("DG"): dg += self._tick_hybrid(u, self._cbu(u))
         for u in self.us("FC"): x = (100.0 * g(f"{u}.status") * 0.05 if g(f"{u}.kw_set") == 0 else g(f"{u}.kw_set") * g(f"{u}.status")) * self._cbu(u); self._put(((f"{u}.kw", x),)); fc += x
         for u in self.us("ELZ"): x = 150.0 * g(f"{u}.status"); self._put(((f"{u}.kw", x), (f"{u}.h2_rate", 30.0 * g(f"{u}.status")))); elz += x      # 수전해 소비(150kW, 30Nm³/h)
@@ -184,7 +184,6 @@ class Plant:
 
     def _tick_bus(self, now):
         g, cb = self._g, self._cb
-        on = lambda k: any(g(f"{u}.status") > 0.5 for u in self.us(k))
         up = {u for n in ("DG", "FC", "ESS") for u in self.us(n) if self._cbu(u) and g(f"{u}.status") > 0.5} | {n for n in ("GDG", "GRID") if f"CB.{n}" in self.by_tag and int(round(self.get(f"CB.{n}"))) == 1}      # 운전 중인 장치 하나하나(호기마다 물린 모선이 다를 수 있다)
         up |= {fleet.g1_cb(u) for u in self.us("DG") if self._cbg(u)} if self.us("DG") else ({"G1"} if cb("G1") else set())      # 복합전력 ESS: 차량마다 제 차단기가 닫혀 있으면 제 모선을 세운다
         a_live, b_live = busplan.live(self.bus, up, cb("TIE"))            # 모선 구성(어느 전원이 어느 모선에 물렸는지)대로

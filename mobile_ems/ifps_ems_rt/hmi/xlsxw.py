@@ -3,7 +3,13 @@
 write([(시트 이름, 줄 목록, 열 너비 목록), …]) → bytes. 줄의 첫 칸이 '#' 로 시작하면 그 줄은 굵게(머리말) 쓴다(# 는 빼고 적는다).
 """
 import io, zipfile
-from xml.sax.saxutils import escape
+
+
+def escape(s, extra=None):
+    """XML 글자 바꿈(쓰기 전용 — 읽어 들이는 XML 이 없다). &, <, > 와 extra 의 글자를 바꾼다."""
+    s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    for k, v in (extra or {}).items(): s = s.replace(k, v)
+    return s
 
 _CT = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'

@@ -58,6 +58,13 @@ class AgentRules(unittest.TestCase):
         self.assertEqual([x["level"] for x in items], sorted([x["level"] for x in items], key=agent.LEVEL.get))
         self.assertIn("권고", agent.summary(ctx(), items))
 
+    def test_alarm_guides_skip_alarms_explained_by_comm_loss(self):
+        g = [{"id": "cb_trip", "match": ["cb.trip."], "title": "차단기 트립", "meaning": "보호 장치가 차단기를 열었다", "steps": ["트립 원인을 본다", "절연을 잰다"]}]
+        al = [{"key": "cb.trip.L2", "state": "ACT", "prio": 1, "src": "MTR", "text": "CB-L2 트립(51)"}, {"key": "q3.FC.kw", "state": "ACT", "prio": 1, "src": "FC", "text": "FC.kw 값 갱신 지연"},
+              {"key": "soc.hi", "state": "ACT", "prio": 4, "src": "ESS", "text": "상한 근접"}]
+        r = agent.alarm_guides(ctx(alarms=al, links={"FC": "두절"}, guides=g))
+        self.assertEqual([(x["id"], x["level"], x["ref"], x["do"][0]) for x in r], [("alarm.cb.trip.L2", "urgent", "cb_trip", "트립 원인을 본다")])
+
     def test_answer_uses_state_and_documents(self):
         kb = agent.build_kb({"sections": [{"id": "fuel", "title": "연료 관리", "page": "overview", "blocks": [{"type": "h", "text": "연료 보충"}, {"type": "p", "text": "디젤 연료가 50% 이하이면 보충을 요청한다."}]}]},
                             {"items": [{"id": "link", "title": "장치 통신 두절", "meaning": "두 경로 모두 통신하지 못한다", "steps": ["랜선을 확인한다"]}]})
@@ -66,6 +73,7 @@ class AgentRules(unittest.TestCase):
         b = agent.answer("통신이 끊겼어", ctx(), [], kb); self.assertEqual(b["sources"][0]["id"], "link")
         self.assertIn("질문을 적어", agent.answer("", ctx(), [], kb)["lines"][0])
         c = agent.answer("ESS 언제까지 버텨?", ctx(forecast=fc(120.0, 20.0)), [], kb); self.assertTrue(any("0.4시간" in x for x in c["lines"]))
+        self.assertEqual(agent.answer("왜 경보가 떴어?", ctx(), [], kb)["sources"], [])                  # 상태를 묻는 말만 있으면 엉뚱한 절을 붙이지 않는다
 
     def test_config_check(self):
         bad = []; agentwatch.check({"enabled": "yes", "period_s": 0, "horizon_h": 6}, bad)

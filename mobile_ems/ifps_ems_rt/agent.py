@@ -129,7 +129,28 @@ def operations(ctx):
     return out
 
 
-RULES = (comm_roots, energy_plan, reserve, supplies, structure, operations, chattering)
+def _guide(ctx, key):
+    """경보 열쇠의 앞머리로 조치 안내 항목을 찾는다(가장 길게 맞는 것). 반환: 항목 또는 None."""
+    best = None
+    for g in ctx.get("guides", []):
+        m = max((len(x) for x in g["match"] if key.startswith(x)), default=0)
+        if m and (best is None or m > best[0]): best = (m, g)
+    return best[1] if best else None
+
+
+def alarm_guides(ctx):
+    """긴급 · 중요 경보(1 · 2등급) 가운데 다른 권고(통신 두절 원인 등)로 설명되지 않는 것마다 조치 안내의 점검 순서를 붙여 권한다."""
+    out = []; lost = {d for d, st in ctx.get("links", {}).items() if st == "두절"}; covered = {"bus.plan", "n1.weak", "reserve", "fuel", "h2.lo", "auto.off"}
+    for a in ctx.get("alarms", []):
+        if a.get("state") != "ACT" or a.get("prio", 4) > 2 or a["key"].startswith(("evt.", "link.", "deg.")) or a["key"] in covered or a["key"].startswith(("fuel.", "man.")): continue
+        if a.get("src") in lost or any(_related([a], d) for d in lost): continue                  # 통신 두절에서 번진 것은 원인 권고 한 건으로 충분하다
+        g = _guide(ctx, a["key"])
+        out.append(_f(f"alarm.{a['key']}", "urgent" if a["prio"] == 1 else "warn", (a["text"] if a["text"].startswith(a.get("src") or "\0") else f"{a.get('src', '')} {a['text']}")[:48], [f"{a['prio']}등급 경보 발생 중" + ("" if a.get("acked") else "(확인 전)")] + ([g["meaning"]] if g and g.get("meaning") else []),
+                      (g or {}).get("steps", [])[:4] or ["경보 화면에서 내용과 장치를 확인한다"], ref=g["id"] if g else "", go="alarms"))
+    return out[:6]
+
+
+RULES = (comm_roots, alarm_guides, energy_plan, reserve, supplies, structure, operations, chattering)
 
 
 def diagnose(ctx):
@@ -205,6 +226,7 @@ def search(kb, q, k=3, floor=4.0):
     return [d for sc, d in out[:k] if sc >= max(floor, top * 0.5)]
 
 
+ASKW = r"지금|현재|상태|요약|어때|왜|원인|무슨 일|경보가?|떴어|언제까지|버텨|뭐 해|무엇을|할 일|어떻게 해|\?"
 INTENT = (("now", r"지금|현재|상태|요약|어때"), ("why", r"왜|원인|무슨 일|경보"), ("ess", r"충전|ESS|배터리|방전|언제까지"), ("fuel", r"연료|기름|경유|보충|수소"), ("todo", r"뭐 해|무엇을|할 일|조치|어떻게 해"))
 
 
@@ -228,7 +250,9 @@ def answer(q, ctx, items, kb):
     q = str(q or "").strip()[:200]; src = []
     if not q: return {"lines": ["질문을 적어 주세요. 예: 지금 상태 어때? / 왜 경보가 떴어? / ESS 언제까지 버텨? / 연료 언제 보충해?"], "sources": []}
     lines = _state_lines({n for n, p in INTENT if re.search(p, q, re.I)}, ctx, items)
-    for d in search(kb, q, 2 if lines else 3, 6.0 if lines else 4.0) if kb else []:            # 상태로 답했으면 문서는 확실히 맞는 것만
+    rest = re.sub(ASKW, " ", q)                                                                 # 상태를 묻는 말을 빼고 남은 낱말(주제어)로만 문서를 찾는다
+    if not _toks(rest, stop=True): rest = "" if lines else q
+    for d in search(kb, rest, 2 if lines else 3, 6.0 if lines else 4.0) if kb and rest else []:   # 상태로 답했으면 문서는 확실히 맞는 것만
         src.append({"src": d["src"], "id": d["id"], "title": d["title"], "page": d["page"]})
         if len(lines) < 8: lines.append(f"({d['src']}: {d['title']}) " + d["text"][:180] + ("…" if len(d["text"]) > 180 else ""))
     return {"lines": lines or ["설명서와 조치 안내에서 맞는 내용을 찾지 못했습니다. 다른 낱말로 물어 보세요."], "sources": src}
