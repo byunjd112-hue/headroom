@@ -422,6 +422,11 @@ body.dark .bcn{color:#ff8fb6}
 .aif input{flex:1;min-width:0}
 body.ai-on #guideB{display:none}
 body.dark #aip{background:#14162a}body.dark .aib.bot{background:#1f2238;color:#e3e5f3}
+.rhow{font-size:12.5px;line-height:1.7;background:rgba(124,108,255,.08);border-radius:10px;padding:8px 12px;margin:8px 0 4px}.rhow b{display:block;font-size:13px}
+.rstep{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:12px 0 4px}.rstep:first-of-type{border-top:0}
+.rn{flex:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#f0437f,#a64bd6);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.rok{color:#1b7a46;font-weight:700}.rno{color:#c05600;font-weight:700}body.dark .rok{color:#8fe0b4}body.dark .rno{color:#ffcf8a}
+.rstep textarea{width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -3538,7 +3543,7 @@ function aiMan(id){go('manual');setTimeout(()=>{const e=document.getElementById(
 function aiFind(t){const T=t.toLowerCase().replace(/\s/g,''),hit=(x)=>{const a=(x.title||'').toLowerCase().replace(/\s/g,''),b=(x.name||'').toLowerCase();return (a.length>1&&T.includes(a))||(b.length>2&&T.includes(b))};
  const r=[];S.agents.forEach(a=>{if(hit(a))r.push(['agent',a])});TEMPLATES.forEach(a=>{if(!S.agents.some(x=>x.name===a.name)&&hit(a))r.push(['agent',a])});(S.skills||[]).forEach(x=>{if(hit(x))r.push(['skill',x])});(S.cmds||[]).forEach(x=>{if(hit(x))r.push(['cmd',x])});return r}
 const AI_TOOL=[['meet',/회의록|회의 ?녹음|녹취|받아쓰/],['trans',/번역|영어로|일본어로|중국어로|한국어로|영문으로/],['research',/리서치|심층 ?조사|조사해서 ?보고/],['pptx',/ppt|피피티|발표 ?자료|슬라이드/i],['analysis',/수치 ?분석|매출 ?분석|금액|누적/]];
-function aiState(t){const today=ymdOf(new Date());const open=S.tasks.filter(x=>x.status!=='done');
+function aiState(t){if(/안 ?(보|돼|나와|떠)|없어졌|사라졌/.test(t))return null;const today=ymdOf(new Date());const open=S.tasks.filter(x=>x.status!=='done');
  if(/늦|밀린|지난 ?마감/.test(t)){const L=open.filter(x=>x.due&&x.due<today);return {text:L.length?`늦어진 일이 ${L.length}개 있어요.\n`+L.slice(0,6).map(x=>'• '+x.title+' ('+x.due+')').join('\n'):'늦어진 일은 없어요. 잘하고 계세요.',acts:[['📋 작업 보드 열기',"go('tasks')"]]}}
  if(/오늘.*(마감|할 ?일)|마감.*오늘/.test(t)){const L=open.filter(x=>x.due===today);return {text:L.length?`오늘 마감인 일이 ${L.length}개예요.\n`+L.map(x=>'• '+x.title).join('\n'):'오늘 마감인 일은 없어요.',acts:[['📋 작업 보드 열기',"go('tasks')"]]}}
  if(/할 ?일|작업.*(몇|뭐|목록|보여)|진행 ?중/.test(t)&&/몇|뭐|목록|보여|알려|있/.test(t)){return {text:open.length?`남은 일이 ${open.length}개예요.\n`+open.slice(0,6).map(x=>'• '+x.title+(x.due?' ('+x.due+')':'')).join('\n'):'남은 일이 없어요. 새 일을 맡겨 보세요.',acts:[['📋 작업 보드 열기',"go('tasks')"]]}}
@@ -3577,9 +3582,11 @@ function aiAnswer(raw){const t=String(raw||'').trim(),L=t.toLowerCase();if(!t)re
   return A('스킬을 만들어 드릴게요.'+(b&&b.s>0.15?` 모음에 비슷한 "${SK_TPL[b.i].title}" 스킬이 있어요.`:''),[...(b&&b.s>0.15?[[SK_TPL[b.i].icon+' '+SK_TPL[b.i].title+' 넣기',`xAdd('skill',${b.i})`]]:[]),['＋ 빈 스킬로 새로',`aiNewX('skill',${JSON.stringify(t)})`],['🧩 스킬 모음 보기',"go('skills')"]])}
  if(/명령어|단축키|슬래시/.test(t)&&mk){const q=aiBg(aiCore(t));const b=CM_TPL.map((s,i)=>({i,s:aiSim(q,aiBg(s.title+' '+s.desc))})).sort((a,b)=>b.s-a.s)[0];
   return A('내 명령어를 만들어 드릴게요.'+(b&&b.s>0.15?` 모음에 비슷한 /${CM_TPL[b.i].name} 가 있어요.`:''),[...(b&&b.s>0.15?[[CM_TPL[b.i].icon+' /'+CM_TPL[b.i].name+' 넣기',`xAdd('cmd',${b.i})`]]:[]),['＋ 빈 명령어로 새로',`aiNewX('cmd',${JSON.stringify(t)})`],['⌨️ 명령어 모음 보기',"XTAB='mine';go('cmds')"]])}
+ if(/에이전트/.test(t)&&mk&&!/어떻게|방법/.test(t)&&!t.replace(/에이전트|만들어|만들|추가해|추가|새로|새|하나|줘|주세요|해|좀|[\s.!?~]/g,''))return A('어떤 일을 맡길 에이전트인가요? 맡길 일을 함께 적으면 알맞게 만들어 드려요. 예: 메일 정리 에이전트 만들어 줘',[['🧩 템플릿에서 고르기',"go('tpl')"],['🛠️ 직접 만들기','newAgent()']]);
  if(/에이전트/.test(t)&&mk&&!/어떻게|방법/.test(t)){const T=quickPick(t);return A(`말씀하신 일에는 "${T.title}" 에이전트가 맞아 보여요.`,[['✨ 이 문장으로 만들기',`aiMake(${JSON.stringify(t)})`],['🧩 템플릿에서 고르기',"go('tpl')"],['🛠️ 직접 만들기','newAgent()']])}
  // 4) 적용, 넣기
- if(/적용|넣어|넣기|설치|클로드에|claude에/i.test(t)&&!/어떻게|방법|안 ?(돼|보여)/.test(t)){const g=/전체|모든/.test(t);
+ if(/작업 ?보드에|할 ?일(로|에|목록에) ?(넣|추가|올)/.test(t)){const T=quickPick(t);const c=t.replace(/(을|를)?\s*(작업 ?보드|할 ?일 ?목록)에\s*(넣어|추가해|올려)\s*(줘|주세요)?/,'').trim()||t;return A(`작업 보드에 "${c.slice(0,40)}" 를 넣을게요. 맡길 에이전트는 "${T.title}" 로 할게요.`,[['📋 작업 보드에 넣기',`aiTask(${JSON.stringify(c)},null,'${T.name}')`],['📋 작업 보드 열기',"go('tasks')"]])}
+ if((/적용|설치|클로드에|claude에/i.test(t)||(/넣어|넣기/.test(t)&&/에이전트|스킬|명령어|전체|프로젝트/.test(t)))&&!/어떻게|방법|안 ?(돼|보여)/.test(t)){const g=/전체|모든/.test(t);
   if(/스킬/.test(t))return A('켠 스킬을 Claude에 넣을게요.',[['📂 스킬 적용하기',"go('skills');xApply('skill')"]]);
   if(/명령어/.test(t))return A('켠 명령어를 Claude에 넣을게요.',[['📂 명령어 적용하기',"go('cmds');xApply('cmd')"]]);
   return A(`에이전트를 ${g?'전체(모든 프로젝트)':'이번 프로젝트'}에 넣을게요. 고른 에이전트가 없으면 모두 넣어요.`,[[g?'🌐 전체에 넣기':'📁 이번 프로젝트에 넣기',`applyTo('${g?'global':'project'}')`],['🚀 적용과 공유 화면',"go('deploy')"]])}
@@ -3588,7 +3595,7 @@ function aiAnswer(raw){const t=String(raw||'').trim(),L=t.toLowerCase();if(!t)re
  if(/차례|이어서|순서대로|다음에.*넘겨/.test(t))return A('앞 단계 결과를 다음 에이전트에게 넘기는 연결 작업이 맞아요.',[['🔗 연결 작업 열기',"go('flow')"]]);
  if(/한꺼번에 ?(고치|수정|바꾸)|모두.*(모델|규칙).*(바꿔|고쳐)/.test(t))return A('여러 에이전트를 한 번에 고칠 수 있어요.',[['✏️ 한꺼번에 고치기','bulkDlg()']]);
  // 6) 기본 명령어 질문
- if(/^\//.test(t)||/명령어/.test(t)){const c=BCMD.find(c=>t.startsWith(c[0])||c[1].split(', ').some(a=>a&&t.startsWith(a)));if(c)return A(`${c[0]} : ${c[2]}\n💡 ${c[3]}`,[['📋 복사',`copy('${c[0]}');toast('복사했어요')`,1],['⌨️ 기본 명령어 전체',"go('cmds');XTAB='base';render()"]]);
+ if(/^\//.test(t)||(/명령어/.test(t)&&!/만드|만들|추가|내 ?명령어|적용|넣|방법|쓰는 ?법|차이/.test(t))){const c=BCMD.find(c=>t.startsWith(c[0])||c[1].split(', ').some(a=>a&&t.startsWith(a)));if(c)return A(`${c[0]} : ${c[2]}\n💡 ${c[3]}`,[['📋 복사',`copy('${c[0]}');toast('복사했어요')`,1],['⌨️ 기본 명령어 전체',"go('cmds');XTAB='base';render()"]]);
   const R=aiSearch(t,['bcmd'],3);if(R.length)return A('이 명령어들이 맞아 보여요.\n'+R.map(r=>r.k.a).join('\n'),R[0].k.act)}
  // 7) 일 시키기 (해 줘, 만들어 줘, 정리해 줘)
  const ask=/해 ?줘|해 ?주세요|만들어|정리|요약|번역|분석|작성|써 ?줘|찾아|뽑아|골라|검토|교정/.test(t)&&!/어떻게|뭐야|무엇|방법|왜|\?$/.test(t);
@@ -3597,9 +3604,10 @@ function aiAnswer(raw){const t=String(raw||'').trim(),L=t.toLowerCase();if(!t)re
   acts.push(['💬 '+(T.icon||'🤖')+' '+T.title+'에게 시키기',`aiRun('${T.name}',${JSON.stringify(t)})`],['📋 작업 보드에 넣기',`aiTask(${JSON.stringify(t)},null,'${T.name}')`]);
   return A(`"${T.title}" 에이전트가 하기 좋은 일이에요.${have?'':' 아직 없어서 시키면 템플릿에서 저절로 추가해요.'} 누르면 Claude에 붙여 넣을 글을 만들어 드려요.`,acts,[['👥 여러 에이전트에게 나눠 시키기','teamDlg()']])}
  // 8) 화면 이름
- const nv=NAV.filter(Boolean).find(n=>t.replace(/\s/g,'').includes(n[2].replace(/\s/g,'')));if(nv&&/열어|가|보여|어디|화면/.test(t))return A(nv[1]+' '+nv[2]+' 화면을 열게요.',[[nv[1]+' '+nv[2]+' 열기',`go('${nv[0]}')`]]);
+ const nv=NAV.filter(Boolean).find(n=>t.replace(/\s/g,'').includes(n[2].replace(/\s/g,'')));if(nv&&/열어|가|보여|어디|화면/.test(t)&&!/안 ?(보|돼|나와|떠)/.test(t))return A(nv[1]+' '+nv[2]+' 화면을 열게요.',[[nv[1]+' '+nv[2]+' 열기',`go('${nv[0]}')`]]);
  // 9) 설명서, 자주 묻는 질문, 용어에서 찾기
- const R=aiSearch(t,null,4);if(R.length){const top=R[0].k,others=R.slice(1).filter(r=>r.k.a!==top.a).slice(0,2);
+ const R=aiSearch(t,null,4);if(R.length&&R[0].s<0.34)return A('딱 맞는 답은 찾지 못했어요. 이 도우미는 Agent Studio와 Claude Code 쓰는 일을 도와요. 혹시 이 가운데 있나요?',[],R.slice(0,3).map(r=>['🔎 '+r.k.t.slice(0,28),`aiAsk(${JSON.stringify(r.k.t)})`]));
+ if(R.length){const top=R[0].k,others=R.slice(1).filter(r=>r.k.a!==top.a).slice(0,2);
   return A((top.kind==='faq'?`자주 묻는 질문: ${top.t}\n\n`:top.kind==='man'?`설명서 "${top.t}" 에 있어요.\n\n`:'')+top.a,top.act||(top.kind==='faq'?[['📘 자주 묻는 질문 전체',"aiMan('faq')"]]:[]),others.map(o=>['🔎 '+o.k.t.slice(0,24),`aiAsk(${JSON.stringify(o.k.t)})`]))}
  if(nv)return A(nv[1]+' '+nv[2]+' 화면을 찾으세요?',[[nv[1]+' '+nv[2]+' 열기',`go('${nv[0]}')`]]);
  return A('잘 모르겠어요. 이렇게 말해 보세요.\n• 회의록 만들어 줘\n• 주간 보고 스킬 만들어 줘\n• 에이전트 전체에 적용\n• 되돌리는 명령어 뭐야?\n• 늦어진 일 알려 줘',[['📘 설명서 보기',"go('manual')"],['🧭 1분 따라 하기','tour(TOURS.first)']])}
@@ -3657,6 +3665,182 @@ const aiFx=v=>typeof v==='string'?AI_FIX.reduce((a,[r,b])=>a.replace(r,b),v):v;
 function aiFxDeep(o){if(Array.isArray(o))o.forEach((v,i)=>{if(typeof v==='string')o[i]=aiFx(v);else if(v&&typeof v==='object')aiFxDeep(v)});else if(o&&typeof o==='object')Object.keys(o).forEach(k=>{if(typeof o[k]==='string')o[k]=aiFx(o[k]);else if(o[k]&&typeof o[k]==='object'&&!(o[k] instanceof Node))aiFxDeep(o[k])})}
 [FAQ,HELP,typeof TOURS!=='undefined'?TOURS:null].forEach(x=>{if(x)aiFxDeep(x)});
 const _manualData20=manualData;manualData=function(){const D=_manualData20().map(c=>{const n=Object.assign({},c);['t','cap'].forEach(k=>{if(n[k])n[k]=aiFx(n[k])});['p','tip'].forEach(k=>{if(n[k])n[k]=n[k].map(aiFx)});return n});return D};
+
+/* ---------- ext21: 도우미 똑똑하게 (오타, 짧은 말, 이어 말하기, 여러 부탁 한 번에, 날짜, 더 많은 지식) ---------- */
+// 1) 한글 자모로 나눠 오타 거리 재기
+const AJ_CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',AJ_JUNG='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',AJ_JONG=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+function ajSplit(s){let o='';for(const c of String(s)){const k=c.charCodeAt(0)-0xAC00;if(k>=0&&k<11172){o+=AJ_CHO[Math.floor(k/588)]+AJ_JUNG[Math.floor(k%588/28)]+(k%28?AJ_JONG[k%28]:'')}else o+=c.toLowerCase()}return o}
+function ajDist(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];let lo=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(c[j]<lo)lo=c[j]}if(lo>max)return max+1;p=c}return p[b.length]}
+// 한/영 키를 잘못 두고 친 글 바로잡기 (예: ghldmlfhr → 회의록)
+const AJ_KEY={q:'ㅂ',w:'ㅈ',e:'ㄷ',r:'ㄱ',t:'ㅅ',y:'ㅛ',u:'ㅕ',i:'ㅑ',o:'ㅐ',p:'ㅔ',a:'ㅁ',s:'ㄴ',d:'ㅇ',f:'ㄹ',g:'ㅎ',h:'ㅗ',j:'ㅓ',k:'ㅏ',l:'ㅣ',z:'ㅋ',x:'ㅌ',c:'ㅊ',v:'ㅍ',b:'ㅠ',n:'ㅜ',m:'ㅡ',Q:'ㅃ',W:'ㅉ',E:'ㄸ',R:'ㄲ',T:'ㅆ',O:'ㅒ',P:'ㅖ'};
+const AJ_VV={'ㅗㅏ':'ㅘ','ㅗㅐ':'ㅙ','ㅗㅣ':'ㅚ','ㅜㅓ':'ㅝ','ㅜㅔ':'ㅞ','ㅜㅣ':'ㅟ','ㅡㅣ':'ㅢ'},AJ_CC={'ㄱㅅ':'ㄳ','ㄴㅈ':'ㄵ','ㄴㅎ':'ㄶ','ㄹㄱ':'ㄺ','ㄹㅁ':'ㄻ','ㄹㅂ':'ㄼ','ㄹㅅ':'ㄽ','ㄹㅌ':'ㄾ','ㄹㅍ':'ㄿ','ㄹㅎ':'ㅀ','ㅂㅅ':'ㅄ'};
+function ajCompose(js){const V=c=>AJ_JUNG.includes(c),out=[];let i=0;const syl=(a,b,c)=>String.fromCharCode(0xAC00+AJ_CHO.indexOf(a)*588+AJ_JUNG.indexOf(b)*28+(c?AJ_JONG.indexOf(c):0));
+ while(i<js.length){const a=js[i];if(V(a)||AJ_CHO.indexOf(a)<0||!V(js[i+1]||'')){out.push(a);i++;continue}let v=js[i+1];i+=2;if(AJ_VV[v+js[i]]){v=AJ_VV[v+js[i]];i++}
+  let t='';const n1=js[i],n2=js[i+1],n3=js[i+2];if(n1&&!V(n1)&&AJ_JONG.indexOf(n1)>0&&!(n2&&V(n2))){if(n2&&!V(n2)&&AJ_CC[n1+n2]&&!(n3&&V(n3))){t=AJ_CC[n1+n2];i+=2}else{t=n1;i++}}out.push(syl(a,v,t))}return out.join('')}
+const AJ_EN=new Set('ppt pptx pdf excel word docx xlsx csv claude code ai agent skill skills ok md json zip html mac windows'.split(' '));
+function ajFromKeys(w){if(!/^[a-zA-Z]{3,}$/.test(w)||AJ_EN.has(w.toLowerCase()))return null;const js=[...w].map(c=>AJ_KEY[c]||AJ_KEY[c.toLowerCase()]).join('');return /[가-힣]/.test(ajCompose(js))?ajCompose(js):null}
+// 2) 낱말 사전 (오타를 바로잡을 대상)
+const AI_WORDS='회의록 회의 녹음 번역 요약 정리 분석 리서치 조사 보고서 발표 발표자료 슬라이드 엑셀 워드 문서 메일 이메일 회신 일정 마감 작업 할일 에이전트 스킬 명령어 템플릿 빌더 적용 전체 프로젝트 백업 되돌리기 되돌려 설명서 도우미 설정 마법사 폴더 삭제 지우기 고치기 수정 편집 복사 시키기 만들기 만들어 추가 연결 동시에 함께 한꺼번에 점검 검수 번역해 요약해 정리해 분석해 어둡게 밝게 글자 크게 늦어진 오늘 내일 모레 이번주 다음주 지원사업 뉴스 기사 양식 포맷 버전 미리보기 샘플 결과 대시보드 켜기 끄기 켜 꺼 넣기 적용해 알려 보여 열어 찾아'.split(' ');
+let AI_VOC=null;
+function aiVoc(){if(AI_VOC)return AI_VOC;const s=new Set(AI_WORDS);const add=t=>String(t||'').split(/[\s,()./]+/).forEach(w=>{w=w.replace(/[^가-힣a-z0-9-]/gi,'');if(w.length>=2)s.add(w.toLowerCase())});
+ NAV.filter(Boolean).forEach(n=>add(n[2]));TEMPLATES.forEach(t=>add(t.title));S.agents.forEach(a=>add(a.title));(S.skills||[]).forEach(x=>add(x.title));(S.cmds||[]).forEach(x=>add(x.title));
+ SK_TPL.forEach(x=>add(x.title));CM_TPL.forEach(x=>add(x.title));GLOSS.forEach(g=>add(g[0]));BCMD.forEach(c=>s.add(c[0].slice(1)));
+ AI_VOC=[...s].map(w=>[w,ajSplit(w)]);return AI_VOC}
+const AI_KEEP=new Set('이전 예전 다시 대화 내용 파일 사진 시간 사람 팀장 부장 과장 대리 고객 자료 주제 제목 표지 목차 문장 글자 숫자 날짜 이름 버튼 화면 창이 메뉴 전화 회신 답장 보내 받은 받기 쓰는 하는 되는 있는 없는 같은 많은 새로 바로 빨리 천천히 자세히 간단히 쉽게 어렵게 길게 짧게 크게 작게 오른쪽 왼쪽 위에 아래 어떻게 뭐야 뭐예요 무엇 알려 있어 없어 싶어 그리고 이번 지난 다음 하나 모두 전부 우리 회사 이거 그거 저거 방금 다른 처음 지금 같이 먼저 나중 정말 너무 조금 많이 그냥 혹시 언제 어디 왜 누가 얼마 몇 개 좋아 싫어 맞아 아니 네 응 그래 해줘 주세요 해요 할래 할까 있나요 되나요 돼요 안돼요 안 돼 보고 써줘 써 쓰기 받기 보기 열기 닫기'.split(' '));
+const AJ_JOSA=/(으로|에서|에게|한테|까지|부터|이랑|하고|이나|처럼|보다|을|를|이|가|은|는|에|로|와|과|도|만|요|좀)$/;
+function aiTypo(t){const fixes=[];const words=t.split(/(\s+)/);const V=aiVoc(),vs=new Set(V.map(v=>v[0]));
+ const out=words.map(w=>{if(/^\s+$/.test(w)||!w)return w;let k=ajFromKeys(w);if(k&&!BCMD.some(c=>c[0].slice(1)===w.toLowerCase())){const kc=k.replace(AJ_JOSA,''),kj=ajSplit(kc);if(V.some(v=>v[0]===kc||ajDist(kj,v[1],1)<=1)){fixes.push([w,k]);w=k}}
+  const m=w.match(/^([가-힣a-z0-9]+?)((?:으로|에서|에게|한테|까지|부터|이랑|하고|이나|랑|을|를|이|가|은|는|에|로|와|과|도|만|좀)?(?:해 ?줘|해줘|해 ?주세요|줘|해|요)?[?!.~]*)$/i);if(!m)return w;
+  const core=m[1].toLowerCase(),tail=m[2];if(core.length<2||vs.has(core)||AI_KEEP.has(core)||(/[리하고는던게지서며면다기려해어아우워]$/.test(core)&&[...vs].some(v=>v.startsWith(core.slice(0,-1))&&core.length>=2))||/^\d+$/.test(core)||/^[a-z]+$/.test(core))return w;
+  const cj=ajSplit(core),max=core.length<=4?1:2;let best=null,bd=max+1,tie=false;
+  for(const [v,vj] of V){if(Math.abs(vj.length-cj.length)>max)continue;const d=ajDist(cj,vj,max);if(d<bd){bd=d;best=v;tie=false}else if(d===bd&&best!==v)tie=true}
+  if(best&&bd<=max&&!tie&&bd>0){fixes.push([core,best]);return best+tail}return w});
+ return {text:out.join(''),fixes}}
+// 낱말 안에서만 두 글자씩 (조사는 떼고)
+aiBg=function(s){const o=new Set();String(s||'').toLowerCase().replace(/[^0-9a-z가-힣ㄱ-ㅎ/$@\s]/g,' ').split(/\s+/).forEach(w=>{if(!w)return;if(w.length>2)w=w.replace(/(으로|에서|에게|한테|까지|부터|이랑|처럼|은|는|이|가|을|를|에|로|와|과|도|만|랑)$/,'');if(w.length===1){o.add(w);return}for(let i=0;i<w.length-1;i++){const b=w.slice(i,i+2);if(!AI_STOP.has(b))o.add(b)}});return o};
+// 3) 더 많은 지식: Claude Code 쓰는 법, 템플릿 설명
+const AI_QA=[['에이전트 스킬 명령어 차이 다른 점 무엇이 달라요','에이전트는 일을 맡는 사람, 스킬은 그 사람이 따르는 작업 설명서, 명령어는 /이름 으로 부르는 단축키예요. 스킬은 Claude가 말뜻을 보고 알아서 꺼내 쓸 수 있고, 명령어는 내가 부를 때만 써요. 스킬과 명령어 안에서 에이전트를 골라 함께 일하게 할 수 있어요.'],
+ ['PPT에 사진 이미지 넣기','PPT 보고서 작성 에이전트는 무료로 쓸 수 있는 실제 사진을 찾아 넣어요. 사진을 찾으려면 Claude Code가 웹 검색을 할 수 있어야 해요. 내 사진을 쓰려면 작업 폴더에 넣고 파일 이름을 말해 주세요.'],
+ ['스킬 쓰는 법 어떻게 써요 사용법','스킬은 📂 적용하기로 넣은 뒤 Claude Code를 다시 켜면 써요. 하고 싶은 일을 말하면 Claude가 알아서 꺼내 쓰고, /스킬이름 으로 직접 불러도 돼요.'],
+ ['명령어 만드는 법 내 명령어 만들기','⌨️ 명령어 모음의 내 명령어 탭에서 ＋ 새 명령어를 누르거나 모음에서 골라요. 시킬 일 칸에 Claude에게 보낼 글을 적고, 부를 때 뒤에 적을 말이 들어갈 자리에 $ARGUMENTS 를 넣어요.'],
+ ['스킬 만드는 법 새 스킬 만들기','🪄 스킬 화면에서 ＋ 새 스킬을 누르거나 모음에서 골라요. 언제 쓰나요, 순서, 규칙을 적고 함께 쓸 에이전트를 고르면 돼요.'],
+ ['설치 스크립트 설치 파일 실행이 안 돼요 막혀요','Windows: 받은 .ps1 파일을 마우스 오른쪽 버튼으로 누르고 PowerShell에서 실행을 골라요. 보안 설정 때문에 막히면 PowerShell을 열고 powershell -ExecutionPolicy Bypass -File 받은파일.ps1 을 입력해요. Mac: 터미널에 bash 와 빈칸을 입력하고 받은 .sh 파일을 끌어다 놓은 뒤 Enter. 그래도 안 되면 ZIP으로 받아 직접 풀어도 돼요.'],
+ 
+['Claude Code가 뭐예요','내 컴퓨터에서 Claude에게 파일 작업을 맡기는 프로그램이에요. 이 대시보드에서 만든 에이전트, 스킬, 명령어를 넣어 두면 Claude Code가 그대로 따라 일해요.'],
+ ['Claude Code는 어디서 어떻게 켜요 켜는 법 실행 시작','터미널(Windows는 PowerShell, Mac은 터미널)에서 작업 폴더로 간 뒤 claude 라고 입력하면 켜져요. Claude 데스크톱 앱이나 VS Code 같은 편집기에서도 쓸 수 있어요.'],
+ ['에이전트 부르는 법 쓰는 법 호출','평소처럼 부탁하면 Claude가 설명을 보고 알맞은 에이전트에게 맡겨요. 꼭 그 에이전트에게 맡기려면 @agent-이름 을 앞에 붙이거나 "meeting-minutes 에이전트로 회의록 만들어 줘"처럼 이름을 말해요.'],
+ ['스킬 부르는 법 쓰는 법','하고 싶은 일을 말하면 Claude가 맞는 스킬을 알아서 꺼내 써요. 직접 부르려면 /스킬이름 과 할 말을 적어요. 들어간 스킬은 /skills 로 볼 수 있어요.'],
+ ['명령어 부르는 법 쓰는 법 슬래시','입력창에 / 를 치면 목록이 떠요. 이름을 고르고 Enter, 뒤에 할 말을 적으면 돼요. 예: /summarize 보고서.pdf'],
+ ['파일 첨부 파일 보여 주기 파일 주는 법 파일 읽게','파일을 작업 폴더에 넣고 파일 이름을 말하면 Claude가 찾아 읽어요. 입력창에 @ 를 치고 파일 이름을 고르면 그 파일을 콕 집어 줄 수 있어요.'],
+ ['결과 파일 어디에 저장돼요 저장 위치','보통 Claude Code를 켠 작업 폴더 안에 저장돼요. 에이전트에 저장 위치 규칙이 있으면 그 폴더에 넣어요. 처리 결과는 결과 보고 화면에서 모아 볼 수 있어요.'],
+ ['일하는 중에 멈추기 중단 취소','Claude Code가 일하는 중에 Esc 키를 누르면 멈춰요. 이미 바뀐 파일은 /rewind 로 되돌릴 수 있어요.'],
+ ['허락을 계속 물어봐요 권한 번거로워요','Claude Code에서 /permissions 로 묻지 않고 해도 되는 일을 정할 수 있어요. 스킬이나 명령어의 자세한 설정에서 묻지 않고 써도 되는 도구를 골라도 돼요.'],
+ ['대화가 길어져서 느려요 엉뚱해요','/compact 로 대화를 줄이거나, 다른 일을 시작할 때는 /clear 로 새로 시작하세요.'],
+ ['대화 처음부터 다시 새로 시작 대화 비우기','/clear 를 치면 대화를 비우고 새로 시작해요. 앞 대화가 섞이지 않아 다른 일을 시킬 때 좋아요.'],
+ ['어제 하던 대화 이어서 하기 이전 대화 지난 대화 불러오기','/resume 을 치면 지난 대화를 골라 이어서 할 수 있어요.'],
+ ['인터넷 없이 오프라인으로 돼요','이 대시보드와 도우미는 인터넷 없이 동작해요. 실제 일을 하는 Claude Code는 인터넷이 있어야 해요.'],
+ ['내 자료는 어디에 저장돼요 안전','이 대시보드의 내용은 지금 쓰는 브라우저 안에만 저장돼요. 다른 곳으로 보내지 않아요. 옮기려면 백업 파일을 받으세요.'],
+ ['팀원과 함께 쓰기 공유','이번 프로젝트에 적용한 뒤 그 폴더를 팀과 함께 쓰면 모두 같은 에이전트를 써요. 적용과 공유 화면에서 대시보드 파일째로 내보내 나눠 줄 수도 있어요.'],
+ ['회사 양식대로 문서 만들기 글꼴 서식','문서 포맷 설정에서 글꼴, 번호, 머리글, 파일 이름 규칙을 정하면 문서를 만드는 에이전트가 모두 따라요. 회사 문서 하나를 사례로 올려도 돼요.'],
+ ['에이전트가 엉뚱한 일을 해요 잘 안 맞아요','에이전트 설명(언제 쓰나요)을 더 구체적으로 적으세요. 카드의 ⋯ 더보기에서 🩺 점검을 누르면 고칠 곳을 알려 줘요.'],
+ ['CLAUDE.md 가 뭐예요 프로젝트 안내 파일','작업 폴더마다 Claude가 늘 먼저 읽는 안내 파일이에요. /init 으로 만들고 /memory 로 고쳐요. 늘 지킬 말투나 규칙을 적어 두면 좋아요.'],
+ ['무엇부터 하면 돼요 처음 시작 순서 어떻게 시작해요','① 템플릿에서 에이전트 고르기 ② 적용하기 ③ Claude Code를 다시 켜고 부탁하기. 도우미에게 "처음이에요"라고 적으면 1분 따라 하기를 보여 드려요.'],
+ ['요금 비용 사용량 얼마','이 대시보드는 돈이 들지 않아요. Claude Code는 내 Claude 요금제를 따르고, /usage 로 쓴 양을 볼 수 있어요.'],
+ ['모델은 무엇을 골라요 어떤 모델','쉬운 일은 빠른 haiku, 보통은 sonnet, 어렵고 꼼꼼해야 하면 opus 가 좋아요. Claude Code에서 /model 로 바꾸거나, 에이전트와 스킬마다 정해 둘 수 있어요.']];
+const _aiKB21=aiKB;aiKB=function(){if(AI_KB)return AI_KB;const K=_aiKB21().filter(k=>!(k.kind==='man'&&/^(말 예시|한 낱말만|오타가 있어도|이어서 말해도|여러 부탁을)/.test(k.a)));const add=(t,a,act,kind)=>K.push({t,a,act,kind,bt:aiBg(t),ba:aiBg(t+' '+a)});
+ AI_QA.forEach(q=>add(q[0],q[1],null,'qa'));
+ TEMPLATES.forEach(t=>add(t.title+' 에이전트 '+t.name,`${t.icon||'🤖'} ${t.title}: ${t.desc||''}`,[['💬 시키기',`aiRun('${t.name}','')`],['🧩 템플릿 보기',"go('tpl')"]],'tpl'));
+ SK_TPL.forEach((x,i)=>add(x.title+' 스킬',`${x.icon} ${x.title} 스킬: ${x.desc}`,[['＋ 스킬로 넣기',`xAdd('skill',${i})`]],'sktpl'));
+ CM_TPL.forEach((x,i)=>add(x.title+' 명령어 /'+x.name,`${x.icon} /${x.name}: ${x.desc}`,[['＋ 명령어로 넣기',`xAdd('cmd',${i})`]],'cmtpl'));
+ const df={};K.forEach(k=>k.ba.forEach(b=>df[b]=(df[b]||0)+1));K.idf=b=>Math.log(1+K.length/(1+(df[b]||0)));return AI_KB=K};
+const aiQ=t=>String(t).replace(/(뭐야|뭐예요|뭔가요|무엇인가요|알려 ?줘|알려|어떻게|하나요|있나요|되나요|해 ?줘|주세요|해요|싶어요|싶어|싶은데|좀|수 ?있어|있어\?|요\?)/g,' ').replace(/\s+/g,' ').trim()||t;
+aiSearch=function(t,kinds,n){const K=aiKB(),q=aiBg(kinds&&kinds.length===1&&kinds[0]==='bcmd'?aiQ(t).replace(/명령어|명령/g,' '):aiQ(t));if(!q.size)return[];let tot=0;q.forEach(b=>tot+=K.idf(b));
+ return K.filter(k=>!kinds||kinds.includes(k.kind)).map(k=>{let a=0,b=0;q.forEach(x=>{const w=K.idf(x);if(k.ba.has(x))a+=w;if(k.bt.has(x))b+=w});return {k,s:((a/tot)*0.75+(b/tot)*0.5)*(/tpl$/.test(k.kind)?0.85:1)+(k.kind==='qa'||k.kind==='faq'?0.04:0)}}).filter(x=>x.s>0.2).sort((a,b)=>b.s-a.s).slice(0,n||3)};
+// 4) 날짜 알아듣기 (내일까지, 금요일, 12월 10일, 12/10)
+function aiDue(t){const d=new Date();d.setHours(0,0,0,0);const W='일월화수목금토';let m;
+ if(/오늘/.test(t))return ymdOf(d);if(/내일/.test(t)){d.setDate(d.getDate()+1);return ymdOf(d)}if(/모레/.test(t)){d.setDate(d.getDate()+2);return ymdOf(d)}
+ if((m=t.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/))||(m=t.match(/\b(\d{1,2})\/(\d{1,2})\b/))){const x=new Date(d.getFullYear(),+m[1]-1,+m[2]);if(x<d)x.setFullYear(x.getFullYear()+1);return ymdOf(x)}
+ if((m=t.match(/(\d{1,2})\s*일\s*(까지|에|마감)/))){const x=new Date(d.getFullYear(),d.getMonth(),+m[1]);if(x<d)x.setMonth(x.getMonth()+1);return ymdOf(x)}
+ if((m=t.match(/(이번 ?주|다음 ?주|담주)?\s*([일월화수목금토])요일/))){const tg=W.indexOf(m[2]);if(m[1]){const mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7)+(/다음|담주/.test(m[1])?7:0));mon.setDate(mon.getDate()+((tg+6)%7));return ymdOf(mon)}d.setDate(d.getDate()+((tg-d.getDay()+7)%7));return ymdOf(d)}
+ if(/이번 ?주/.test(t)){d.setDate(d.getDate()+((5-d.getDay()+7)%7));return ymdOf(d)}if(/다음 ?주|담주/.test(t)){d.setDate(d.getDate()+((5-d.getDay()+7)%7)+7);return ymdOf(d)}return ''}
+aiTask=function(t,id,name){const a=id?agentBy(id):(name?ensureAgent(name):null),due=aiDue(t);S.tasks.push({id:uid(),title:t.replace(/\s*(까지|해 ?줘|해 ?주세요)\s*$/,'').slice(0,80),agentId:a?a.id:'',status:'todo',pri:/급|빨리|asap|긴급/i.test(t)?'높음':'보통',due,note:'✨ 도우미에서 넣음',created:Date.now()});save();log('작업 추가',t.slice(0,40),'blue','＋');toast('작업 보드에 넣었어요'+(due?' (마감 '+due+')':''));render()};
+// 5) 앞 대화 기억해서 이어 말하기
+let AI_CTX={ent:null,last:null};
+function aiNewest(){const L=[...S.agents.map(a=>['agent',a]),...(S.skills||[]).map(x=>['skill',x]),...(S.cmds||[]).map(x=>['cmd',x])];return L.sort((a,b)=>(b[1].updated||0)-(a[1].updated||0))[0]||null}
+function aiCtxSub(t){const pr=/(그거|그것|이거|이것|그 ?에이전트|그 ?스킬|그 ?명령어|방금 ?(만든|고친|넣은) ?(거|것|에이전트|스킬|명령어)?)/;if(!pr.test(t))return t;
+ let e=/방금/.test(t)?aiNewest():AI_CTX.ent;if(!e)e=aiNewest();if(!e)return t;return t.replace(pr,(e[1].title||e[1].name)+' ')}
+const AI_YES=/^(응|ㅇㅇ|ㅇㅋ|네|넵|넹|예|그래|그래요|좋아|좋아요|ok|okay|오케이|해 ?줘|해 ?주세요|그걸로|진행|고고|부탁해|맞아|맞아요)[.!~ ]*$/i,AI_NO=/^(아니|아니요|아뇨|ㄴㄴ|노|다른 ?거|별로|그거 ?말고|틀렸어)/;
+const AI_NTH=t=>{const m=t.match(/^(첫|두|세|네|1|2|3|4)\s*(번째|번|째)/);return m?({첫:0,'1':0,두:1,'2':1,세:2,'3':2,네:3,'4':3})[m[1]]:-1};
+function aiRunAct(a){if(!a)return;setTimeout(()=>{if(!a[2]&&innerWidth<1100)aiClose();try{(new Function(a[1]))()}catch(e){toast('하지 못했어요: '+e.message)}},60)}
+// 6) 여러 부탁 나누기
+const AI_VG={만들:'만들어 줘',정리하:'정리해 줘',넣:'넣어 줘',적용하:'적용해 줘',번역하:'번역해 줘',요약하:'요약해 줘',분석하:'분석해 줘',찾:'찾아 줘',고치:'고쳐 줘',켜:'켜 줘',끄:'꺼 줘',추가하:'추가해 줘',저장하:'저장해 줘','보여 주':'보여 줘',작성하:'작성해 줘',지우:'지워 줘',점검하:'점검해 줘'};
+function aiSplit(t){let s=t.replace(/\s*(그리고 나서|그리고|그 ?다음에?|한 ?다음에?|한 ?뒤에?|하고 ?나서|다음으로|또한|;|\n)\s*/g,'\u0001');
+ s=s.replace(/(만들|정리하|넣|적용하|번역하|요약하|분석하|찾|고치|켜|끄|추가하|저장하|보여 ?주|작성하|지우|점검하)고\s+(?!싶|있|나서|보니|해야|하는|해서|할 ?수)/g,(m,v)=>' '+(AI_VG[v.replace(/\s/,' ')]||AI_VG[v]||v+'어 줘')+'\u0001');
+ const P=s.split('\u0001').map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>1).slice(0,4);
+ for(let i=1;i<P.length;i++){if(!/스킬|명령어|에이전트/.test(P[i])&&!aiFind(P[i]).length&&/적용|넣|켜|꺼|끄|고쳐|지워|점검|복사/.test(P[i])){const k=(P[i-1].match(/스킬|명령어|에이전트/)||[])[0];const e=aiFind(P[i-1])[0];if(e)P[i]=(e[1].title||e[1].name)+' '+P[i];else if(k)P[i]=k+' '+P[i]}}
+ return P}
+// 7) 한 낱말만 물었을 때
+function aiShort(t){const w=t.replace(/[?!.~\s]/g,''),wl=w.toLowerCase();if(w.length>12||/\s/.test(t.trim()))return null;
+ const nv=NAV.filter(Boolean).find(n=>n[2].replace(/\s/g,'')===w||n[2].replace(/\s/g,'').startsWith(w)&&w.length>=2);
+ const tool={회의록:'meet',회의:'meet',번역:'trans',리서치:'research',조사:'research',ppt:'pptx',피피티:'pptx',발표:'pptx',엑셀:'analysis',분석:'analysis',스킬:'skills',명령어:'cmds',템플릿:'tpl',적용:'deploy',설명서:'manual',작업:'tasks',할일:'tasks',결과:'results',양식:'fmt',포맷:'fmt',빌더:'builder',에이전트:'agents'}[wl];
+ const v=tool||(nv&&nv[0]);const g=GLOSS.find(x=>x[0].replace(/\s/g,'').toLowerCase()===wl);
+ if(g&&!v)return {text:g[0]+': '+g[1],acts:[['📘 용어 설명 전체',"aiMan('gloss')"]]};
+ if(v&&HELP[v]){const x=HELP[v],extra={meet:[['💬 회의록 에이전트에게 시키기',"aiRun('meeting-minutes','')"]],trans:[['💬 번역 에이전트에게 시키기',"aiRun('translator-editor','')"]],skills:[['＋ 새 스킬',"xAdd('skill')"],['🧩 모음 모두 넣기',"go('skills');xAddAll('skill')"]],cmds:[['📖 기본 명령어 안내',"XTAB='base';go('cmds')"],['＋ 새 명령어',"xAdd('cmd')"]],deploy:[['📁 이번 프로젝트에 넣기',"applyTo('project')"],['🌐 전체에 넣기',"applyTo('global')"]],agents:[['＋ 새 에이전트','newAgent()'],['🧩 템플릿에서 고르기',"go('tpl')"]],tasks:[['📌 늦어진 일 보기',"aiAsk('늦어진 일 알려 줘')"]]}[v]||[];
+  return {text:`${x[1]}: ${x[2].replace(/<[^>]+>/g,'')}`+(g?`\n\n${g[0]}: ${g[1]}`:''),acts:[[x[0]+' '+x[1]+' 열기',`go('${v}')`],...extra]}}
+ if(g)return {text:g[0]+': '+g[1],acts:[]};
+ const c=BCMD.find(c=>c[0].slice(1)===wl||c[1].split(', ').some(a=>a.slice(1)===wl));if(c)return {text:`${c[0]} : ${c[2]}\n💡 ${c[3]}`,acts:[['📋 복사',`copy('${c[0]}');toast('복사했어요')`,1]]};
+ return null}
+// 8) 새 판단 순서
+const _aiAnswer20=aiAnswer;
+function aiOne(t){const s=aiShort(t);if(s)return s;const r=_aiAnswer20(t);
+ const E=aiFind(t);if(E.length)AI_CTX.ent=E[0];return r}
+aiAnswer=function(raw){let t=String(raw||'').replace(/\s+/g,' ').trim();if(!t)return {text:'무엇을 도와 드릴까요?'};
+ const last=AI_CTX.last;
+ // 이어 말하기: 응, 두 번째 거, 아니
+ if(last&&AI_YES.test(t)&&(last.acts||[]).length){const a=last.acts[0];aiRunAct(a);return {text:`네, "${a[0].replace(/^\S+\s/,'')}" 할게요.`,acts:[]}}
+ const nth=AI_NTH(t);if(last&&nth>=0){const all=(last.acts||[]).concat(last.more||[]);if(all[nth]){aiRunAct(all[nth]);return {text:`네, "${all[nth][0].replace(/^\S+\s/,'')}" 할게요.`,acts:[]}}}
+ if(last&&AI_NO.test(t)&&t.length<12){const R=aiSearch(last.q||'',null,5).filter(r=>!last.text.includes(r.k.a.slice(0,30)));return R.length?{text:'그럼 이것들 가운데 있을까요?',acts:[],more:R.slice(0,4).map(r=>['🔎 '+r.k.t.slice(0,26),`aiAsk(${JSON.stringify(r.k.t)})`])}:{text:'다르게 한 번 더 말해 주시겠어요? 예를 들어 "무엇을" "어떻게" 하고 싶은지 함께 적어 주시면 더 잘 알아들어요.',acts:[]}}
+ // 오타, 한영 바로잡기
+ const ty=aiTypo(t);t=ty.text;const note=ty.fixes.length?`("${ty.fixes.map(f=>f[0]).join(', ')}" 을(를) "${ty.fixes.map(f=>f[1]).join(', ')}" 로 알아들었어요)\n`:'';
+ t=aiCtxSub(t);
+ // 여러 부탁
+ const P=aiSplit(t);let r;
+ if(P.length>1){const R=P.map(aiOne),N='①②③④';r={text:`${P.length}가지로 나눠서 볼게요.\n`+R.map((x,i)=>`${N[i]} ${P[i]}\n${x.text}`).join('\n\n'),acts:R.flatMap((x,i)=>(x.acts||[]).slice(0,2).map(a=>[N[i]+' '+a[0],a[1],a[2]])),more:[]}}
+ else r=aiOne(t);
+ // 일 부탁에 날짜가 있으면 알려 주기
+ const due=aiDue(t);if(due&&(r.acts||[]).some(a=>/aiTask\(/.test(a[1])))r.text+=`\n📅 마감 ${due} 로 작업 보드에 넣을 수 있어요.`;
+ r.text=note+r.text;r.q=t;AI_CTX.last=r;return r};
+// 9) 도우미 첫 화면 예시 늘리기
+AI_START.splice(0,AI_START.length,['🧭','처음이에요',''],['🎙️','내일까지 회의록 정리해 줘',''],['🪄','주간 보고 스킬 만들고 전체에 적용해 줘',''],['📌','늦어진 일 알려 줘',''],['⌨️','되돌리는 명령어 뭐야?',''],['❓','스킬',''],['📎','파일은 어떻게 보여 줘?',''],['💾','다른 컴퓨터로 옮기고 싶어요','']);
+const _render21=render;render=function(){_render21();AI_VOC=null};
+// 10) 설명서에 예시 더 넣기
+if(MAN_NEW.helpme){MAN_NEW.helpme.p=MAN_NEW.helpme.p.concat([
+ '말 예시 1, 일 시키기: 회의록 만들어 줘 / 이번 달 매출 엑셀로 전년 대비 분석해 줘 / 신제품 소개 PPT 10장 만들어 줘 / 영어로 번역해 줘 / 전기차 뉴스 찾아 줘',
+ '말 예시 2, 날짜와 함께: 내일까지 회의록 정리해 줘 / 금요일까지 주간 보고 써 줘 / 12월 10일 마감으로 견적서 작성. 날짜를 알아듣고 작업 보드에 마감일과 함께 넣어 줘요.',
+ '말 예시 3, 만들기: 주간 보고 스킬 만들어 줘 / 요약 명령어 만들어 줘 / 메일 정리 에이전트 하나 만들어 줘',
+ '말 예시 4, 넣기와 켜고 끄기: 에이전트 전체에 적용 / 스킬 적용해 줘 / 회의록 정리 전체에 적용 / 주간 업무 보고 쓰기 스킬 꺼 줘',
+ '말 예시 5, 이름을 넣어 부탁하기: 워드 문서 작성 고쳐 줘 / 회의록 정리 점검해 줘 / 엑셀 분석 명령어 복사',
+ '말 예시 6, 내 일 확인: 늦어진 일 알려 줘 / 오늘 마감 뭐 있어? / 에이전트 몇 개 있어? / 스킬 목록 보여 줘',
+ '말 예시 7, 궁금한 것: 스킬이 뭐야? / 프로젝트와 전체 차이가 뭐예요 / 파일은 어떻게 보여 줘? / Claude Code는 어디서 켜요? / 일하는 중에 멈추려면?',
+ '말 예시 8, 명령어 찾기: 되돌리는 명령어 뭐야? / 대화가 너무 길어졌어 / 모델 바꾸고 싶어 / /compact',
+ '한 낱말만 적어도 돼요: 스킬, 번역, 적용, 백업, compact 처럼 적으면 뜻과 바로 할 수 있는 버튼을 보여 줘요.',
+ '오타가 있어도 알아들어요: 회의롞 만들어 줘, 번력해 줘처럼 틀려도 바로잡아 알아듣고, 무엇으로 알아들었는지 알려 줘요. 한/영 키를 잘못 두고 ghldmlfhr 처럼 쳐도 회의록으로 알아들어요.',
+ '이어서 말해도 돼요: 답을 받은 뒤 "응"이나 "해 줘"라고 하면 첫째 버튼을 눌러 줘요. "두 번째 거"라고 하면 둘째 버튼, "아니"라고 하면 다른 답을 찾아 줘요. "그거 전체에 적용해 줘", "방금 만든 거 고쳐 줘"처럼 앞에서 말한 것을 가리켜도 알아들어요.',
+ '여러 부탁을 한 번에 해도 돼요: "주간 보고 스킬 만들고 전체에 적용해 줘", "회의록 정리하고 그다음에 할 일 알려 줘"처럼 적으면 ①, ② 로 나눠서 하나씩 버튼을 보여 줘요.']);
+ MAN_NEW.helpme.tip=['알아듣지 못하면 "무엇을" "어떻게" 하고 싶은지 함께 적어 보세요. 예: 회의록 → 회의 녹음으로 회의록 만들어 줘']}
+
+// 11) 시키기 창: 왜 복사하는지, 무엇을 누르면 되는지 한눈에
+function runApplied(a){const p=(a.applied||{}).project,g=(a.applied||{}).global;return g?'🌐 전체':p?'📁 이번 프로젝트':''}
+runDlg=function(id,text){const a=agentBy(id);if(!a)return;RUN={id,t:text||'',o:wsOf(a)};const ap=runApplied(a);
+ modal(`<h3 style="margin:0 0 4px">💬 ${a.icon||''} ${h(a.title)}에게 일 시키기</h3>
+ <div class="rhow"><b>여기서 바로 실행되지 않는 까닭</b> 이 화면은 Claude에게 보낼 <u>부탁 글</u>을 만들어 줘요. 실제 일은 내 컴퓨터의 Claude Code가 해요. 그래서 ① 넣고 ② 적고 ③ 복사해서 Claude Code에 붙여 넣어요.</div>
+ <div class="rstep"><span class="rn">1</span><div style="flex:1;min-width:0"><b>Claude에 넣기</b> <span class="sm ${ap?'rok':'rno'}">${ap?'✅ 이미 넣었어요 ('+ap+')':'⚠️ 아직 안 넣었어요'}</span>
+  <div class="sm mut">${ap?'고친 뒤라면 한 번 더 넣어 주세요.':'처음 한 번만 하면 돼요. 넣지 않으면 Claude가 이 에이전트를 몰라요.'}</div>
+  <div class="row" style="gap:6px;margin-top:6px"><button class="btn s ${ap?'':'p'}" onclick="runApply('global')">🌐 전체에 넣기</button><button class="btn s" onclick="runApply('project')">📁 이번 프로젝트에 넣기</button></div></div></div>
+ <div class="rstep"><span class="rn">2</span><div style="flex:1;min-width:0"><b>시킬 일 적기</b>
+  <textarea id="run-t" rows="2" oninput="runRefresh()" placeholder="예: ${h(runEx(a)[0])}" style="margin-top:6px">${h(text||'')}</textarea>
+  <div class="row" style="gap:6px;margin:6px 0 4px">${runEx(a).map(x=>`<button class="pillx ok" style="border:0;cursor:pointer" onclick="$('#run-t').value=this.textContent;runRefresh()">${h(x)}</button>`).join('')}</div>
+  <div id="run-tip"></div>
+  <details class="adv" style="margin-top:6px"><summary class="sm">⚙️ 결과물 형식, 참고 파일, 일하는 방식 <small class="mut">몰라도 돼요</small></summary>
+   <div class="grid g2" style="gap:10px;margin-top:8px"><div><label class="lb" style="display:block">결과물 형식</label><select id="run-o" onchange="runRefresh()">${OUTS.map(x=>`<option>${x}</option>`).join('')}</select></div>
+   <div><label class="lb" style="display:block">참고 파일</label><input id="run-f" type="text" style="width:100%" oninput="runRefresh()" placeholder="예: 자료/3월_매출.xlsx"></div></div>
+   <label class="lb" style="display:block;margin-top:10px">일하는 방식</label><div class="row" style="gap:6px">${wsBoxes(RUN.o,k=>`RUN.o.${k}=this.checked;this.parentNode.classList.toggle('on',this.checked);runRefresh()`)}</div>
+   <div class="sm" style="margin-top:8px">붙여 넣을 글 미리 보기</div><pre class="pv" id="run-pv" style="white-space:pre-wrap">${h(runText())}</pre></details></div></div>
+ <div class="rstep"><span class="rn">3</span><div style="flex:1;min-width:0"><b>복사해서 Claude Code에 붙여 넣기</b><div class="sm mut">Claude Code 창(데스크톱 앱의 Code, 터미널, VS Code)에 붙여 넣고 Enter 를 누르면 일을 시작해요.</div>
+  <div class="row" style="gap:6px;margin-top:8px"><button class="btn p" onclick="runCopy()">📋 복사하기</button><button class="btn" onclick="runTask()" title="지금 하지 않고 할 일 목록에 적어 둬요">📌 나중에 하기 (작업 보드에 적기)</button><button class="btn" onclick="closeModal()">닫기</button></div></div></div>`);runRefresh()};
+async function runApply(sc){const id=RUN.id,t=($('#run-t')||{}).value||RUN.t;sel=new Set([id]);_closeModal15();try{await applyTo(sc)}catch(e){}runDlg(id,t)}
+const _runRefresh21=runRefresh;runRefresh=function(){_runRefresh21();const t=($('#run-t')||{}).value||'',e=$('#run-tip');if(!e)return;
+ e.innerHTML=/마다|매일|매주|매달|정기적|주기적|날마다/.test(t)?`<div class="tip sm">🔁 정해진 때마다 되풀이하려면: Claude Code에서 /loop 명령어로 간격을 정해 되풀이할 수 있어요. Claude Code가 켜져 있는 동안만 돼요. 지금은 한 번 해 보고, 마음에 들면 ⌨️ 명령어로 저장해 두면 편해요.</div>`:''};
+runCopy=function(){const t=($('#run-t').value||'').trim();RUN.tt=t;if(!t)return toast('시킬 일을 한 문장으로 적어 주세요');copy(runText());const a=agentBy(RUN.id),ap=a&&runApplied(a);
+ modal(`<h3 style="margin-top:0">📋 복사했어요</h3><div class="rstep"><span class="rn">1</span><div>Claude Code 창을 열어요. (데스크톱 앱의 Code, 터미널, VS Code)</div></div><div class="rstep"><span class="rn">2</span><div>입력창을 누르고 <kbd>Ctrl</kbd>+<kbd>V</kbd> (Mac은 <kbd>⌘</kbd>+<kbd>V</kbd>) 로 붙여 넣어요.</div></div><div class="rstep"><span class="rn">3</span><div><kbd>Enter</kbd> 를 누르면 ${a?h(a.title)+' 에이전트가':'에이전트가'} 일을 시작해요. 결과 파일은 작업 폴더에 생겨요.</div></div>
+ ${ap?'':`<div class="tip sm">⚠️ 이 에이전트를 아직 Claude에 넣지 않았어요. 붙여 넣기 전에 먼저 넣어 주세요. <button class="btn s p" onclick="runApply('global')">🌐 전체에 넣기</button></div>`}
+ <div class="row" style="justify-content:flex-end;gap:6px;margin-top:12px"><button class="btn" onclick="copy(runText());toast('한 번 더 복사했어요')">📋 다시 복사</button><button class="btn" onclick="runTaskSaved()">📌 작업 보드에도 적어 두기</button><button class="btn p" onclick="closeModal()">확인</button></div>`)};
+function runTaskSaved(){const p=runText(),t=(p.split('\n').find(l=>l.trim())||'').slice(0,80);S.tasks.push({id:uid(),title:RUN.tt||t,agentId:RUN.id,status:'doing',pri:'보통',due:'',note:'복사해서 Claude Code에 보냄',created:Date.now()});save();closeModal();toast('작업 보드에 진행 중으로 적어 두었어요');render()}
+// 도우미 버튼 이름도 같은 말로
+(()=>{const f=aiAnswer;aiAnswer=function(q){const r=f(q);const fx=a=>{a[0]=a[0].replace(/에게 시키기$/,'에게 시킬 글 만들기').replace(/^💬 바로 시키기$/,'💬 시킬 글 만들기').replace(/작업 보드에 넣기$/,'나중에 하기 (작업 보드에 적기)')};(r.acts||[]).forEach(fx);(r.more||[]).forEach(fx);return r}})();
+
+// 설명서: 시키기 창이 바로 실행되지 않는 까닭
+const _manualData21=manualData;manualData=function(){return _manualData21().map(c=>{if(c.id!=='run')return c;const n=Object.assign({},c);n.p=(n.p||[]).concat(['왜 여기서 바로 실행되지 않나요? 이 대시보드는 Claude에게 보낼 부탁 글을 만들어 주는 곳이에요. 실제 일은 내 컴퓨터의 Claude Code가 해요. 그래서 시키기 창은 ① Claude에 넣기 ② 시킬 일 적기 ③ 복사해서 Claude Code에 붙여 넣기, 세 단계로 되어 있어요.','① 에이전트를 아직 넣지 않았으면 창 맨 위에 아직 안 넣었어요 가 보여요. 🌐 전체에 넣기를 한 번만 누르면 돼요.','③ 📋 복사하기를 누르면 붙여 넣는 방법이 나와요. Claude Code 창에서 Ctrl+V (Mac은 ⌘+V) 를 누르고 Enter 를 누르면 일을 시작해요.','📌 나중에 하기는 지금 하지 않고 작업 보드에 적어만 둬요. 나중에 작업 보드에서 다시 꺼내 시키면 돼요.','아침마다, 매일처럼 되풀이할 일을 적으면 /loop 명령어로 되풀이하는 방법을 알려 줘요.']);return n})};
 
 /* ---------- 시작 ---------- */
 load();
