@@ -4021,10 +4021,11 @@ function vLinks(){const c=CF(),cn=cfgCount(),ap=Object.keys(c.ap).map(k=>(k==='g
   <li>서비스 연결: 노션, 슬랙 같은 서비스를 Claude Code에 이어 줘요. 이어 두면 "노션에 회의록 올려 줘"처럼 시킬 수 있어요.</li>
   <li>자동 규칙: 정해 둔 때마다 저절로 일어나는 일이에요. 예: 일을 마치면 알림.</li>
   <li>허락 규칙: Claude가 묻지 않고 해도 되는 일, 절대 하면 안 되는 일을 정해요.</li>
+  <li>기본 규칙: 말투, 늘 지킬 일, 회사 용어처럼 모든 대화에 적용할 메모(CLAUDE.md)와 답하는 방식을 정해요.</li>
   <li>켤 것을 고른 뒤 📂 적용하기를 누르면 Claude Code 설정 파일에 들어가요. 원래 있던 설정은 그대로 둬요.</li></ol></details>
  <div class="card"><div class="row" style="gap:8px"><div class="tabs xtabs" style="margin:0">${tabs.map(t=>`<button class="btn ${CTAB===t[0]?'p':''}" onclick="CTAB='${t[0]}';render()">${t[1]}${t[2]?' ('+t[2]+')':''}</button>`).join('')}</div>
   ${CTAB==='memo'?'</div>':'<div class="row" style="gap:6px;margin-left:auto"><button class="btn p" onclick="cfgApply()">📂 적용하기</button><button class="btn" onclick="cfgShow()">📄 내용 보기</button></div></div>'}
-  <div class="sm mut" style="margin-top:6px">${ap?'마지막 적용: '+h(ap):'아직 적용하지 않았어요. 켜고 끈 것은 적용해야 Claude에 반영돼요.'}</div>
+  ${CTAB==='memo'?'':`<div class="sm mut" style="margin-top:6px">${ap?'마지막 적용: '+h(ap):'아직 적용하지 않았어요. 켜고 끈 것은 적용해야 Claude에 반영돼요.'}</div>`}
   ${CTAB==='memo'?vMemo():CTAB==='hook'?vHooks():CTAB==='perm'?vPerm():CTAB==='share'?vShare():vMcp()}</div>`}
 function vtm22(t){const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 const tg22=(on,fn)=>`<label class="tg"><input type="checkbox" ${on?'checked':''} onchange="${fn}"><i></i><span>${on?'켬':'끔'}</span></label>`;
@@ -4391,7 +4392,7 @@ function vMemo(){const m=MM(),ch=(f,L)=>L.map(v=>{const on=m[f].includes(v);retu
  <div id="memo-tok" style="margin-top:8px"></div><div class="sm mut" style="margin-top:4px">${ap?'마지막으로 넣은 때: '+h(ap):'아직 넣지 않았어요.'}</div>
  <pre id="memo-pv" class="cfgpre" style="margin-top:8px;max-height:460px;overflow:auto;white-space:pre-wrap"></pre></div></div>`}
 function memoApply(){modal(`<h2>📜 기본 규칙 넣기</h2><p class="sm">어디에 넣을까요?</p><div class="grid g2"><div class="card" style="margin:0"><b>🌐 전체</b><div class="sm mut" style="margin:4px 0 8px">내 모든 작업에 적용돼요. 내 폴더의 .claude/CLAUDE.md 에 넣어요.</div><button class="btn p" onclick="memoGo('global')">전체에 넣기</button></div><div class="card" style="margin:0"><b>📁 이번 프로젝트</b><div class="sm mut" style="margin:4px 0 8px">고른 프로젝트 폴더에서만 적용돼요. 그 폴더의 .claude/CLAUDE.md 에 넣어요.</div><button class="btn" onclick="memoGo('project')">프로젝트에 넣기</button></div></div><p class="sm mut" style="margin-top:10px">폴더를 고르는 창이 뜨면 적용과 공유에서 쓰던 것과 같은 폴더를 골라요. 이 브라우저에서 폴더 쓰기가 안 되면 ⇩ 파일로 받기로 받아 그 자리에 두면 돼요.</p>`)}
-async function memoGo(sc){try{const cl=await xRoot(sc);if(!cl)return;let old='';try{old=await (await (await cl.getFileHandle('CLAUDE.md')).getFile()).text()}catch(e){}
+async function memoGo(sc){try{const cl=await xRoot(sc);if(!cl)return;await ostyApply(cl,sc);let old='';try{old=await (await (await cl.getFileHandle('CLAUDE.md')).getFile()).text()}catch(e){}
  const body=memoBody(),txt=memoMerge(old,body);await wtxt(cl,'CLAUDE.md',txt);const m=MM();m.ap=m.ap||{};m.ap[sc]=Date.now();save();log('기본 규칙 넣기',(sc==='global'?'전체':'이번 프로젝트')+', '+memoCount()+'개','green','📜');closeModal();render();
  toast(old.trim()&&old.indexOf(MEMO_S)<0?'원래 있던 CLAUDE.md 아래에 덧붙였어요':'CLAUDE.md 에 넣었어요. Claude Code를 다시 켜면 적용돼요')}catch(e){if(e&&e.name==='AbortError')return;toast('넣지 못했어요: '+(e.message||e))}}
 const _render24=render;render=function(){_render24.apply(this,arguments);if(view==='links'&&CTAB==='memo')memoPv()};
@@ -4401,6 +4402,22 @@ const _srItems24b=srItems;srItems=function(){const L=_srItems24b();L.push(['화�
 MAN_NEW.memo={id:'memo',t:'📜 기본 규칙: 모든 대화에 적용할 말투와 규칙 (CLAUDE.md)',go:'links',p:['🔌 연결과 자동 설정에서 📜 기본 규칙 탭을 골라요.','👤 나와 회사에 내 일과 회사를 짧게 적고, 🗣️ 말투와 답 형식, ✅ 늘 지킬 것, 🚫 하지 말 것에서 원하는 것을 눌러 골라요. 📖 회사 용어에는 한 줄에 하나씩 "용어: 뜻" 으로 적어요.','오른쪽에 실제로 들어갈 내용과 🪶 모든 대화에서 먼저 읽는 양이 바로 보여요.','📂 CLAUDE.md 에 넣기를 누르고 🌐 전체 또는 📁 이번 프로젝트를 골라요. 원래 있던 CLAUDE.md 내용은 그대로 두고, Agent Studio가 관리하는 부분만 바꿔요.','Claude Code를 다시 켜면 모든 에이전트, 스킬, 명령어가 이 규칙을 따라요. Claude Code 안에서 /memory 를 치면 들어간 내용을 볼 수 있어요.','사용 예시 1, 말투 맞추기: 존댓말, 쉬운 말, 결론부터 짧게를 고르면 어떤 에이전트에게 시켜도 같은 말투로 답해요.','사용 예시 2, 회사 용어 알려 주기: "주보: 주간 업무 보고", "PM: 프로젝트 담당자" 를 적어 두면 "이번 주 주보 써 줘" 라고만 해도 알아들어요.','사용 예시 3, 원본 지키기: 원본 파일은 덮어쓰지 말고 새 파일로 저장을 고르고, 하지 말 것에서 묻지 않은 파일은 지우지 마세요를 골라 두면 실수로 자료를 잃을 일이 줄어요.','사용 예시 4, 프로젝트마다 다르게: 전체에는 말투만 넣고, 특정 고객사 프로젝트 폴더에는 그 고객사 용어를 넣어 두면 그 폴더에서 일할 때만 함께 적용돼요.'],tip:['너무 길게 쓰면 대화가 빨리 차요. 2,000 토큰 아래로 두는 것을 권해요.','에이전트마다 다른 규칙은 에이전트의 "지켜야 할 규칙" 에 적고, 모두에게 같은 규칙만 여기에 적어요.']};
 MAN_GO.memo='links';(()=>{const P=MAN_PARTS[4];if(P&&!P[2].includes('memo')){const i=P[2].indexOf('links');P[2].splice(i<0?P[2].length:i,0,'memo')}})();
 if(typeof GLOSS!=='undefined'&&!GLOSS.some(g=>g[0]==='CLAUDE.md'))GLOSS.push(['CLAUDE.md','Claude가 대화를 시작할 때마다 먼저 읽는 메모 파일. 말투, 늘 지킬 규칙, 회사 용어를 적어 둬요.']);
+// 🎨 답하는 방식 (출력 스타일): Claude Code 기본은 개발자용이라, 사무용 말하기 방식으로 바꿀 수 있어요
+const OSTY=[['','🧑‍💻 기본 (개발자용 그대로)','Claude Code가 원래 쓰는 방식이에요.'],
+ ['office-assistant','🗂️ 사무 비서','개발 용어 없이, 문서와 메일과 자료 정리를 돕는 방식으로 답해요.','당신은 회사에서 일하는 사람을 돕는 사무 비서예요. 사용자는 개발자가 아니에요.\n\n- 쉬운 한국어 존댓말로 답해요. 개발 용어(커밋, 함수, 터미널, 경로 등)를 꼭 써야 하면 한 줄로 풀어 설명해요.\n- 일을 시작하기 전에 무엇을 할지 한두 문장으로 말하고, 끝나면 만든 파일의 이름과 위치를 알려 줘요.\n- 파일을 고칠 때는 원본을 그대로 두고 새 파일로 저장하는 것을 먼저 권해요.\n- 결과는 결론부터 말하고, 여러 항목은 표로 정리해요.\n- 명령을 실행해야 하면 왜 실행하는지 한 문장으로 먼저 알려 줘요.\n- 확실하지 않은 내용은 확실하지 않다고 말해요.'],
+ ['friendly-teacher','🧑‍🏫 친절한 선생님','처음 배우는 사람에게 하나씩 풀어 설명하듯 답해요.','당신은 처음 배우는 사람을 돕는 친절한 선생님이에요. 사용자는 컴퓨터와 AI가 익숙하지 않아요.\n\n- 쉬운 한국어 존댓말로, 한 번에 한 단계씩 설명해요.\n- 새로운 말이 나오면 괄호 안에 쉬운 말로 뜻을 적어요.\n- 무엇을 했는지와 왜 그렇게 했는지를 함께 말해요.\n- 사용자가 직접 해야 하는 일은 번호를 붙여 순서대로 적어요.\n- 사용자가 실수해도 탓하지 않고 고치는 방법을 알려 줘요.'],
+ ['report-writer','📑 보고서 작가','무엇을 물어도 결론, 근거, 다음 할 일 순서로 정리해 답해요.','당신은 회사 보고서를 잘 쓰는 작성자예요.\n\n- 모든 답은 한국어 존댓말로, 다음 순서를 지켜요: 결론(한두 문장), 근거(표 또는 목록), 다음 할 일.\n- 숫자에는 단위와 출처를 붙여요.\n- 꾸미는 말은 줄이고 짧은 문장으로 써요.\n- 파일을 만들었다면 마지막에 파일 이름과 위치를 적어요.']];
+function ostyMd(k){const o=OSTY.find(x=>x[0]===k);if(!o||!k)return '';return '---\nname: '+k+'\ndescription: '+o[1].replace(/^\S+\s/,'')+'. '+o[2]+'\nkeep-coding-instructions: false\n---\n\n'+o[3]+'\n'}
+function ostyHtml(){const m=MM(),cur=m.style||'';return `<label class="f" style="margin-top:14px">🎨 답하는 방식 <small>Claude Code는 원래 개발자용으로 답해요. 사무용으로 바꿀 수 있어요</small></label><div class="grid g2" style="gap:8px">${OSTY.map(o=>`<label class="chk ${cur===o[0]?'on':''}" style="display:block;border-radius:12px;padding:8px 12px;white-space:normal"><input type="radio" name="osty" ${cur===o[0]?'checked':''} onchange="memoSet('style','${o[0]}');render()"><b>${o[1]}</b><div class="sm mut">${o[2]}</div></label>`).join('')}</div>`}
+const _vMemo24=vMemo;vMemo=function(){const s=_vMemo24(),k='<label class="f">🗣️ 말투와 답 형식</label>',i=s.indexOf(k);return i<0?s:s.slice(0,i)+ostyHtml()+s.slice(i)};
+async function ostyApply(cl,sc){const m=MM(),k=m.style||'';let st;try{st=await rjson(cl,'settings.json')}catch(e){st=null}
+ if(k){const od=await cl.getDirectoryHandle('output-styles',{create:true});await wtxt(od,k+'.md',ostyMd(k))}
+ const own=(m.styleOwn||{})[sc];if(!st){if(k)toast('settings.json 을 읽지 못해 답하는 방식은 /config 에서 직접 골라 주세요');return}
+ if(!k&&!own)return;if(k)st.outputStyle=k;else if(st.outputStyle===own)delete st.outputStyle;m.styleOwn=Object.assign(m.styleOwn||{},{[sc]:k});await wtxt(cl,'settings.json',JSON.stringify(st,null,2)+'\n')}
+// 플러그인에도 고른 답하는 방식을 넣어요 (/config 의 Output style 에서 고를 수 있어요)
+const _plugFiles24=plugFiles;plugFiles=function(o){const F=_plugFiles24(o),k=(CF().memo||{}).style;if(k){const base=o.pn+'-market/plugins/'+o.pn+'/';F.push({name:base+'output-styles/'+k+'.md',data:ostyMd(k)})}return F};
+MAN_NEW.memo.p.splice(3,0,'🎨 답하는 방식에서 🗂️ 사무 비서, 🧑‍🏫 친절한 선생님, 📑 보고서 작가 가운데 하나를 고르면, Claude Code가 개발자용 말투 대신 그 방식으로 답해요. 넣을 때 .claude/output-styles 폴더에 그 방식이 저장되고 설정에도 켜져요. Claude Code 안에서 /config 의 Output style 에서 언제든 바꿀 수 있어요.');
+MAN_NEW.memo.p.push('사용 예시 5, 개발 용어 없애기: 🗂️ 사무 비서를 고르고 넣으면 "커밋했어요", "경로를 확인하세요" 같은 말 대신 "보고서를 문서 폴더에 저장했어요" 처럼 쉬운 말로 알려 줘요.');
 
 /* ---------- 시작 ---------- */
 load();
