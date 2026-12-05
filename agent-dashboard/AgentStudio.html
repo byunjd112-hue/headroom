@@ -4167,7 +4167,7 @@ function aiCfg(t){if(/(연결|mcp|서비스).{0,12}(인기|순위|별 ?많)|(인
 const A=(text,acts)=>({text,acts:acts||[]});
  if(/(법|방법|어떻게|왜|\?|뭐야|뭔가요|무엇)/.test(t)&&!/(해 ?줘|켜 ?줘|연결해)/.test(t)){if(/^\s*\S{1,8}\s*(이|가|은|는|란|이란)?\s*(뭐야|뭐예요|뭔가요|무엇)/.test(t))return null;
   const T=[[/(연결|연동|mcp)/i,0,'mcp','🔌 서비스 연결 열기'],[/(자동 ?규칙|훅|hook|알림)/i,1,'hook','🪝 자동 규칙 열기'],[/(허락|권한|permission)/i,2,'perm','🛡️ 허락 규칙 열기'],[/(플러그인|팀.{0,6}(나눠|공유)|마켓)/,3,'share','📦 팀에 나눠 주기 열기'],[/(누가 ?맡|어느 ?에이전트|안 ?불려|엉뚱한 ?에이전트)/,4,'','🎯 누가 맡을까 시험']].find(x=>x[0].test(t)||(MCP_RE.some(r=>r[1].test(t))&&x[1]===0));
-  if(!T)return null;const q=AI_QA[AI_QA.length-5+T[1]];return A(q[1],[[T[3],T[2]?`CTAB='${T[2]}';go('links')`:"rtDlg('')"],['📘 설명서에서 보기',`aiMan('${['links','hookc','permc','plug','route'][T[1]]}')`]])}
+  if(!T)return null;const q=AI_QA[AIQ22-5+T[1]];return A(q[1],[[T[3],T[2]?`CTAB='${T[2]}';go('links')`:"rtDlg('')"],['📘 설명서에서 보기',`aiMan('${['links','hookc','permc','plug','route'][T[1]]}')`]])}
  if(/(연결|연동|이어|붙여|mcp)/i.test(t)){const off=/(끊|빼|끄|해제)/.test(t),hit=mcpHit(t);if(hit.length){const m=MCP_CAT.find(x=>x[0]===hit[0][0]);return A(`${m[1]} ${m[2]} 연결을 ${off?'끌':'켤'}게요. ${off?'끈':'켠'} 뒤 📂 적용하기를 눌러야 Claude Code에 들어가요.${off?'':' '+mNeed(m).filter(n=>n!=='none').map(n=>MCP_NEED[n][2]).join(' ')}`,[[off?'⏸️ 끄기':'✅ 켜기',`cfgMcp('${m[0]}',${!off});CTAB='mcp';go('links')`],['📂 적용하기',`CTAB='mcp';go('links');cfgApply()`]])}
   if(/서비스|mcp/i.test(t))return A('🔌 연결과 자동 설정에서 노션, 슬랙 같은 서비스를 켜고 적용하면 돼요. 목록에 없으면 ✏️ 직접 추가로 주소를 넣어요.',[['🔌 서비스 연결 열기',`CTAB='mcp';go('links')`]])}
  if(/(끝나면|다 ?되면|마치면|끝났을 ?때|완료되면).{0,8}(알려|알림|소리)|알림 ?(켜|받)/.test(t))return A('🔔 일을 마치면 알려 주는 자동 규칙을 켤게요. 확인이 필요할 때 알려 주기도 함께 켜 두면 좋아요.',[['✅ 둘 다 켜기',`cfgHk('done',true);cfgHk('ask',true);CTAB='hook';go('links')`],['📂 적용하기',`CTAB='hook';go('links');cfgApply()`]]);
@@ -4183,6 +4183,7 @@ AI_QA.push(['서비스 연결 mcp 노션 슬랙 연동 바깥 서비스 잇기',
  ['허락 규칙 권한 permissions 묻지 않게 매번 허락 막기','🔌 연결과 자동 설정의 허락 규칙에서 묻지 않고 해도 되는 일과 막을 일을 골라요. 막기가 가장 먼저 적용돼요. Claude Code 안에서는 /permissions 로 확인해요.'],
  ['플러그인 팀 공유 동료 나눠 주기 한꺼번에 설치 마켓플레이스','📦 플러그인 만들기에서 ⚡ 내 Claude에 바로 설치를 누르면 설치 파일 하나로 내 Claude Code에 들어가고, ⇩ 나눠 줄 ZIP 받기를 누르면 동료용 ZIP 이 나와요. 동료는 풀고 설치 파일을 실행해요. 손으로 하려면 /plugin install 이름 --marketplace 폴더경로 두 줄로 설치해요.'],
  ['에이전트가 안 불려요 엉뚱한 에이전트 누가 맡을지 시험 헷갈려','내 에이전트 화면의 🎯 누가 맡을까 시험에 부탁을 적어 보세요. 맡을 에이전트가 없거나 둘이 비슷하면 알려 줘요. 이 에이전트가 맡게를 누르면 설명에 그 부탁이 예로 들어가요. 다시 적용해야 반영돼요.']);
+const AIQ22=AI_QA.length;
 
 // 10. 설명서, 자주 묻는 질문, 용어
 MAN_GO.links='links';MAN_GO.hookc='links';MAN_GO.permc='links';MAN_GO.plug='links';MAN_GO.plugex='links';MAN_GO.route='agents';
@@ -4286,6 +4287,71 @@ MAN_NEW.adv={id:'adv',t:'⚙️ 에이전트 고급 설정: 기억하기, 미리
 MAN_GO.adv='builder';
 (()=>{for(const P of MAN_PARTS){const i=P[2].indexOf('build');if(i>=0&&!P[2].includes('adv')){P[2].splice(i+1,0,'adv');return}}const P=MAN_PARTS[2]||MAN_PARTS[MAN_PARTS.length-1];if(!P[2].includes('adv'))P[2].push('adv')})();
 if(typeof GLOSS!=='undefined'&&!GLOSS.some(g=>g[0]==='에이전트 기억'))GLOSS.push(['에이전트 기억','에이전트가 일하면서 알게 된 것을 메모해 두고 다음 일에 이어 쓰는 기능. 고급 설정의 기억하기로 켜요.']);
+// 스킬, 명령어 고급 칸: 파일 종류에 맞춰 꺼내기(paths), 생각 깊이(effort)
+const XP_PRE=[['📊 엑셀','**/*.xlsx','**/*.xls','**/*.csv'],['📝 워드','**/*.docx'],['📽️ PPT','**/*.pptx'],['📄 PDF','**/*.pdf'],['🖼️ 그림','**/*.png','**/*.jpg'],['🗒️ 메모, 문서','**/*.md','**/*.txt']];
+function xpCur(){return XED?xBy(XED.k,XED.id):null}
+function xpSet(f,v){const x=xpCur();if(!x)return;x[f]=v;xUp(1)}
+function xpPre(i,on){const x=xpCur();if(!x)return;const g=XP_PRE[i].slice(1);let P=(x.paths||[]).filter(p=>!g.includes(p));if(on)P=P.concat(g);x.paths=P;xUp(1)}
+function xpLines(k,x){const L=[];if(k==='skill'&&(x.paths||[]).length)L.push('paths: ['+x.paths.map(p=>JSON.stringify(p)).join(', ')+']');if(x.effort)L.push('effort: '+x.effort);return L}
+const _xMd24=xMd;xMd=function(k,x){const md=_xMd24(k,x),L=xpLines(k,x||{});if(!L.length)return md;const i=md.indexOf('\n---',4);return i<0?md:md.slice(0,i)+'\n'+L.join('\n')+md.slice(i)};
+const _xParse24=xParse;xParse=function(k,txt,x){const r=_xParse24(k,txt,x),o=r||x;try{const m=String(txt).replace(/\r/g,'').match(/^---\n([\s\S]*?)\n---/),F=m?fmParse(m[1]):{};
+ o.paths=F.paths?String(F.paths).split(',').map(s=>s.trim().replace(/^["']|["']$/g,'')).filter(Boolean):[];o.effort=/^(low|medium|high|max)$/.test(F.effort||'')?F.effort:''}catch(e){}return r};
+const _xForm24=xForm;xForm=function(keep){_xForm24(keep);const w=$('#xform'),d=w&&w.querySelector('details.adv'),x=xpCur();if(!d||!x||d.querySelector('#xpbox'))return;const k=XED.k,P=x.paths||[];
+ const box=document.createElement('div');box.id='xpbox';box.innerHTML=(k==='skill'?`<div class="f"><span>📂 이런 파일을 다룰 때만 꺼내기 <small>고르지 않으면 언제든 꺼내요. 고르면 그 파일을 만질 때만 떠올려서 다른 대화가 가벼워져요</small></span><div>${XP_PRE.map((p,i)=>{const on=p.slice(1).every(g=>P.includes(g));return `<label class="chk ${on?'on':''}"><input type="checkbox" ${on?'checked':''} onchange="xpPre(${i},this.checked)">${p[0]}</label>`}).join('')}</div>
+  <input type="text" value="${h(P.join(', '))}" placeholder="직접 적기 예: 보고서/**/*.docx" onchange="xpSet('paths',this.value.split(',').map(s=>s.trim()).filter(Boolean))" style="margin-top:6px"></div>`:'')+
+  `<label class="f">💪 생각 깊이 <small>어려운 일은 깊게, 간단한 일은 가볍게</small><select onchange="xpSet('effort',this.value)">${AX_EFF.map(o=>`<option value="${o[0]}" ${String(x.effort||'')===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>`;
+ d.appendChild(box)};
+MAN_NEW.adv.p.push('스킬과 명령어에도 ⚙️ 자세한 설정에 💪 생각 깊이가 있어요. 스킬에는 📂 이런 파일을 다룰 때만 꺼내기도 있어요. 예를 들어 엑셀 분석 스킬에 📊 엑셀을 고르면, Claude가 엑셀 파일을 열거나 고칠 때만 그 스킬을 떠올려요. 엑셀과 상관없는 대화에서는 꺼내지 않아서 Claude가 헷갈리지 않아요.');
+// 내 Claude 점검: 컴퓨터에 실제로 들어간 에이전트, 스킬, 명령어, 플러그인을 대시보드와 견줘요
+function chkSh(){return ['#!/usr/bin/env bash','# Agent Studio 점검 파일: 내 Claude Code에 무엇이 들어 있는지 읽기만 해요. 아무것도 바꾸지 않아요.','# 실행: 터미널에서  bash 이파일.sh   (프로젝트도 보려면 그 프로젝트 폴더에서 실행)',
+ 'H(){ if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d" " -f1; else shasum -a 256 "$1" | cut -d" " -f1; fi; }','J=""','add(){ J="$J{\\"s\\":\\"$1\\",\\"k\\":\\"$2\\",\\"n\\":\\"$3\\",\\"h\\":\\"$(H "$4")\\"},"; }',
+ 'scan(){ for f in "$2"/agents/*.md; do [ -f "$f" ] && add "$1" agent "$(basename "$f" .md)" "$f"; done',
+ '  for f in "$2"/skills/*/SKILL.md; do [ -f "$f" ] && add "$1" skill "$(basename "$(dirname "$f")")" "$f"; done',
+ '  for f in "$2"/commands/*.md; do [ -f "$f" ] && add "$1" cmd "$(basename "$f" .md)" "$f"; done; }',
+ 'scan g "$HOME/.claude"','if [ "$(pwd)" != "$HOME" ] && [ -d "$(pwd)/.claude" ]; then scan p "$(pwd)/.claude"; fi',
+ 'CLI=false; P="[]"','if command -v claude >/dev/null 2>&1; then CLI=true; P=$(claude plugin list --json 2>/dev/null | tr -d "\\n" ); [ -z "$P" ] && P="[]"; fi',
+ 'OUT="{\\"v\\":1,\\"os\\":\\"$(uname)\\",\\"cli\\":$CLI,\\"items\\":[${J%,}],\\"plugins\\":$P}"','CODE="AGSTCHK1.$(printf "%s" "$OUT" | base64 | tr -d "\\n")"',
+ 'if command -v pbcopy >/dev/null 2>&1; then printf "%s" "$CODE" | pbcopy; C=1; elif command -v wl-copy >/dev/null 2>&1; then printf "%s" "$CODE" | wl-copy; C=1; elif command -v xclip >/dev/null 2>&1; then printf "%s" "$CODE" | xclip -selection clipboard; C=1; fi',
+ 'echo ""','echo "$CODE"','echo ""','if [ -n "$C" ]; then echo "위 점검 글을 복사해 두었어요. 대시보드의 점검 창에 붙여 넣어 주세요."; else echo "위 점검 글 전체를 복사해서 대시보드의 점검 창에 붙여 넣어 주세요."; fi',''].join('\n')}
+function chkCmd(){const P=['$ErrorActionPreference="SilentlyContinue"','try{[Console]::OutputEncoding=[Text.Encoding]::UTF8}catch{}','$script:I=New-Object System.Collections.ArrayList',
+ 'function A($s,$k,$n,$f){[void]$script:I.Add([ordered]@{s=$s;k=$k;n=$n;h=(Get-FileHash -Algorithm SHA256 -LiteralPath $f).Hash.ToLower()})}',
+ 'function Scan($s,$d){Get-ChildItem -Path (Join-Path $d "agents") -Filter *.md -File|%{A $s "agent" $_.BaseName $_.FullName};Get-ChildItem -Path (Join-Path $d "skills") -Directory|%{$f=Join-Path $_.FullName "SKILL.md";if(Test-Path $f){A $s "skill" $_.Name $f}};Get-ChildItem -Path (Join-Path $d "commands") -Filter *.md -File|%{A $s "cmd" $_.BaseName $_.FullName}}',
+ 'Scan "g" (Join-Path $HOME ".claude")','$here=(Get-Location).Path;if($here -ne $HOME -and (Test-Path (Join-Path $here ".claude"))){Scan "p" (Join-Path $here ".claude")}',
+ '$cli=$false;$pl=@();if(Get-Command claude){$cli=$true;$t=(claude plugin list --json|Out-String);if($t.Trim()){$pl=@($t|ConvertFrom-Json)}}',
+ '$o=[ordered]@{v=1;os="Windows";cli=$cli;items=@($script:I.ToArray());plugins=@($pl|%{[ordered]@{id=$_.id;version=$_.version;enabled=$_.enabled;folderVersion=$_.folderVersion}})}',
+ '$j=ConvertTo-Json -InputObject $o -Depth 6 -Compress','$code="AGSTCHK1."+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($j))',
+ 'try{Set-Clipboard -Value $code;$c=1}catch{}','Write-Host "";Write-Host $code;Write-Host ""','if($c){Write-Host "위 점검 글을 복사해 두었어요. 대시보드의 점검 창에 붙여 넣어 주세요."}else{Write-Host "위 점검 글 전체를 복사해서 대시보드의 점검 창에 붙여 넣어 주세요."}','Read-Host "Enter 를 누르면 닫혀요"'];
+ return '@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -Command "$s=[IO.File]::ReadAllText(\'%~f0\',[Text.Encoding]::UTF8);$i=$s.IndexOf(\'#AGST\'+\'PS#\');iex $s.Substring($i)"\r\nexit /b\r\n#AGSTPS#\r\n'+P.join('\r\n')+'\r\n'}
+function chkDl(){const w=OS_==='win';dl('agent-studio-check.'+(w?'cmd':'sh'),w?chkCmd():chkSh());toast('점검 파일을 받았어요')}
+async function sha256(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
+function chkParse(t){const m=String(t||'').match(/AGSTCHK1\.([A-Za-z0-9+/=\s]+)/);if(!m)return null;try{const b=atob(m[1].replace(/\s/g,'')),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const d=JSON.parse(new TextDecoder().decode(u));d.items=[].concat(d.items||[]);d.plugins=[].concat(d.plugins||[]);return d}catch(e){return null}}
+async function chkRun(){const d=chkParse($('#chk-in').value),out=$('#chk-out');if(!d)return out.innerHTML='<p class="sm" style="color:#d9480f">점검 글을 알아보지 못했어요. AGSTCHK1. 로 시작하는 글 전체를 붙여 넣어 주세요.</p>';
+ const K={agent:['🤖','에이전트',S.agents,a=>buildMd(a)],skill:['🪄','스킬',(S.skills||[]).filter(x=>x.on!==false),x=>xMd('skill',x)],cmd:['⌨️','명령어',(S.cmds||[]).filter(x=>x.on!==false),x=>xMd('cmd',x)]};
+ const R={same:[],diff:[],none:[],only:[]},seen=new Set();
+ for(const k of Object.keys(K)){for(const x of K[k][2]){const hs=d.items.filter(i=>i.k===k&&i.n===x.name);seen.add(k+':'+x.name);const lab=K[k][0]+' '+(x.title||x.name);
+  if(!hs.length){R.none.push(lab);continue}const want=await sha256(K[k][3](x));const where=hs.map(i=>i.s==='g'?'전체':'프로젝트').join(', ');
+  if(want&&hs.some(i=>i.h===want))R.same.push(lab+' ('+where+')');else R.diff.push(lab+' ('+where+')')}}
+ d.items.forEach(i=>{if(!seen.has(i.k+':'+i.n))R.only.push((K[i.k]?K[i.k][0]:'')+' '+i.n+' ('+(i.s==='g'?'전체':'프로젝트')+')')});
+ const vs=S.meta.plugVer||{},mine=d.plugins.filter(p=>vs[String(p.id||'').split('@')[0]]&&p.enabled!==false).map(p=>String(p.id).split('@')[0]),pl=d.plugins.filter(p=>!/@builtin$/.test(String(p.id||''))).map(p=>{const pn=String(p.id||'').split('@')[0],made=vs[pn]?'1.0.'+(vs[pn]-1):'';return `<li>${p.enabled===false?'⏸️':'📦'} ${h(p.id)} ${p.version&&p.version!=='unknown'?' v'+h(p.version):''}${made&&made!==String(p.folderVersion||p.version)?` <span class="xst warn">대시보드에서 만든 최신은 v${made}</span>`:''}</li>`}).join('');
+ const sec=(ic,t,L,tip)=>L.length?`<details ${ic==='🔄'||(ic==='➕'&&!mine.length)?'open':''} style="margin-top:8px"><summary><b>${ic} ${t} ${L.length}개</b></summary>${tip?`<p class="sm mut">${tip}</p>`:''}<ul class="sm" style="margin:4px 0 0 18px;line-height:1.7">${L.slice(0,60).map(x=>'<li>'+h(x)+'</li>').join('')}</ul></details>`:'';
+ out.innerHTML=`<div class="xst-row" style="margin:8px 0"><span class="xst ok">✅ 같음 ${R.same.length}</span><span class="xst ${R.diff.length?'warn':''}">🔄 내용이 다름 ${R.diff.length}</span><span class="xst">➕ 아직 안 넣음 ${R.none.length}</span><span class="xst">❔ Claude에만 있음 ${R.only.length}</span></div>
+ <p class="sm mut">${h(d.os||'')} 컴퓨터, claude 명령 ${d.cli?'있음':'없음'}. 플러그인으로 넣은 것은 위 개수와 따로 아래 플러그인 목록에 보여요.</p>
+ ${sec('🔄','내용이 다름',R.diff,'대시보드에서 고친 뒤 아직 다시 넣지 않았거나, Claude 쪽에서 직접 고친 것이에요. 🚀 적용과 공유에서 다시 넣으면 대시보드 내용으로 바뀌어요.')}${sec('➕','아직 안 넣음',R.none,mine.length?'대시보드에서 만든 플러그인('+h(mine.join(', '))+')이 설치되어 있어요. 플러그인에 넣은 것이면 여기 보여도 Claude에서 쓸 수 있어요.':'')}${sec('❔','Claude에만 있음',R.only,'다른 곳에서 넣은 것이에요. 대시보드로 가져오려면 🧩 다른 에이전트 가져오기를 써요.')}${sec('✅','같음',R.same)}
+ ${pl?`<h4 style="margin-top:10px">설치된 플러그인</h4><ul class="sm" style="margin-left:18px;line-height:1.7">${pl}</ul>`:''}
+ <div class="row" style="gap:6px;margin-top:10px">${R.diff.length||R.none.length?`<button class="btn p" onclick="closeModal();go('deploy')">🚀 다시 넣으러 가기</button>`:''}</div>`;
+ S.meta.lastChk={at:Date.now(),same:R.same.length,diff:R.diff.length,none:R.none.length,only:R.only.length};save();log('내 Claude 점검','같음 '+R.same.length+', 다름 '+R.diff.length+', 안 넣음 '+R.none.length,'green','🩺')}
+function chkDlg(){const w=OS_==='win',L=S.meta.lastChk;modal(`<h2>🩺 내 Claude 점검</h2><p class="sm mut">컴퓨터의 Claude Code에 실제로 들어간 에이전트, 스킬, 명령어, 플러그인을 대시보드와 견줘요. 점검 파일은 읽기만 하고 아무것도 바꾸지 않아요.</p>
+ <ol class="sm" style="line-height:1.9;margin-left:18px"><li><button class="btn s p" onclick="chkDl()">⇩ 점검 파일 받기 (${w?'Windows':OS_==='mac'?'Mac':'Linux'})</button></li>
+ <li>${w?'받은 agent-studio-check.cmd 를 더블클릭해요. "Windows의 PC 보호" 창이 뜨면 추가 정보, 실행을 눌러요.':'터미널에 <kbd>bash ~/Downloads/agent-studio-check.sh</kbd> 를 적어요.'} 프로젝트에 넣은 것도 보려면 그 프로젝트 폴더에서 실행해요.</li>
+ <li>나온 점검 글은 저절로 복사돼요. 아래 칸에 붙여 넣고 점검하기를 눌러요.</li></ol>
+ <textarea id="chk-in" rows="3" style="width:100%" onpaste="setTimeout(chkRun,50)" placeholder="AGSTCHK1. 로 시작하는 점검 글"></textarea><div class="row" style="justify-content:flex-end;gap:6px;margin-top:6px"><button class="btn p" onclick="chkRun()">🩺 점검하기</button></div>
+ <div id="chk-out">${L?`<p class="sm mut">지난 점검: ${new Date(L.at).toLocaleString()} 같음 ${L.same}, 다름 ${L.diff}, 안 넣음 ${L.none}</p>`:''}</div>`)}
+QTOOLS.push(['🩺','내 Claude 점검','실제로 들어갔는지 확인','chkDlg()']);
+const _srItems24=srItems;srItems=function(){const L=_srItems24();L.push(['화면','🩺','내 Claude 점검','설치 확인 들어갔는지 동기화 비교 진단','chkDlg()']);return L};
+const _aiCfg24b=aiCfg;aiCfg=function(t){if(/(제대로|잘|실제로|정말).{0,10}(들어갔|설치됐|설치 ?되었|적용됐|들어가 ?있)|(설치|적용).{0,6}(확인|점검|진단)|내 ?(클로드|claude).{0,6}(점검|진단|확인)/i.test(t))return {text:'🩺 내 Claude 점검으로 컴퓨터에 실제로 들어간 에이전트, 스킬, 명령어, 플러그인을 대시보드와 견줘 볼 수 있어요. 점검 파일은 읽기만 해요.',acts:[['🩺 점검 열기','chkDlg()'],['📘 설명서에서 보기',"aiMan('chk')"]]};return _aiCfg24b(t)};
+MAN_NEW.chk={id:'chk',t:'🩺 내 Claude 점검: 정말 들어갔는지 확인',go:'deploy',p:['빠른 도구의 🩺 내 Claude 점검을 누르거나 도우미에게 "제대로 들어갔는지 확인해 줘" 라고 말해요.','⇩ 점검 파일 받기를 누르고, Windows는 받은 agent-studio-check.cmd 를 더블클릭, Mac과 Linux는 터미널에 bash ~/Downloads/agent-studio-check.sh 를 적어요. 점검 파일은 읽기만 하고 아무것도 바꾸지 않아요.','검은 창에 AGSTCHK1. 로 시작하는 점검 글이 나오고 저절로 복사돼요. 점검 창의 칸에 붙여 넣고 🩺 점검하기를 눌러요.','✅ 같음은 대시보드와 똑같이 들어간 것, 🔄 내용이 다름은 대시보드에서 고친 뒤 다시 넣지 않은 것, ➕ 아직 안 넣음은 컴퓨터에 없는 것, ❔ Claude에만 있음은 다른 곳에서 넣은 것이에요. 설치된 플러그인과 버전도 함께 보여요.','사용 예시 1, 고쳤는데 그대로일 때: 주간 보고 에이전트를 고쳤는데 Claude가 예전처럼 일하면 점검해 보세요. 🔄 내용이 다름에 보이면 🚀 다시 넣으러 가기로 넣고 Claude Code를 다시 켜요.','사용 예시 2, 새 PC로 옮긴 뒤: 백업을 새 PC로 옮기고 적용했다면 점검해서 ➕ 아직 안 넣음이 0개인지 봐요.','사용 예시 3, 플러그인 버전 확인: 플러그인을 1.0.3 까지 만들었는데 설치된 것이 1.0.1 이면 "대시보드에서 만든 최신은 v1.0.3" 이라고 알려 줘요. 새 설치 파일을 실행하면 돼요.'],tip:['프로젝트에만 넣은 것까지 보려면 점검 파일을 그 프로젝트 폴더에서 실행해요. 다운로드 폴더에서 실행하면 전체(내 모든 작업)에 넣은 것만 보여요.']};
+MAN_GO.chk='deploy';(()=>{const P=MAN_PARTS[4];if(P&&!P[2].includes('chk')){const i=P[2].indexOf('apply2');P[2].splice(i<0?P[2].length:i+1,0,'chk')}})();
+FAQ.splice(6,0,['적용했는데 Claude가 예전처럼 일해요','🩺 내 Claude 점검으로 실제로 들어간 내용을 견줘 보세요. 🔄 내용이 다름에 보이면 다시 넣고 Claude Code를 다시 켜요.']);
 
 /* ---------- 시작 ---------- */
 load();
