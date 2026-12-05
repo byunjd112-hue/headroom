@@ -1,8 +1,9 @@
 {
- "date": "2026-12-04 16:02",
- "unittest_s": 635.6,
+ "date": "2026-12-05 12:08",
+ "unittest_s": 759.2,
  "tests": [
   "test_live | ok",
+  "test_alarm_guides_skip_alarms_explained_by_comm_loss | ok",
   "test_answer_uses_state_and_documents | ok",
   "test_chattering_and_diagnose_order | ok",
   "test_comm_loss_is_grouped_as_root_cause | ok",
@@ -233,19 +234,19 @@
   "test_parse_json_and_csv | ok",
   "test_manual_input_changes_forecast_and_network_fetch | ok"
  ],
- "n_tests": 230,
+ "n_tests": 231,
  "tests_ok": true,
  "retried": [],
  "coverage_pct": 92.7,
  "stmt": {
-  "n": 8046,
-  "hit": 7686,
+  "n": 8071,
+  "hit": 7710,
   "pct": 95.5
  },
  "branch": {
-  "n": 2886,
-  "hit": 2448,
-  "pct": 84.8
+  "n": 2896,
+  "hit": 2458,
+  "pct": 84.9
  },
  "coverage_files": [
   [
@@ -369,14 +370,6 @@
    "29, 78-79"
   ],
   [
-   "ifps_ems_rt/hmi/ringwatch.py",
-   92.9,
-   182,
-   74.0,
-   104,
-   "79-80, 188-193, 230-234"
-  ],
-  [
    "ifps_ems_rt/hmi/archapi.py",
    93.1,
    58,
@@ -391,6 +384,14 @@
    85.8,
    120,
    "74, 126-127, 263-264, 309, 321-322, 345, 358, 362, 364, 366, 391-396, 426"
+  ],
+  [
+   "ifps_ems_rt/hmi/ringwatch.py",
+   93.4,
+   182,
+   75.0,
+   104,
+   "80, 188-193, 230-234"
   ],
   [
    "ifps_ems_rt/hmi/scenarios.py",
@@ -415,6 +416,14 @@
    70.6,
    34,
    "139-143"
+  ],
+  [
+   "ifps_ems_rt/hmi/agentwatch.py",
+   95.9,
+   73,
+   70.0,
+   30,
+   "75, 85, 109"
   ],
   [
    "ifps_ems_rt/hmi/eng_auth.py",
@@ -465,6 +474,14 @@
    "69-72, 161, 165"
   ],
   [
+   "ifps_ems/learner.py",
+   96.5,
+   173,
+   86.7,
+   60,
+   "59-60, 68, 158, 163, 251"
+  ],
+  [
    "ifps_ems_rt/archive.py",
    96.6,
    148,
@@ -497,28 +514,12 @@
    "14, 114, 117"
   ],
   [
-   "ifps_ems_rt/hmi/agentwatch.py",
-   97.0,
-   67,
-   67.9,
-   28,
-   "77, 101"
-  ],
-  [
    "ifps_ems_rt/hmi/pptx.py",
    97.0,
    100,
    83.3,
    12,
    "131-132, 139"
-  ],
-  [
-   "ifps_ems_rt/agent.py",
-   97.4,
-   151,
-   96.1,
-   76,
-   "106, 140-141, 216"
   ],
   [
    "ifps_ems_rt/hmi/simdriver.py",
@@ -543,14 +544,6 @@
    75.0,
    8,
    "53"
-  ],
-  [
-   "ifps_ems/learner.py",
-   97.7,
-   173,
-   88.3,
-   60,
-   "68, 158, 163, 251"
   ],
   [
    "ifps_ems/security.py",
@@ -583,6 +576,14 @@
    100.0,
    4,
    "65"
+  ],
+  [
+   "ifps_ems_rt/agent.py",
+   98.2,
+   168,
+   97.6,
+   84,
+   "106, 161-162"
   ],
   [
    "ifps_ems_rt/modbus.py",
@@ -635,10 +636,10 @@
   [
    "ifps_ems_rt/simplant.py",
    99.0,
-   196,
+   195,
    92.6,
    68,
-   "217-218"
+   "216-217"
   ],
   [
    "ifps_ems_rt/fmsite.py",
@@ -836,7 +837,7 @@
    "ifps_ems_rt/hmi/fuelwatch.py",
    100.0,
    17,
-   100.0,
+   90.0,
    10,
    ""
   ],
@@ -875,7 +876,7 @@
   [
    "ifps_ems_rt/hmi/xlsxw.py",
    100.0,
-   32,
+   35,
    100.0,
    6,
    ""
@@ -923,7 +924,7 @@
  ],
  "pylint": {
   "E": 6,
-  "W": 70,
+  "W": 68,
   "by_id": [
    [
     "W0718 broad-exception-caught",
@@ -960,10 +961,6 @@
    [
     "E1133 not-an-iterable",
     3
-   ],
-   [
-    "W0612 unused-variable",
-    2
    ],
    [
     "W1113 keyword-arg-before-vararg",
@@ -1148,22 +1145,6 @@
     "Attribute 'quiet_h' defined outside __init__"
    ],
    [
-    "W0612",
-    "unused-variable",
-    "ifps_ems_rt/simplant.py",
-    121,
-    "Plant._tick_units",
-    "Unused variable 'cb'"
-   ],
-   [
-    "W0612",
-    "unused-variable",
-    "ifps_ems_rt/simplant.py",
-    187,
-    "Plant._tick_bus",
-    "Unused variable 'on'"
-   ],
-   [
     "W0201",
     "attribute-defined-outside-init",
     "ifps_ems_rt/simplant.py",
@@ -1207,7 +1188,7 @@
     "W0640",
     "cell-var-from-loop",
     "ifps_ems_rt/agent.py",
-    172,
+    193,
     "build_kb.flush",
     "Cell variable buf defined in loop"
    ],
@@ -1215,7 +1196,7 @@
     "W0640",
     "cell-var-from-loop",
     "ifps_ems_rt/agent.py",
-    172,
+    193,
     "build_kb.flush",
     "Cell variable sec defined in loop"
    ],
@@ -1223,7 +1204,7 @@
     "W0640",
     "cell-var-from-loop",
     "ifps_ems_rt/agent.py",
-    172,
+    193,
     "build_kb.flush",
     "Cell variable head defined in loop"
    ],
@@ -1231,7 +1212,7 @@
     "W0640",
     "cell-var-from-loop",
     "ifps_ems_rt/agent.py",
-    172,
+    193,
     "build_kb.flush",
     "Cell variable sec defined in loop"
    ],
@@ -1239,7 +1220,7 @@
     "W0640",
     "cell-var-from-loop",
     "ifps_ems_rt/agent.py",
-    172,
+    193,
     "build_kb.flush",
     "Cell variable head defined in loop"
    ],
@@ -1247,7 +1228,7 @@
     "W0640",
     "cell-var-from-loop",
     "ifps_ems_rt/agent.py",
-    172,
+    193,
     "build_kb.flush",
     "Cell variable sec defined in loop"
    ],
@@ -1255,7 +1236,7 @@
     "W0640",
     "cell-var-from-loop",
     "ifps_ems_rt/agent.py",
-    172,
+    193,
     "build_kb.flush",
     "Cell variable head defined in loop"
    ],
@@ -1263,7 +1244,7 @@
     "W0640",
     "cell-var-from-loop",
     "ifps_ems_rt/agent.py",
-    172,
+    193,
     "build_kb.flush",
     "Cell variable buf defined in loop"
    ],
@@ -1271,7 +1252,7 @@
     "W0640",
     "cell-var-from-loop",
     "ifps_ems_rt/agent.py",
-    172,
+    193,
     "build_kb.flush",
     "Cell variable sec defined in loop"
    ],
@@ -1279,7 +1260,7 @@
     "W0613",
     "unused-argument",
     "ifps_ems_rt/agent.py",
-    171,
+    192,
     "build_kb.flush",
     "Unused argument 'h'"
    ],
@@ -1591,7 +1572,7 @@
     "E1120",
     "no-value-for-parameter",
     "ifps_ems_rt/hmi/agentwatch.py",
-    78,
+    86,
     "AgentWatch._kb",
     "No value for argument 'manual' in function call"
    ],
@@ -1599,14 +1580,14 @@
     "E1120",
     "no-value-for-parameter",
     "ifps_ems_rt/hmi/agentwatch.py",
-    78,
+    86,
     "AgentWatch._kb",
     "No value for argument 'troubleshoot' in function call"
    ]
   ]
  },
  "metrics": {
-  "n_func": 1057,
+  "n_func": 1061,
   "limits": {
    "cc": 20,
    "len": 200,
@@ -1614,19 +1595,38 @@
    "depth": 5,
    "file": 1000
   },
-  "cc_max": 20,
+  "cc_max": 21,
   "len_max": 199,
   "arg_max": 8,
   "depth_max": 5,
   "file_max": 588,
   "over": {
-   "cc": [],
+   "cc": [
+    [
+     "ifps_ems_rt/agent.py",
+     "alarm_guides",
+     141,
+     21,
+     10,
+     1,
+     2
+    ]
+   ],
    "len": [],
    "arg": [],
    "depth": [],
    "file": []
   },
   "top_cc": [
+   [
+    "ifps_ems_rt/agent.py",
+    "alarm_guides",
+    141,
+    21,
+    10,
+    1,
+    2
+   ],
    [
     "ifps_ems_rt/diag.py",
     "menu",
@@ -1688,15 +1688,6 @@
     20,
     21,
     0,
-    2
-   ],
-   [
-    "ifps_ems_rt/hmi/archcfg.py",
-    "check",
-    27,
-    20,
-    18,
-    2,
     2
    ]
   ],
@@ -1944,6 +1935,10 @@
     324
    ],
    [
+    "ifps_ems_rt/agent.py",
+    259
+   ],
+   [
     "ifps_ems_rt/hmi/server.py",
     258
    ],
@@ -1953,7 +1948,7 @@
    ],
    [
     "ifps_ems_rt/simplant.py",
-    252
+    251
    ],
    [
     "ifps_ems_rt/hmi/scenextra.py",
@@ -1974,10 +1969,6 @@
    [
     "ifps_ems_rt/weather.py",
     236
-   ],
-   [
-    "ifps_ems_rt/agent.py",
-    235
    ],
    [
     "ifps_ems_rt/hmi/ringwatch.py",
@@ -2104,15 +2095,15 @@
     113
    ],
    [
+    "ifps_ems_rt/hmi/agentwatch.py",
+    110
+   ],
+   [
     "ifps_ems_rt/hmi/eng_view.py",
     108
    ],
    [
     "ifps_ems_rt/hybrid.py",
-    102
-   ],
-   [
-    "ifps_ems_rt/hmi/agentwatch.py",
     102
    ],
    [
@@ -2172,16 +2163,16 @@
     69
    ],
    [
+    "ifps_ems_rt/hmi/xlsxw.py",
+    68
+   ],
+   [
     "ifps_ems_rt/hmi/eng_auth.py",
     66
    ],
    [
     "ifps_ems_rt/contingency.py",
     63
-   ],
-   [
-    "ifps_ems_rt/hmi/xlsxw.py",
-    62
    ],
    [
     "ifps_ems_rt/archrecv.py",
@@ -2261,48 +2252,22 @@
    ]
   ]
  },
- "pyflakes": [
-  "ifps_ems_rt/simplant.py:121:12: local variable 'cb' is assigned to but never used",
-  "ifps_ems_rt/simplant.py:187:9: local variable 'on' is assigned to but never used",
-  "tools/build_workbooks.py:196:14: f-string is missing placeholders"
- ],
+ "pyflakes": [],
  "bandit": {
   "totals": {
-   "CONFIDENCE.HIGH": 3,
+   "CONFIDENCE.HIGH": 0,
    "CONFIDENCE.LOW": 0,
    "CONFIDENCE.MEDIUM": 0,
    "CONFIDENCE.UNDEFINED": 0,
    "SEVERITY.HIGH": 0,
-   "SEVERITY.LOW": 1,
-   "SEVERITY.MEDIUM": 2,
+   "SEVERITY.LOW": 0,
+   "SEVERITY.MEDIUM": 0,
    "SEVERITY.UNDEFINED": 0,
-   "loc": 10535,
+   "loc": 10567,
    "nosec": 0,
-   "skipped_tests": 22
+   "skipped_tests": 24
   },
-  "results": [
-   [
-    "B406",
-    "LOW",
-    "ifps_ems_rt/hmi/xlsxw.py",
-    6,
-    "Using escape to parse untrusted XML data is known to be vulnerable to XML attacks. Replace escape with the equivalent defusedxml package, or make sure defusedxml.defuse_stdlib() is called."
-   ],
-   [
-    "B310",
-    "MEDIUM",
-    "tools/build_fmsite.py",
-    17,
-    "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected."
-   ],
-   [
-    "B310",
-    "MEDIUM",
-    "tools/build_fmsite.py",
-    18,
-    "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected."
-   ]
-  ]
+  "results": []
  },
  "bandit_nosec": [
   [
@@ -2426,22 +2391,6 @@
    "CWE-22"
   ],
   [
-   "B406",
-   "LOW",
-   "ifps_ems_rt/hmi/xlsxw.py",
-   6,
-   "Using escape to parse untrusted XML data is known to be vulnerable to XML attacks. Replace escape with the equivalent defusedxml package, or make sure defusedxml.defuse_stdlib() is called.",
-   "CWE-20"
-  ],
-  [
-   "B310",
-   "MEDIUM",
-   "tools/build_fmsite.py",
-   17,
-   "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
-   "CWE-22"
-  ],
-  [
    "B310",
    "MEDIUM",
    "tools/build_fmsite.py",
@@ -2452,8 +2401,16 @@
   [
    "B310",
    "MEDIUM",
+   "tools/build_fmsite.py",
+   19,
+   "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "CWE-22"
+  ],
+  [
+   "B310",
+   "MEDIUM",
    "tools/build_training.py",
-   28,
+   29,
    "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
    "CWE-22"
   ],
@@ -2506,17 +2463,23 @@
    "CWE-78"
   ]
  ],
- "cc_avg": 6.12,
- "cc_n": 1083,
+ "cc_avg": 6.13,
+ "cc_n": 1087,
  "cc_rank": {
-  "A": 603,
-  "B": 289,
+  "A": 605,
+  "B": 290,
   "C": 191,
-  "D": 0,
+  "D": 1,
   "E": 0,
   "F": 0
  },
  "cc_top": [
+  [
+   "ifps_ems_rt/agent.py",
+   "alarm_guides",
+   21,
+   "D"
+  ],
   [
    "ifps_ems_rt/pointmap.py",
    "validate",
@@ -2570,12 +2533,6 @@
    "_current",
    20,
    "C"
-  ],
-  [
-   "ifps_ems_rt/hmi/ringwatch.py",
-   "_mark",
-   20,
-   "C"
   ]
  ],
  "mi": [
@@ -2615,18 +2572,18 @@
    "B"
   ],
   [
+   "ifps_ems_rt/agent.py",
+   17.2,
+   "B"
+  ],
+  [
    "ifps_ems_rt/hmi/seqppt.py",
    19.6,
    "A"
   ],
   [
    "ifps_ems_rt/simplant.py",
-   20.8,
-   "A"
-  ],
-  [
-   "ifps_ems_rt/agent.py",
-   22.7,
+   21.1,
    "A"
   ],
   [
@@ -2821,7 +2778,7 @@
   ],
   [
    "ifps_ems_rt/hmi/agentwatch.py",
-   47.6,
+   45.4,
    "A"
   ],
   [
@@ -2876,7 +2833,7 @@
   ],
   [
    "ifps_ems_rt/hmi/xlsxw.py",
-   58.3,
+   56.5,
    "A"
   ],
   [
@@ -3002,8 +2959,8 @@
  ],
  "loc_py": {
   "files": 84,
-  "sloc": 8385,
-  "comments": 1232
+  "sloc": 8411,
+  "comments": 1234
  },
  "js": [
   [
@@ -3103,7 +3060,7 @@
   ],
   [
    "ifps_ems_rt/hmi/static/train_mock.js",
-   67,
+   71,
    true
   ],
   [
