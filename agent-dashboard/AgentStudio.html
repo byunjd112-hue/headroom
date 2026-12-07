@@ -4958,7 +4958,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev31';
+const APP_REV='Rev32';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- ext37: 결과 자동 돌려받기 (PC 실행 결과가 대시보드로 바로 돌아옴) ---------- */
@@ -5197,6 +5197,58 @@ const DS_PRESET=[{id:'cloud26',name:'2026 클라우드 댄서 + Carbon 표',note
 function dsUse(id){const d=DS_PRESET.find(x=>x.id===id);if(!d)return;let f=S.formats.find(x=>x._ds===id);if(!f){f=clone(FORMATS0[0]);f.id='f-'+uid();f._ds=id;f.name=d.name;S.formats.push(f)}Object.assign(f,d.v);f.edited=true;fmtSel=f.id;save();render();toast('디자인 예시를 적용했어요: '+d.name)}
 const _vStudio42=vStudio;vStudio=function(){const x=_vStudio42.apply(this,arguments);return x.replace('<div class="st-imp"',`<div class="st-ds">${DS_PRESET.map(d=>`<button class="btn s" title="${h(d.note)}" onclick="dsUse('${d.id}')">✨ 디자인 예시: ${h(d.name)}</button>`).join('')}</div><div class="st-imp"`)};
 (function(){const st=document.createElement('style');st.textContent='.st-ds{display:grid;gap:6px;margin:0 0 8px}.st-ds .btn{width:100%;justify-content:flex-start;text-align:left}';document.head.appendChild(st)})();
+
+/* ---------- ext43: 기본 Word 양식을 "정보 보고"로 ---------- */
+const INFO_FMT=Object.assign(clone(FORMATS0[0]),{id:'f-info',name:'정보 보고 (기본)',tone:'개조식 보고체 (~함, ~임), 한 문장은 두 줄 이내',docFont:'맑은 고딕',bodySize:'12pt',headSize:'제목 18pt / 대제목 14pt / 소제목 12pt (굵게)',spacing:'줄간격 160%, 문단 뒤 6pt',
+ margins:'위 30mm / 아래 15mm / 왼쪽 20mm / 오른쪽 15mm',numbering:'1. → ○ → - → ·',dateFmt:'YYYY. M. D.',fileName:'YYMMDD 문서명 Rev00 (예: 261201 정보보고 Rev00, 고쳐서 다시 만들면 Rev01)',header:'없음',footer:'쪽 번호 (가운데)',pageNum:'- ## -',coverOn:false,
+ colorMain:'#1F3864',colorAccent:'#C00000',textColor:'#000000',tblHead:'#D9E1F2',tblHeadText:'#000000 검정',tblBorder:'#7F7F7F',tblBorderW:'0.5pt 가늘게',tblAlign:'머리 가운데, 내용 왼쪽, 숫자 오른쪽',tblLine:'표 안 줄간격 100%',tblStripe:'없음',footLine:'가는 줄 0.5pt',footLineColor:'#7F7F7F',
+ extra:'정보 보고 구성: 맨 위 제목, 그 아래 오른쪽에 작성일과 작성 부서. 첫 문단은 보고 요지 2~3줄. 본문은 현황, 문제점, 대응 방안 순서. 표와 수치는 출처를 밝힘. 끝에 "끝." 표시'});
+FORMATS0.unshift(clone(INFO_FMT));
+TEMPLATES.forEach(t=>{if(t.formatId==='f-std')t.formatId='f-info'});
+setTimeout(()=>{try{if(S.meta.infoDef)return;if(!S.formats.some(f=>f.id==='f-info'))S.formats.unshift(clone(INFO_FMT));
+ S.agents.forEach(a=>{if(!a.raw&&(!a.formatId||a.formatId==='f-std'))a.formatId='f-info'});fmtSel='f-info';S.meta.infoDef=1;save()}catch(e){}},0);
+
+/* ---------- ext44: PPT 기본을 IFPS 제안 발표 디자인으로, 글자색과 문체를 작업실에서 바로 ---------- */
+const IFPS_BAR='위쪽 진한 띠 (구역 번호)';
+PICK.pptBar[1].unshift(IFPS_BAR);
+PICK.tone=['list',['개조식 보고체 (~함, ~임)','개조식 명사형 (~수집, ~확보, ~관리)','서술식 존댓말 (~합니다)','공문체 (~함, ~할 것)']];
+const TONE_EX={'보고체':'처리 시간이 평균 2.4일로 길어짐','명사형':'상태와 전력을 1초마다 수집. N-1 예비력 확보','서술식':'처리 시간이 평균 2.4일로 길어졌습니다','공문체':'담당 부서는 12. 15.까지 결과를 제출할 것'};
+const toneEx=t=>{t=String(t||'');const k=/명사형/.test(t)?'명사형':/서술|합니다/.test(t)?'서술식':/공문|할 것/.test(t)?'공문체':'보고체';return TONE_EX[k]};
+PPT_PAL.unshift(['IFPS 갈색, 금색','#35302A','#B59F76']);
+const IFPS_FMT=Object.assign(clone(FORMATS0.find(f=>f.id==='f-ppt')||FORMATS0[0]),{id:'f-ifps',name:'IFPS 제안 발표 (PPT 기본)',
+ tone:'개조식 명사형 (~수집, ~확보, ~관리). 제목 아래 핵심 한 줄 요약을 굵게. 수치는 단위와 한도를 같이 (예: 2.51초, 한도 3.0)',
+ docFont:'맑은 고딕',pptFont:'제목 21pt 굵게 / 소제목 12.5pt 굵게 / 본문 12pt / 캡션 9pt',pptRatio:'16:9',
+ colorMain:'#35302A',colorAccent:'#B59F76',textColor:'#2B2723',
+ tblHead:'#7B674F',tblHeadText:'#FFFFFF 흰색',tblBorder:'#E0D7C8',tblBorderW:'0.5pt 가늘게',tblAlign:'머리 가운데, 내용 왼쪽, 숫자 오른쪽',tblLine:'표 안 줄간격 100%',tblStripe:'없음',
+ footLine:'없음',footLineColor:'#E0D7C8',pageNum:'##',pptBar:IFPS_BAR,pptBg:'#FFFFFF',
+ designSpec:'IFPS 제안 발표 양식. 맨 위 진한 갈색 띠(#35302A) 왼쪽에 금색(#B59F76) 번호 상자와 장 이름(흰 글자 16pt 굵게), 그 아래 영문 장 이름(금색 9pt). 본문 제목은 "1-1. 제목" 형식 21pt 굵게 #2B2723, 바로 아래 핵심 한 줄은 #8A7449 12.5pt 굵게. 핵심 수치는 #7B674F 상자에 흰 글자 28pt. 설명 카드는 바탕 #F9F1E6, 테두리 #E0D7C8, 카드 제목 #35302A 16pt 굵게, 본문 12pt. 표 머리 #7B674F 흰 글자, 테두리 #E0D7C8. 경고, 위험 표시만 #B0392B. 맨 아래 왼쪽에 회사명 | 문서 제목(회색 9pt), 오른쪽에 쪽 번호. 표지는 어두운 현장 사진 위에 금색 작은 글씨 한 줄과 흰색 큰 제목',
+ extra:'IFPS 문장 형태: 한 줄에 한 사실, 명사형으로 끝내고 마침표. 같은 종류는 가운뎃점 대신 쉼표로 나열. 단계는 ①②③, 장은 1. 2. 3., 절은 1-1. 1-2. 형식. 수치는 숫자와 단위를 붙여 크게'});
+FORMATS0.splice(1,0,clone(IFPS_FMT));
+TEMPLATES.forEach(t=>{if(/^pptx-reporter/.test(t.name))t.formatId='f-ifps'});
+setTimeout(()=>{try{if(S.meta.ifpsDef)return;if(!S.formats.some(f=>f.id==='f-ifps')){const i=S.formats.findIndex(f=>f.id==='f-info');S.formats.splice(i<0?0:i+1,0,clone(IFPS_FMT))}
+ S.agents.forEach(a=>{if(!a.raw&&/^pptx-reporter/.test(a.name))a.formatId='f-ifps'});S.meta.ifpsDef=1;save()}catch(e){}},0);
+/* 띠 모양 */
+const _fmtSpec44=fmtSpec;fmtSpec=function(f){const sp=_fmtSpec44.apply(this,arguments);if(sp.pp&&/구역|진한/.test(String((f||{}).pptBar||'')))sp.pp.bar='sect';return sp};
+let P44={n:0,t:''};
+const _pptxBuild44=pptxBuild;pptxBuild=function(slides){P44={n:0,t:String(((slides||[]).find(s=>s.cover)||{}).title||'').replace(/\s*\(샘플\)$/,'')};return _pptxBuild44.apply(this,arguments)};
+const _pptBand44=pptBand41;pptBand41=function(sp,cv,W,H,E,box){const p=sp.pp;if(!p||p.bar!=='sect'||cv)return _pptBand44.apply(this,arguments);
+ P44.n++;let s='';if(p.bg&&p.bg!=='FFFFFF')s+=box(0,0,W,H,[],{fill:p.bg});
+ s+=box(0,0,W,E(40),[],{fill:sp.main});
+ s+=box(E(32),E(8),E(24),E(24),[{text:String(P44.n),sz:14,b:1,c:onBg(sp.accent,sp),gap:0}],{fill:sp.accent,algn:'ctr',anchor:'ctr'});
+ s+=box(E(62),E(2),W-E(300),E(36),[{text:P44.t||'보고',sz:15,b:1,c:onBg(sp.main,sp),gap:0}],{anchor:'ctr'});
+ return s};
+const _slidesHtml44=slidesHtml;slidesHtml=function(slides,sp){let x=_slidesHtml44.apply(this,arguments);if(!sp||!sp.pp||sp.pp.bar!=='sect')return x;
+ const t=h(String(((slides||[]).find(s=>s.cover)||{}).title||'').replace(/\s*\(샘플\)$/,'')||'보고');let n=0;
+ return x.replace(/<div class="sld"( style="[^"]*")?><div class="sld-bar" style="background:#([0-9A-Fa-f]{6})"><\/div><b style="/g,(m,st,c)=>{n++;
+  return `<div class="sld"${st||''}><div class="sld-bar" style="background:#${c};height:7.4%;display:flex;align-items:center;gap:.5em;padding-left:3.2%;box-sizing:border-box"><span style="background:#${sp.accent};color:#${onBg(sp.accent,sp)};font-weight:700;width:1.25em;height:1.25em;display:inline-flex;align-items:center;justify-content:center;font-size:.8em">${n}</span><span style="color:#${onBg(sp.main,sp)};font-weight:700;font-size:.8em">${t}</span></div><b style="display:block;margin-top:5%;`})};
+/* 작업실: 문서 종류에 맞는 기본 양식으로 자동 전환, 글자색과 문체 */
+const _vStudio44=vStudio;vStudio=function(){try{const o=stS();if(o.last!==o.doc){o.last=o.doc;const want=o.doc==='ppt'?'f-ifps':(fmtSel==='f-ifps'?'f-info':null);if(want&&fmtBy(want))fmtSel=want}}catch(e){}
+ let x=_vStudio44.apply(this,arguments);const f=fmtBy(fmtSel);if(!f)return x;
+ const add=`${stPick('textColor','글자 색')}${stPick('tone','문체')}<div class="st-fn" id="st-tone">예: ${h(toneEx(f.tone))}</div>`;
+ x=x.replace(/(<div class="st-sec"><b>글자<\/b>[\s\S]*?)(<\/div>\s*<div class="st-sec"><b>쪽)/,'$1'+add+'$2');
+ x=x.replace(/(<div class="st-sec"><b>슬라이드<\/b>)/,`<div class="st-sec"><b>글자</b>${stPick('docFont','글꼴')}${add}</div>$1`);
+ return x};
+const _blocksHtml44=blocksHtml;blocksHtml=function(b,sp){const x=_blocksHtml44.apply(this,arguments);return sp&&sp.text&&sp.text!=='000000'?`<div style="color:#${sp.text}">${x}</div>`:x};
 
 /* ---------- 시작 ---------- */
 load();
