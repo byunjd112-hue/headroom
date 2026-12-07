@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "65ed8717-95ba-433d-931a-7a1a79dacabe",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/user/headroom/.archify/architecture-agentstudio-20261207-170341/candidate.json",
+  "output": "/home/user/headroom/.archify/architecture-agentstudio-20261207-170341/agentstudio.html",
+  "specification": {
+    "sha256": "55754d77ac412424c4de32f501056a6222d2f147f03865b26350301a6b23743a",
+    "bytes": 5898
+  },
+  "artifact": {
+    "sha256": "7acad2957f5102f960bef19c265f039bd4c22943b6a3f3e56906c834535d42e1",
+    "bytes": 970571
+  }
+}

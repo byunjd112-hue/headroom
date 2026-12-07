@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AgentStudio 구조 (Rev27)",
+    "output": ".archify/architecture-agentstudio-20261207-170341/agentstudio.html",
+    "quality_profile": "showcase",
+    "locale": "ko",
+    "repository": { "url": "https://github.com/byunjd112-hue/headroom", "provider": "github", "link_mode": "web", "revision": "b8ffc2851d19d8e811b47bc2f5509abb220150a2" }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    { "id": "user", "type": "external", "label": "사용자", "sublabel": "Edge, Chrome", "icon": "person",
+      "sources": [{ "path": "agent-dashboard/AgentStudio.html", "line": 5017, "end_line": 5022 }] },
+    { "id": "ui", "type": "frontend", "label": "AgentStudio.html", "sublabel": "대시보드 화면, 파일 하나",
+      "explanation": "인터넷 없이 여는 HTML 파일 하나예요. 시작할 때 저장된 내용을 불러오고 화면을 그려요.",
+      "sources": [{ "path": "agent-dashboard/AgentStudio.html", "line": 788, "end_line": 788 }, { "path": "agent-dashboard/AgentStudio.html", "line": 5017, "end_line": 5022 }] },
+    { "id": "store", "type": "database", "label": "브라우저 저장소", "sublabel": "localStorage",
+      "sources": [{ "path": "agent-dashboard/AgentStudio.html", "line": 481, "end_line": 481 }, { "path": "agent-dashboard/AgentStudio.html", "line": 595, "end_line": 606 }] },
+    { "id": "reader", "type": "backend", "label": "양식 분석", "sublabel": "docx, pptx, hwpx, pdf 읽기",
+      "sources": [{ "path": "agent-dashboard/AgentStudio.html", "line": 1063, "end_line": 1063 }, { "path": "agent-dashboard/AgentStudio.html", "line": 1104, "end_line": 1106 }, { "path": "agent-dashboard/AgentStudio.html", "line": 1298, "end_line": 1306 }] },
+    { "id": "builder", "type": "backend", "label": "문서 만들기", "sublabel": "Word, PPT, 포맷 규칙",
+      "explanation": "통화 $5,800만, 연도 '24년, 파일명 YYMMDD Rev00 규칙을 적용해 Word와 PPT를 만들어요.",
+      "sources": [{ "path": "agent-dashboard/AgentStudio.html", "line": 1692, "end_line": 1705 }, { "path": "agent-dashboard/AgentStudio.html", "line": 1747, "end_line": 1747 }, { "path": "agent-dashboard/AgentStudio.html", "line": 4990, "end_line": 5016 }] },
+    { "id": "ret", "type": "backend", "label": "결과 돌려받기", "sublabel": "#agstret 수신",
+      "sources": [{ "path": "agent-dashboard/AgentStudio.html", "line": 4964, "end_line": 4980 }] },
+    { "id": "runner", "type": "security", "label": "agst-run.ps1", "sublabel": "원클릭 실행기", "tag": "서명, 10분, Y 확인",
+      "explanation": "agentstudio: 주소로 실행돼요. 클립보드 내용의 서명, 시간, 재사용 여부를 확인하고 Y를 눌러야 실행해요.",
+      "sources": [{ "path": "agent-dashboard/AgentStudio.html", "line": 4892, "end_line": 4896 }, { "path": "agent-dashboard/AgentStudio.html", "line": 4907, "end_line": 4915 }] },
+    { "id": "folder", "type": "database", "label": ".claude 폴더", "sublabel": "에이전트, 스킬, 설정",
+      "sources": [{ "path": "agent-dashboard/AgentStudio.html", "line": 676, "end_line": 676 }, { "path": "agent-dashboard/AgentStudio.html", "line": 693, "end_line": 699 }, { "path": "agent-dashboard/AgentStudio.html", "line": 4939, "end_line": 4946 }] },
+    { "id": "claude", "type": "external", "label": "Claude Code", "sublabel": "PC에서 일하는 에이전트",
+      "sources": [{ "path": "agent-dashboard/AgentStudio.html", "line": 4946, "end_line": 4946 }] },
+    { "id": "hook", "type": "backend", "label": "gpt-review 훅", "sublabel": "가림 처리 후 전송",
+      "sources": [{ "path": "agent-dashboard/AgentStudio.html", "line": 4743, "end_line": 4750 }, { "path": "agent-dashboard/AgentStudio.html", "line": 4943, "end_line": 4943 }] },
+    { "id": "openai", "type": "external", "label": "OpenAI API", "sublabel": "ChatGPT 검토",
+      "sources": [{ "path": "agent-dashboard/AgentStudio.html", "line": 4744, "end_line": 4745 }] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "브라우저 안", "wraps": ["ui", "store", "reader", "builder", "ret"] },
+    { "kind": "region", "label": "PC: PowerShell과 Claude Code", "wraps": ["runner", "folder", "claude", "hook"] }
+  ],
+  "connections": [
+    { "id": "c-click", "from": "user", "to": "ui", "label": "버튼 클릭", "variant": "emphasis" },
+    { "id": "c-save", "from": "ui", "to": "store", "label": "자동 저장" },
+    { "id": "c-read", "from": "ui", "to": "reader", "label": "양식 올림" },
+    { "id": "c-build", "from": "ui", "to": "builder", "label": "파일 받기" },
+    { "id": "c-oneclick", "from": "ui", "to": "runner", "label": "서명 + agentstudio:", "variant": "emphasis" },
+    { "id": "c-direct", "from": "ui", "to": "folder", "label": "폴더 직접 쓰기", "variant": "dashed" },
+    { "id": "c-install", "from": "runner", "to": "folder", "label": "설치" },
+    { "id": "c-load", "from": "folder", "to": "claude", "label": "읽어 씀" },
+    { "id": "c-stop", "from": "claude", "to": "hook", "label": "작업 끝" },
+    { "id": "c-gpt", "from": "hook", "to": "openai", "label": "검토 요청", "variant": "security" },
+    { "id": "c-ret", "from": "runner", "to": "ret", "label": "결과 주소", "variant": "dashed" },
+    { "id": "c-relay", "from": "ret", "to": "ui", "label": "열린 창에 전달", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "브라우저 안", "items": ["설정과 기록은 localStorage에만 저장", "Word, PPT 파일은 화면에서 바로 만듦"] },
+    { "dot": "rose", "title": "보안", "items": ["실행 내용은 PC 열쇠로 HMAC 서명", "OpenAI 키는 대시보드에 저장하지 않음"] },
+    { "dot": "emerald", "title": "원클릭", "items": ["Windows에서만 동작", "폴더 직접 쓰기는 PC용 Chrome, Edge에서 가능"] }
+  ]
+}
