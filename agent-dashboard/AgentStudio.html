@@ -4958,7 +4958,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev27';
+const APP_REV='Rev28';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- ext37: 결과 자동 돌려받기 (PC 실행 결과가 대시보드로 바로 돌아옴) ---------- */
@@ -5013,6 +5013,45 @@ const _fmtFile38=fmtFile;fmtFile=function(sp,title,ext){const pat=String(sp.file
  return n.replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,' ').trim()+'.'+ext};
 const _aiCfg38=aiCfg;aiCfg=function(t){if(/(통화|화폐|금액|달러|연도|년도|파일 ?이름|파일명|리비전|rev\d*)/i.test(t)&&/(표기|형식|규칙|단위|바꾸|정해)/.test(t))return {text:"📐 문서 포맷 설정의 각 프로필에서 통화 표기($5,800만), 연도 표기('24년), 파일명 규칙(YYMMDD 문서명 Rev00)을 정해요. 기본으로 들어가 있고, 칸을 고치면 바뀌어요. 칸을 비우면 그 규칙은 쓰지 않아요.",acts:[['📐 문서 포맷 설정','go(\'fmt\')']]};return _aiCfg38(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='표기 규칙'))NEW_LIST.splice(0,0,['📐','표기 규칙',"통화는 $5,800만, 연도는 '24년, 파일명은 YYMMDD 문서명 Rev00 이 기본이에요. 문서 포맷 설정에서 고칠 수 있어요.","go('fmt')"]);
+
+/* ---------- ext39: 한 번에 설치 결과 바로 받기 (항목별 성공, 실패와 실제로 된 것만 설치 표시) ---------- */
+const OA_T={ag:'에이전트',sk:'스킬',cm:'명령어',gr:'ChatGPT 자동 검토',gt:'ChatGPT 연결 시험',pm:'PPT Master'},OA_I={ag:'🤖',sk:'🪄',cm:'⌨️',gr:'⚡',gt:'⚡',pm:'🧩'},OA_N=Object.fromEntries(Object.keys(OA_T).map(k=>[k,OA_I[k]+' '+OA_T[k]]));
+const OA_HEAD=['$OAR=New-Object System.Collections.ArrayList',
+ 'function OaDo([string]$k,[scriptblock]$b){$st="fail|"+$k+"|중간에 멈췄어요";foreach($__ in 1){try{& $b;$st="ok|"+$k}catch{$st="fail|"+$k+"|"+(($_.Exception.Message) -replace "[\\r\\n|]+"," ")}};[void]$OAR.Add($st);if($st -like "fail*"){Write-Host ("실패: "+$st.Split("|")[2]) -ForegroundColor Red}}'].join('\r\n');
+function oaSnap(){const o={sk:{},cm:{}};['sk','cm'].forEach(c=>XL(c==='sk'?'skill':'cmd').forEach(x=>{o[c][x.name]=x.ap&&x.ap.global?Object.assign({},x.ap.global):null}));o.gr=grS().installed;o.pm=S.meta.pm;return o}
+function oaPut(s,only){['sk','cm'].forEach(c=>{if(only&&!only.includes(c))return;XL(c==='sk'?'skill':'cmd').forEach(x=>{if(!(x.name in s[c]))return;const v=s[c][x.name];if(v){x.ap=x.ap||{};x.ap.global=v}else if(x.ap)delete x.ap.global})});
+ if(!only||only.includes('gr'))grS().installed=s.gr;if(!only||only.includes('pm'))S.meta.pm=s.pm}
+async function oaParts(){const o=oaS(),P=[];
+ if(o.ag&&S.agents.length){const sc=await psAgentsLine('global');if(sc)P.push({k:'ag',ps:sc})}
+ if(o.sk){const s=oaSkCm('skill','global');if(s)P.push({k:'sk',ps:s})}
+ if(o.cm){const s=oaSkCm('cmd','global');if(s)P.push({k:'cm',ps:s})}
+ if(o.gr){P.push({k:'gr',ps:'if(-not ($env:OPENAI_API_KEY -or [Environment]::GetEnvironmentVariable("OPENAI_API_KEY","User"))){'+GR_KEY_WIN+'}\r\n'+psBody(grWin(true))});grS().installed=Date.now();
+  P.push({k:'gt',ps:'Write-Host "";Write-Host "ChatGPT 연결 시험:";'+GR_TEST_WIN+';if($LASTEXITCODE -ne 0){throw "연결 시험이 실패했어요. 키나 회사 네트워크를 확인해 주세요"}'})}
+ if(o.pm){P.push({k:'pm',ps:PM_WIN.replace(/;return\}/g,";throw 'PPT Master 를 넣지 못했어요. 위 안내를 확인해 주세요'}")});S.meta.pm=Date.now()}
+ return P}
+async function oaRetGo(){const before=oaSnap(),P=await oaParts(),after=oaSnap();oaPut(before);if(!P.length){save();return toast('넣을 것을 하나 이상 골라 주세요')}
+ const id=Math.random().toString(36).slice(2,10),ks=P.map(p=>p.k),ag=ks.includes('ag')?picked().map(a=>a.id):[];
+ S.meta.oaPend={id,t:Date.now(),ks,after,ag};save();log('한 번에 설치',ks.filter(k=>k!=='gt').map(k=>OA_T[k]).join(', '),'purple','🚀');
+ const body=OA_HEAD+'\r\n[void]$OAR.Add("id|'+id+'")\r\n'+P.map(p=>"OaDo '"+p.k+"' "+psWrap(p.ps).slice(2)).join('\r\n')+
+  '\r\n$bad=@($OAR|?{$_ -like "fail*"}).Count;Write-Host "";if($bad){Write-Host ("안 된 것이 "+$bad+"개 있어요. 대시보드에 자세히 떠요.") -ForegroundColor Yellow}else{Write-Host "다 했어요. Claude 데스크톱 앱이나 Claude Code 를 끄고 다시 켜 주세요." -ForegroundColor Green}\r\nAgstRet "oa" ($OAR -join "`n")';
+ return ocRetRun(body,'한 번에 설치: '+ks.filter(k=>k!=='gt').map(k=>OA_T[k]).join(', '))}
+const _oaGo39=oaGo;oaGo=async function(){if(OS_==='win'&&ocOn())return oaRetGo();return _oaGo39.apply(this,arguments)};
+function oaApply(v){const L=String(v).split('\n').map(s=>s.trim()).filter(Boolean),R=[];let id='';
+ L.forEach(l=>{const p=l.split('|');if(p[0]==='id')id=p[1];else if(p[0]==='ok'||p[0]==='fail')R.push({k:p[1],ok:p[0]==='ok',e:p.slice(2).join(' ')})});
+ const pd=S.meta.oaPend,good=R.filter(r=>r.ok).map(r=>r.k);
+ if(pd&&pd.id===id){oaPut(pd.after,good);if(good.includes('ag')){const L2=S.agents.filter(a=>pd.ag.includes(a.id));if(L2.length)mark(L2,'global')}delete S.meta.oaPend}
+ S.meta.oaLast={t:Date.now(),r:R};save();try{render()}catch(e){}return R}
+function oaResHtml(R){return R.map(r=>`<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line,#e5e7eb)"><span>${r.ok?'✅':'❌'}</span><span style="flex:1"><b>${h(OA_N[r.k]||r.k)}</b>${r.ok?'':'<br><span class="sm" style="color:#c92a2a">'+h(r.e||'안 됐어요')+'</span>'}</span></div>`).join('')}
+function oaRetry(ks){const o=oaS(),keep=Object.assign({},o);['ag','sk','cm','gr','pm'].forEach(k=>o[k]=ks.includes(k));const r=oaRetGo();Object.assign(o,keep);save();return r}
+function oaShow(v){const R=oaApply(v),bad=R.filter(r=>!r.ok),ok=R.filter(r=>r.ok),re=[...new Set(bad.map(r=>r.k==='gt'?'gr':r.k))];closeModal();
+ modal(`<h2>${bad.length?'⚠️ 한 번에 설치: '+bad.length+'개가 안 됐어요':'✅ 한 번에 설치를 마쳤어요'}</h2><p class="sm mut">PC에서 실행한 결과가 돌아왔어요. 된 것만 설치됨으로 표시했어요.</p><div style="margin:8px 0">${oaResHtml(R)}</div>
+ ${ok.length?'<div class="card" style="margin:8px 0"><div class="sm">새로 넣은 것을 쓰려면 Claude 데스크톱 앱이나 Claude Code 를 끄고 다시 켜 주세요.</div></div>':''}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${re.length?`<button class="btn p" onclick='oaRetry(${JSON.stringify(re)})'>▶ 안 된 것만 다시 하기</button>`:''}${bad.some(r=>r.k==='gt'||r.k==='gr')?'<button class="btn" onclick="grDlg()">⚡ ChatGPT 자동 검토 화면</button>':''}<button class="btn" onclick="closeModal()">닫기</button></div>`);
+ toast(bad.length?'안 된 것이 있어요. 화면을 확인해 주세요':'한 번에 설치를 마쳤어요')}
+const _retShow39=retShow;retShow=function(k,v){if(k==='oa')return oaShow(v);return _retShow39.apply(this,arguments)};
+const _oaDlg39=oaDlg;oaDlg=function(){_oaDlg39.apply(this,arguments);const L=S.meta.oaLast,m=document.querySelector('#modal h2');if(!L||!m||!L.r||!L.r.length)return;const bad=L.r.filter(r=>!r.ok),d=document.createElement('div');d.className='card';d.style.margin='8px 0';
+ d.innerHTML=`<div class="sm"><b>지난 설치</b> ${new Date(L.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}: ${L.r.map(r=>(r.ok?'✅ ':'❌ ')+h(OA_T[r.k]||r.k)).join(', ')}</div>`+(bad.length?`<button class="btn s" style="margin-top:6px" onclick='oaRetry(${JSON.stringify([...new Set(bad.map(r=>r.k==='gt'?'gr':r.k))])})'>▶ 안 된 것만 다시 하기</button>`:'');m.insertAdjacentElement('afterend',d)};
+if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='설치 결과 바로 받기'))NEW_LIST.splice(0,0,['📥','설치 결과 바로 받기','원클릭 실행으로 한 번에 설치하면 항목별로 된 것, 안 된 것이 대시보드에 바로 떠요. 안 된 것만 버튼 한 번으로 다시 해요.','oaDlg()']);
 
 /* ---------- 시작 ---------- */
 load();
