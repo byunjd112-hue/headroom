@@ -4958,7 +4958,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev28';
+const APP_REV='Rev29';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- ext37: 결과 자동 돌려받기 (PC 실행 결과가 대시보드로 바로 돌아옴) ---------- */
@@ -5052,6 +5052,68 @@ const _retShow39=retShow;retShow=function(k,v){if(k==='oa')return oaShow(v);retu
 const _oaDlg39=oaDlg;oaDlg=function(){_oaDlg39.apply(this,arguments);const L=S.meta.oaLast,m=document.querySelector('#modal h2');if(!L||!m||!L.r||!L.r.length)return;const bad=L.r.filter(r=>!r.ok),d=document.createElement('div');d.className='card';d.style.margin='8px 0';
  d.innerHTML=`<div class="sm"><b>지난 설치</b> ${new Date(L.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}: ${L.r.map(r=>(r.ok?'✅ ':'❌ ')+h(OA_T[r.k]||r.k)).join(', ')}</div>`+(bad.length?`<button class="btn s" style="margin-top:6px" onclick='oaRetry(${JSON.stringify([...new Set(bad.map(r=>r.k==='gt'?'gr':r.k))])})'>▶ 안 된 것만 다시 하기</button>`:'');m.insertAdjacentElement('afterend',d)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='설치 결과 바로 받기'))NEW_LIST.splice(0,0,['📥','설치 결과 바로 받기','원클릭 실행으로 한 번에 설치하면 항목별로 된 것, 안 된 것이 대시보드에 바로 떠요. 안 된 것만 버튼 한 번으로 다시 해요.','oaDlg()']);
+
+/* ---------- ext40: 문서 작업실 (큰 문서 옆에서 바로 설정) 과 간단히 보기 ---------- */
+(function(){const st=document.createElement('style');st.textContent=`
+.st{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.st-doc{background:#e6e8f0;border-radius:16px;padding:22px 18px 40px;min-height:calc(100vh - 120px)}
+.st-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 auto 14px;max-width:794px}
+.st-bar .seg2 button{padding:6px 12px}
+.st-doc .paper{max-height:none;overflow:visible;width:100%;max-width:794px;min-height:1000px;margin:0 auto;border-radius:3px;border:0;box-shadow:0 6px 28px rgba(30,34,60,.16);line-height:var(--lh,1.6)}
+.st-doc .sld-wrap{max-width:794px;margin:0 auto;grid-template-columns:1fr!important;gap:18px}.st-doc .sld{font-size:20px;padding:30px 34px 20px;border:0;box-shadow:0 6px 28px rgba(30,34,60,.16)}.st-doc .sld-bar{height:8px}.st-doc .sld>b{font-size:1.5em;display:block;margin-bottom:10px}.st-doc .sld.cv>b{font-size:2em}.st-doc .sld-ph{font-size:14px;top:70px}.st-doc .sld-n{font-size:13px;right:14px;bottom:8px}.st-doc .sld-fn{font-size:11px;bottom:26px}
+.st-pan{position:sticky;top:72px;max-height:calc(100vh - 88px);overflow:auto;padding:16px 16px 0}
+.st-pan h3{margin:0 0 2px}.st-sec{border-top:1px solid var(--line);padding:12px 0}.st-sec>b{display:block;font-size:13px;margin-bottom:6px}
+.st-row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;align-items:center;margin:6px 0}.st-row>span{font-size:12.5px;color:var(--mut,#70758a)}
+.st-row .pickf{width:100%}.st-row input[type=text]{width:100%}
+.st-act{display:grid;gap:8px;margin:4px 0 12px}.st-row textarea{width:100%;min-height:0;height:54px;resize:vertical;font-size:13px}
+.st-act .btn{width:100%;justify-content:center}
+.st-fn{font-size:12px;color:var(--mut,#70758a);margin-top:4px;word-break:break-all}
+.nav a.nav-more{opacity:.8;font-size:13px}
+@media(max-width:1000px){.st{grid-template-columns:1fr}.st-pan{position:static;max-height:none}.st-doc{min-height:0}}
+@media(max-width:700px){.st-doc{padding:10px 8px 20px;border-radius:12px}.st-doc .paper{padding:22px 18px!important;min-height:0}.st-doc .sld{font-size:12px;padding:14px 16px 10px}.st-bar .sm{display:none}}
+.st>*{min-width:0}body.dark .st-doc{background:#171a2b}`;document.head.appendChild(st)})();
+const ST_DOC=[['report','📝 보고서','docx-writer','신규 고객 관리 시스템 도입 계획'],['minutes','🎙️ 회의록','meeting-minutes','주간 업무 회의록'],['ppt','📊 발표 PPT','pptx-reporter','3분기 실적 보고']];
+function stS(){const m=S.meta;if(!m.st)m.st={doc:'report'};return m.st}
+function stSpec(){const d=(ST_DOC.find(x=>x[0]===stS().doc)||ST_DOC[0]),t=TEMPLATES.find(x=>x.name===d[2])||TEMPLATES[0],a=Object.assign({},t,{formatId:fmtSel}),s=sampleSpec(a);
+ if(s.kind==='docx'){const i=s.blocks.findIndex(b=>b.t==='h1'&&/일하는 순서/.test(b.text));if(i>=0)s.blocks=s.blocks.slice(0,i);s.blocks=s.blocks.filter(b=>!(b.t==='note'&&/샘플이에요/.test(b.text||'')))}
+ if(s.kind==='docx')s.blocks.forEach(b=>{if(b.t==='cover')b.title=d[3];if(b.t==='title')b.text=d[3]});else if(s.slides&&s.slides[0]){s.slides[0].title=d[3];s.slides[0].bullets=(s.slides[0].bullets||[]).filter(t=>!/^※/.test(t))}
+ s.title=d[3];return s}
+function stPaper(){const f=fmtBy(fmtSel);if(!f)return '<div class="empty">문서 양식이 없어요</div>';const s=stSpec(),sp=fmtSpec(f),k=3.78;
+ if(s.kind==='pptx')return slidesHtml(s.slides,sp);
+ return `<div class="paper" style="font-family:'${h(sp.font)}',sans-serif;font-size:${(sp.body*1.333).toFixed(1)}px;--lh:${sp.line/100};padding:${Math.round(sp.mt*k)}px ${Math.round(sp.mr*k)}px ${Math.round(sp.mb*k)}px ${Math.round(sp.ml*k)}px">${blocksHtml(s.blocks,sp)}${footHtml(sp,sp.cover.on?2:1,sp.cover.on?2:1)}</div>`}
+let stT=0;function stPv(){clearTimeout(stT);stT=setTimeout(()=>{const e=$('#st-paper');if(e)e.innerHTML=stPaper();const n=$('#st-fn');if(n)n.textContent=stFileName()},120)}
+function stFileName(){const f=fmtBy(fmtSel),sp=fmtSpec(f),s=stSpec(),m=S.meta.revs&&JSON.parse(JSON.stringify(S.meta.revs));const n=fmtFile(sp,s.title,s.kind);if(m)S.meta.revs=m;else delete S.meta.revs;return n}
+function stTxt(k,lab,ph){const f=fmtBy(fmtSel);return `<div class="st-row"><span>${lab}</span><textarea placeholder="${h(ph||'')}" oninput="fmtEdit('${k}',this.value);stPv()">${h(f[k]==null?'':f[k])}</textarea></div>`}
+function stPick(k,lab){return `<div class="st-row"><span>${lab}</span>${pickField(fmtBy(fmtSel),k)}</div>`}
+function vStudio(){if(!fmtBy(fmtSel))fmtSel=S.formats[0]&&S.formats[0].id;const f=fmtBy(fmtSel),o=stS(),ppt=o.doc==='ppt';
+ if(!f)return '<div class="card"><div class="empty">문서 양식이 없어요. <button class="btn p s" onclick="addFmt()">＋ 새 양식</button></div></div>';
+ return `<div class="st"><div class="st-doc"><div class="st-bar"><div class="seg2">${ST_DOC.map(d=>`<button class="${o.doc===d[0]?'on':''}" onclick="stS().doc='${d[0]}';save();render()">${d[1]}</button>`).join('')}</div><span style="flex:1"></span><span class="sm mut">내용은 예시예요. 모양만 보세요.</span></div><div id="st-paper">${stPaper()}</div></div>
+ <div class="card st-pan"><h3>📐 문서 양식</h3><div class="sm mut" style="margin-bottom:8px">바꾸면 왼쪽 문서에 바로 보여요.</div>
+  <div class="st-act"><button class="btn p" onclick="stApply()">🚀 이 양식으로 내 Claude에 설치</button><button class="btn" onclick="stDl()">${ppt?'📊 PPT로 받기':'📄 Word로 받기'}</button></div>
+  <div class="st-row"><span>양식</span><select onchange="fmtSel=this.value;render()">${S.formats.map(x=>`<option value="${x.id}" ${x.id===fmtSel?'selected':''}>${h(x.name)}</option>`).join('')}</select></div>
+  ${ppt?`<div class="st-sec"><b>슬라이드</b>${stPick('pptRatio','비율')}${stPick('pptFont','글자 크기')}</div>`:`<div class="st-sec"><b>글자</b>${stPick('docFont','글꼴')}${stPick('bodySize','본문 크기')}${stPick('headSize','제목 크기')}${stPick('spacing','줄 간격')}</div>
+  <div class="st-sec"><b>쪽</b>${stPick('margins','여백')}${stPick('numbering','번호')}${stPick('pageNum','쪽 번호')}<div class="st-row"><span>로고</span><div class="row" style="gap:6px"><label class="btn s" style="cursor:pointer">${f.logo?'바꾸기':'올리기'}<input type="file" accept="image/*,.svg" hidden onchange="logoUp(this.files[0]);this.value=''"></label>${f.logo?'<button class="btn s" onclick="logoDel()">빼기</button>':''}</div></div></div>`}
+  <div class="st-sec"><b>색</b>${stPick('colorMain','주 색')}${stPick('colorAccent','강조 색')}</div>
+  <div class="st-sec"><b>표기</b>${stTxt('moneyFmt','통화','$5,800만')}${stTxt('yearFmt','연도',"'24년")}${stPick('dateFmt','날짜')}${stTxt('fileName','파일명','YYMMDD 문서명 Rev00')}<div class="st-fn">받을 이름: <span id="st-fn">${h(stFileName())}</span></div></div>
+  <div class="st-sec"><a href="#" class="sm" onclick="go('fmt');return false">모든 설정 보기 (문체, 각주, 표지 등) →</a></div>
+  </div></div>`}
+function stDl(){const f=fmtBy(fmtSel),sp=fmtSpec(f),s=stSpec(),n=fmtFile(sp,s.title,s.kind);dl(n,s.kind==='pptx'?pptxBuild(s.slides,f):docxBuild(s.blocks,f));log('문서 작업실',n+' 받기','orange','📄');stPv()}
+function stApply(){const n=S.agents.filter(a=>!a.raw);n.forEach(a=>a.formatId=fmtSel);save();toast(n.length+'개 에이전트가 이 양식을 써요');oaDlg()}
+/* 간단히 보기: 꼭 필요한 메뉴만 */
+NAV.unshift(['studio','📄','문서 작업실']);
+const NAV_SIMPLE=[['studio','📄','문서 작업실'],['dash','🏠','홈'],['meet','🎙️','회의록'],['trans','🌐','번역'],['pptx','📊','PPT 만들기'],0,['agents','🤖','내 에이전트'],['@oaDlg()','🚀','내 PC에 설치'],['manual','📘','사용 설명서']];
+const isSimple=()=>!S||!S.meta||S.meta.simple!==false;
+function setSimple(v){S.meta.simple=!!v;save();render();toast(v?'꼭 필요한 메뉴만 보여요':'모든 기능을 보여요')}
+function navFix(){const L=isSimple()?NAV_SIMPLE:NAV,cnt={agents:S.agents.length,tasks:S.tasks.filter(t=>t.status!=='done').length,results:S.results.length,tpl:TEMPLATES.length};
+ $('#nav').innerHTML=L.map(n=>!n?'<div class="sep">────</div>':n[0][0]==='@'?`<a onclick="${n[0].slice(1)}"><span>${n[1]}</span>${n[2]}</a>`:`<a class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}${!isSimple()&&cnt[n[0]]!=null?`<b class="cnt">${cnt[n[0]]}</b>`:''}</a>`).join('')+
+ `<div class="sep">────</div><a class="nav-more" onclick="setSimple(${isSimple()?0:1})"><span>${isSimple()?'⋯':'◂'}</span>${isSimple()?'모든 기능 보기':'간단히 보기'}</a>`}
+const _render40=render;render=function(){const stv=view==='studio';if(stv)view='manual';try{_render40.apply(this,arguments)}finally{if(stv)view='studio'}
+ if(stv){$('#view').innerHTML=vStudio();$('#ttl').textContent='문서 작업실'}navFix()};
+const _helpBox40=helpBox;helpBox=function(v){return isSimple()?'':_helpBox40.apply(this,arguments)};
+let stClickT=0;document.addEventListener('click',()=>{stClickT=Date.now()},true);
+const _newDlg40=newDlg;newDlg=function(){if(isSimple()&&Date.now()-stClickT>1500){S.meta.seenVer=NEW_VER;save();return}return _newDlg40.apply(this,arguments)};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if((!o||!o.meta||o.meta.simple!==false)&&!location.hash.slice(1))view='studio'}catch(e){}
+if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='문서 작업실'))NEW_LIST.splice(0,0,['📄','문서 작업실','실제 문서 모양을 크게 보면서 옆에서 글꼴, 여백, 색, 표기 규칙을 고쳐요. 바꾸면 바로 보여요.',"go('studio')"]);
 
 /* ---------- 시작 ---------- */
 load();
