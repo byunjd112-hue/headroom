@@ -4958,7 +4958,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev32';
+const APP_REV='Rev33';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- ext37: 결과 자동 돌려받기 (PC 실행 결과가 대시보드로 바로 돌아옴) ---------- */
@@ -5249,6 +5249,52 @@ const _vStudio44=vStudio;vStudio=function(){try{const o=stS();if(o.last!==o.doc)
  x=x.replace(/(<div class="st-sec"><b>슬라이드<\/b>)/,`<div class="st-sec"><b>글자</b>${stPick('docFont','글꼴')}${add}</div>$1`);
  return x};
 const _blocksHtml44=blocksHtml;blocksHtml=function(b,sp){const x=_blocksHtml44.apply(this,arguments);return sp&&sp.text&&sp.text!=='000000'?`<div style="color:#${sp.text}">${x}</div>`:x};
+
+/* ---------- ext45: IFPS 양식에서 수치 상자와 카드를 실제 PPT에 그리기 ---------- */
+const K45_UNIT='억원|만원|천원|원|%|명|건|개|곳|배|초|분|시간|kWh|MWh|kW|MW|대|종|회|점|억|만';
+const K45_NUM='[▲▼+\\-]?\\d[\\d,]*(?:\\.\\d+)?\\s?(?:'+K45_UNIT+')(?!(?!으로|로|을|를|이|가|은|는|에|의|와|과)[가-힣A-Za-z])';
+const K45_JOSA='(?:으로|로|을|를|이|가|은|는|에|의|와|과)?';
+function k45Kpi(t){t=String(t||'');const plain=t.replace(/\{\{fn:[\s\S]*?\}\}/g,'');
+ let m=plain.match(new RegExp('('+K45_NUM+')\\s*→\\s*('+K45_NUM+')'+K45_JOSA)),val,unit='',seg;
+ if(m){seg=m[0];val=m[1]+' → '+m[2].trim()}
+ else{const re=new RegExp('('+K45_NUM+')'+K45_JOSA,'g');let x;while(x=re.exec(plain)){const before=plain.slice(0,x.index);if((before.match(/\(/g)||[]).length>(before.match(/\)/g)||[]).length)continue;if(/~\s*$/.test(before))continue;seg=x[0];const u=x[1].match(new RegExp('('+K45_UNIT+')$'));unit=u?u[1]:'';val=x[1].slice(0,x[1].length-unit.length).trim();break}}
+ if(!seg)return null;
+ const label=t.replace(seg,' ').replace(/\(\s*\)/g,'').replace(/\s+([,.:)])/g,'$1').replace(/\s{2,}/g,' ').replace(/^[\s,:]+|[\s,:]+$/g,'').trim();
+ return{val,unit,label}}
+function k45Card(t){const m=String(t).match(/^([^:{}]{2,18}):\s*(.+)$/);return m?{t:m[1].trim(),b:m[2].trim()}:{t:'',b:String(t)}}
+function k45Plan(s){const bs=s.bullets||[],K=[],rest=[];const ks=bs.map(k45Kpi),cnt=ks.filter(Boolean).length,img=!!(s.img||s.photo),max=img?3:4;
+ if(cnt>=2)bs.forEach((b,i)=>{if(ks[i]&&K.length<max)K.push(ks[i]);else rest.push(b)});else rest.push(...bs);
+ const C=rest.map(k45Card),row=!K.length&&!img&&C.length>=2&&C.length<=4;return{K,C,row,img}}
+const k45Sect=sp=>sp&&sp.pp&&sp.pp.bar==='sect';
+const k45Lt=(c,sp)=>isDark(c)?'EFE6D8':sp.text;
+/* PPT 파일 */
+let L45=[];
+const _pptxBuild45=pptxBuild;pptxBuild=function(slides,f){const sp=fmtSpec(f);if(!k45Sect(sp)){L45=[];return _pptxBuild45.apply(this,arguments)}
+ const M=slides.map(s=>s.cover?s:Object.assign({},s,{bullets:[],_o:s}));L45=M.filter(s=>!s.cover);try{return _pptxBuild45.call(this,M,f)}finally{L45=[]}};
+const _pptBand45=pptBand41;pptBand41=function(sp,cv,W,H,E,box){let s=_pptBand45.apply(this,arguments);if(!k45Sect(sp)||cv)return s;
+ const sl=L45[P44.n-1];if(!sl||!sl._o)return s;const P=k45Plan(sl._o),x0=E(48),bw=P.img?E(430):W-E(96),gap=E(10);let y=E(110);const bot=H-E(sl.src||FNRE.test((sl._o.bullets||[]).join(''))?96:60);
+ const solid=b=>b.replace('<a:prstDash val="dash"/>','').replace('<a:ln w="12700">','<a:ln w="9525">');
+ const kf=(sp.tb&&sp.tb.head)||sp.main;
+ if(P.K.length){const n=P.K.length,col=P.img,w=col?bw:Math.floor((bw-gap*(n-1))/n),hh=col?Math.min(E(72),Math.floor((bot-y-gap*(n-1))/n)):E(90);
+  P.K.forEach((k,i)=>{const ar=/→/.test(k.val),vs=ar?(w<E(200)?18:22):(w<E(170)?22:26);
+   s+=box(col?x0:x0+i*(w+gap),col?y+i*(hh+gap):y,w,hh,[{text:k.label,sz:11,c:k45Lt(kf,sp),gap:0},{text:k.val+(k.unit?' '+k.unit:''),sz:vs,b:1,c:onBg(kf,sp),gap:200}],{fill:kf,algn:'ctr',anchor:'ctr'})});
+  y+=col?n*(hh+gap)+E(2):hh+E(12)}
+ if(P.C.length){const cf='F9F1E6',cl='E0D7C8';
+  if(P.row){const n=P.C.length,w=Math.floor((bw-gap*(n-1))/n),hh=Math.min(E(120),bot-y);
+   P.C.forEach((c,i)=>{s+=solid(box(x0+i*(w+gap),y,w,hh,c.t?[{text:c.t,sz:16,b:1,c:sp.main,gap:0},{text:c.b,sz:13,c:sp.text,gap:600}]:[{text:c.b,sz:15,c:sp.text,gap:0}],{fill:cf,ln:cl,anchor:P.C.some(q=>q.t)?'t':'ctr',algn:P.C.some(q=>q.t)?'l':'ctr'}))})}
+  else if(P.C.length<=5){const n=P.C.length,hh=Math.min(E(48),Math.floor((bot-y-gap*(n-1))/n));
+   P.C.forEach((c,i)=>{s+=solid(box(x0,y+i*(hh+gap),bw,hh,[{text:c.t?c.t+': '+c.b:c.b,sz:15,c:sp.text,gap:0}],{fill:cf,ln:cl,anchor:'ctr'}))})}
+  else s+=solid(box(x0,y,bw,bot-y,P.C.map((c,i)=>({text:'• '+(c.t?c.t+': '+c.b:c.b),sz:15,c:sp.text,gap:i?600:0})),{fill:cf,ln:cl}))}
+ return s};
+/* 미리보기 */
+const _slidesHtml45=slidesHtml;slidesHtml=function(slides,sp){let x=_slidesHtml45.apply(this,arguments);if(!k45Sect(sp))return x;
+ const H=t=>fnSup(cleanTxt(t,sp.R),sp,[]),kf=(sp.tb&&sp.tb.head)||sp.main;let k=0;
+ return x.replace(/<div class="sld-b">(?:<div>[\s\S]*?<\/div>)*<\/div>/g,m=>{const s=slides[k++];if(!s||s.cover)return m;const P=k45Plan(s);let o='';
+  if(P.K.length)o+=`<div style="display:grid;grid-template-columns:repeat(${P.img?1:P.K.length},1fr);gap:.45em;margin-bottom:.55em">${P.K.map(q=>`<div style="background:#${kf};color:#${onBg(kf,sp)};text-align:center;padding:.45em .3em;border-radius:2px"><div style="font-size:.55em;color:#${k45Lt(kf,sp)}">${H(q.label)}</div><div style="font-size:${/→/.test(q.val)?'.95em':'1.25em'};font-weight:700;line-height:1.2">${h(q.val)}${q.unit?`<span style="font-size:.55em"> ${h(q.unit)}</span>`:''}</div></div>`).join('')}</div>`;
+  if(P.C.length){const cs=c=>`background:#F9F1E6;border:1px solid #E0D7C8;border-radius:2px;padding:.35em .55em;color:#${sp.text}`;
+   o+=P.row?`<div style="display:grid;grid-template-columns:repeat(${P.C.length},1fr);gap:.45em">${P.C.map(c=>`<div style="${cs(c)};min-height:4.5em">${c.t?`<div style="font-weight:700;color:#${sp.main};margin-bottom:.2em">${H(c.t)}</div><div style="font-size:.8em">${H(c.b)}</div>`:`<div style="font-size:.85em">${H(c.b)}</div>`}</div>`).join('')}</div>`
+    :`<div style="display:grid;gap:.35em">${P.C.map(c=>`<div style="${cs(c)};font-size:.8em">${H(c.t?c.t+': '+c.b:c.b)}</div>`).join('')}</div>`}
+  return `<div class="sld-b" style="${P.img?"":"max-width:none"}">${o}</div>`})};
 
 /* ---------- 시작 ---------- */
 load();
