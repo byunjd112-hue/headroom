@@ -18,7 +18,17 @@ from .db import DB
 from .security import create_pairing_code, issue_token
 
 
+def _utf8_console() -> None:
+    """윈도우 콘솔(cp949/cp1252)이나 파일로 출력할 때 한글 때문에 죽지 않도록 UTF-8로 고정."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _utf8_console()
     p = argparse.ArgumentParser(prog="aura")
     sub = p.add_subparsers(dest="cmd", required=True)
     i = sub.add_parser("init")

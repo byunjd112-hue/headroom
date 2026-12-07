@@ -69,7 +69,9 @@ jobs:
             curl -sf http://127.0.0.1:8787/api/health && break
             sleep 2
           done
-          curl -sf http://127.0.0.1:8787/api/health
+          if ! curl -sf http://127.0.0.1:8787/api/health; then
+            echo "::error::packaged server did not start"; cat "$RUNNER_TEMP/serve.log"; exit 1
+          fi
           curl -sf -o /dev/null http://127.0.0.1:8787/static/app.js
           taskkill //F //IM aura-server.exe || true
       - uses: actions/setup-node@v4

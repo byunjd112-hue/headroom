@@ -36,11 +36,13 @@ jobs:
         run: |
           python -m aura index aura/static
           python - <<'EOF'
-          import asyncio, sys
+          import asyncio, os, sys
           from mcp import ClientSession, StdioServerParameters
           from mcp.client.stdio import stdio_client
           async def main():
-              p = StdioServerParameters(command=sys.executable, args=["-m", "aura", "mcp"])
+              # MCP 클라이언트는 환경변수를 기본으로 넘기지 않으므로 데이터 폴더를 명시한다
+              p = StdioServerParameters(command=sys.executable, args=["-m", "aura", "mcp"],
+                                        env={**os.environ})
               async with stdio_client(p) as (r, w):
                   async with ClientSession(r, w) as s:
                       await s.initialize()
