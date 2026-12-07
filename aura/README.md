@@ -14,11 +14,23 @@ PC에서 서버를 돌리고, 휴대폰·태블릿·다른 PC에서는 브라우
 | 7. 중요사항은 확인 | 외부 전송·장치 제어·자동화 등록·삭제·셸은 승인 대기열을 거쳐야만 실행 |
 | 8. 업무 자동화 | `daily 08:00`, `every 2h`, `weekly mon 09:00` 형식의 자동화를 대화나 UI로 등록 |
 
-## 빠른 시작
+## 앱 설치 (권장)
+
+GitHub 저장소의 **Releases**(또는 Actions → 최근 실행 → Artifacts)에서 받습니다.
+
+| 기기 | 파일 | 설명 |
+|---|---|---|
+| 윈도우 | `AURA-Setup-x.y.z.exe` | 설치 후 실행 → 첫 화면에서 Claude API 키 입력. 파이썬 불필요, 트레이 상주, `Ctrl+Shift+Space`로 호출, **새 버전 자동 업데이트** |
+| 안드로이드 | `AURA-x.y.z.apk` | 설치 시 "출처를 알 수 없는 앱" 허용 → 서버 주소 + 연결 코드 입력 |
+| 아이폰 | (앱 없음) | Safari로 서버 접속 → 공유 → "홈 화면에 추가" (PWA). 앱스토어 배포는 Mac과 Apple 개발자 계정 필요 |
+
+새 릴리스 만들기: GitHub → Actions → **AURA Apps** → Run workflow → `release` 체크.
+
+## 개발자용 실행
 
 ```bash
 cd aura
-pip install -e .
+pip install -e '.[mcp,pdf]'
 ant auth login            # 또는 export ANTHROPIC_API_KEY=...
 python -m aura init       # 이 PC용 접근 토큰 발급 (한 번만 표시됨)
 python -m aura serve      # http://127.0.0.1:8787 접속 후 토큰으로 로그인
@@ -39,6 +51,51 @@ python -m aura serve      # http://127.0.0.1:8787 접속 후 토큰으로 로그
 
 토큰 값은 UI에 입력하지 않고 **환경변수 이름만** 등록합니다(DB에 비밀값이 남지 않음).
 
+## 추가 기능
+
+### PC 자료 검색 (색인)
+장치 탭 → "PC 자료 색인"에서 폴더 추가 (또는 `python -m aura index C:\Users\나\Documents`).
+txt·md·코드·docx·xlsx·pptx·pdf(`pip install '.[pdf]'`)를 색인하며 5분마다 변경분을 반영합니다.
+`.env`·키·인증서·비밀번호 파일과 숨김 폴더는 제외되고, 지정한 폴더 밖의 파일은 읽을 수 없습니다.
+
+### Claude와 실시간 공유 (MCP)
+Claude Desktop / Claude Code가 AURA의 **기억과 PC 자료를 함께 사용**하고, Claude가 알게 된 것을 AURA에 저장합니다
+(휴대폰의 AURA도 즉시 앎). Claude Desktop 설정(`claude_desktop_config.json`):
+```json
+{ "mcpServers": { "aura": {
+    "command": "C:\\Users\\나\\AppData\\Local\\Programs\\AURA\\resources\\server\\aura-server.exe",
+    "args": ["mcp"],
+    "env": { "AURA_DATA_DIR": "C:\\Users\\나\\AppData\\Roaming\\AURA\\data" } } } }
+```
+Claude Code: `claude mcp add aura -- python -m aura mcp` (소스 설치 시). 장치 제어·메일 발송 같은 승인 필요 기능은 노출하지 않습니다.
+
+### 다른 AI와 협업
+`OPENAI_API_KEY`, `GEMINI_API_KEY`, `OLLAMA_URL`(내 PC의 로컬 AI) 중 하나 이상 설정하면 AURA가 `ask_ai` 도구로
+다른 AI에게 의견을 묻고 교차 검증합니다. 클라우드 AI로 보내는 것은 외부 전송이므로 **승인 후** 전송(로컬 AI는 바로).
+모델 변경: `AURA_OPENAI_MODEL`, `AURA_GEMINI_MODEL`, `AURA_OLLAMA_MODEL`. 그 밖의 OpenAI 호환 서비스는 `AURA_PEERS`(JSON).
+
+### 스스로 업그레이드 (자기 성찰)
+하루 한 번 최근 대화·피드백·실패 기록을 돌아보고 ① 새로 알게 된 것을 기억하고 ② 반복 업무를 자동화로,
+③ 부족한 기능을 새 스킬로 **제안**합니다(꺼진 상태로 등록 → 사용자가 켜야 동작). 기억 탭의 "지금 학습 정리"로 즉시 실행.
+윈도우 앱 자체도 GitHub Releases에서 새 버전을 자동으로 받아 설치합니다.
+
+### Gmail · 캘린더
+1. [Google Cloud Console](https://console.cloud.google.com/)에서 Gmail API·Calendar API 사용 설정
+2. OAuth 클라이언트 ID 생성 → 유형 **데스크톱 앱**
+3. ID/보안 비밀을 윈도우 앱 설정(또는 `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`)에 입력
+4. 보안 탭 → "Google 연결" (서버 PC의 브라우저에서 진행)
+
+메일 검색·읽기, 일정 조회는 바로, **메일 발송·일정 생성은 승인 후** 실행됩니다.
+
+### GitHub
+`GITHUB_TOKEN`(세분화된 토큰, 필요한 저장소만 권장)을 설정하면 알림·이슈·PR 조회, 이슈 생성(승인 필요)이 가능합니다.
+
+### 푸시 알림
+- 윈도우 앱: 시스템 알림 (트레이 상주 중)
+- 안드로이드 앱: 앱 알림 (앱 실행 중). 앱이 꺼져 있을 때도 받으려면 ntfy 앱 설치 후 `AURA_NTFY_TOPIC` 설정
+  (기본은 제목만 전송, 내용은 보내지 않음)
+- 브라우저/아이폰 PWA: `pip install '.[push]'` 후 보안 탭 → "이 기기 푸시 켜기" (HTTPS 접속 필요: `tailscale serve`)
+
 ## 보안 설계
 - 기본 `127.0.0.1` 바인딩, 기기별 토큰(해시로만 저장), 토큰별 차단 가능
 - 기기 연결 코드는 5분·1회용, 연결 시도 속도 제한
@@ -58,6 +115,12 @@ python -m aura serve      # http://127.0.0.1:8787 접속 후 토큰으로 로그
 | `AURA_HTTP_ALLOWLIST` | 날씨·위키 | 승인 없이 접근할 도메인(쉼표 구분) |
 | `AURA_ENABLE_SHELL` | `0` | 셸 도구 활성화 |
 | `AURA_DATA_DIR` | `~/.aura` | 데이터 위치 |
+| `AURA_REFLECT` | `1` | 하루 한 번 자기 성찰 (0이면 끔) |
+| `AURA_PEERS_AUTO` | `0` | 1이면 클라우드 AI 질문도 승인 없이 |
+| `OPENAI_API_KEY` / `GEMINI_API_KEY` / `OLLAMA_URL` | — | 다른 AI 협업 |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | — | Gmail·캘린더 |
+| `GITHUB_TOKEN` | — | GitHub 연동 |
+| `AURA_NTFY_TOPIC` / `AURA_NTFY_SERVER` | — | 휴대폰 푸시 (ntfy) |
 
 ## 테스트
 ```bash

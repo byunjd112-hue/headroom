@@ -51,6 +51,12 @@ CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, actor TEXT NOT NULL,
     action TEXT NOT NULL, detail TEXT
 );
+CREATE TABLE IF NOT EXISTS kv (
+    key TEXT PRIMARY KEY, value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+    endpoint TEXT PRIMARY KEY, data TEXT NOT NULL, device TEXT, created REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS notifications (
     id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT, created REAL NOT NULL,
     read INTEGER NOT NULL DEFAULT 0
@@ -65,6 +71,7 @@ def new_id() -> str:
 class DB:
     def __init__(self, path: Path | str):
         self._lock = threading.RLock()
+        self.listeners: list = []  # notify() 시 호출 (푸시 알림 등)
         self.conn = sqlite3.connect(str(path), check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA journal_mode=WAL")
@@ -128,4 +135,20 @@ class DB:
             "INSERT INTO notifications (id, title, body, created) VALUES (?,?,?,?)",
             (nid, title, body, time.time()),
         )
+        for fn in self.listeners:
+            try:
+                fn(title, body)
+            except Exception:
+                pass
         return nid
+
+    # ---- 키-값 (연동 토큰 등) ----
+    def kv_get(self, key: str) -> str | None:
+        row = self.one("SELECT value FROM kv WHERE key=?", (key,))
+        return row["value"] if row else None
+
+    def kv_set(self, key: str, value: str) -> None:
+        self.execute("INSERT OR REPLACE INTO kv (key, value) VALUES (?,?)", (key, value))
+
+    def kv_delete(self, key: str) -> None:
+        self.execute("DELETE FROM kv WHERE key=?", (key,))

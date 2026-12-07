@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -24,7 +25,25 @@ class FakeClient:
     def __init__(self, responses):
         self.responses = list(responses)
         self.calls = []
-        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create))
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create, stream=self._stream))
+
+    def _stream(self, **kw):
+        resp = self._create(**kw)
+        texts = [b["text"] for b in resp.content if b.get("type") == "text"]
+
+        class _S:
+            text_stream = iter(texts)
+
+            def get_final_message(self):
+                return resp
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        return _S()
 
     def _create(self, **kw):
         self.calls.append(copy.deepcopy(kw))
@@ -174,3 +193,168 @@ def test_api_auth_and_flow(env):
     assert c.post("/api/automations", json={"name": "x", "schedule": "bad", "prompt": "p"}, headers=h).status_code == 400
     assert c.post("/api/memories", json={"content": "생일은 3월 1일", "kind": "fact"}, headers=h).status_code == 200
     assert c.get("/api/status", headers=h).json()["memories"] == 1
+
+
+def test_mobile_app_cors_and_health(env):
+    settings, db = env
+    app = create_app(settings, brain=Brain(db, settings, client=FakeClient([])), start_scheduler=False)
+    c = TestClient(app)
+    assert c.get("/api/health").json()["ok"]
+    pre = {"Origin": "http://localhost", "Access-Control-Request-Method": "POST",
+           "Access-Control-Request-Headers": "authorization,content-type"}
+    r = c.options("/api/chat", headers=pre)
+    assert r.headers.get("access-control-allow-origin") == "http://localhost"
+    evil = c.options("/api/chat", headers={**pre, "Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in evil.headers
+
+
+def test_streaming_emits_events(env):
+    settings, db = env
+    fake = FakeClient([
+        ([text("확인해볼게요"), tool_use("t1", "current_time", {})], "tool_use"),
+        ([text("지금은 오후입니다")], "end_turn"),
+    ])
+    brain = Brain(db, settings, client=fake)
+    events = []
+    r = brain.chat(None, "몇 시야?", emit=events.append)
+    kinds = [e["type"] for e in events]
+    assert kinds == ["text", "tool", "round", "text"]
+    assert r["reply"].endswith("지금은 오후입니다")
+
+    app = create_app(settings, brain=Brain(db, settings, client=FakeClient([([text("안녕")], "end_turn")])),
+                     start_scheduler=False)
+    c = TestClient(app)
+    h = {"Authorization": f"Bearer {issue_token(db, 't')}"}
+    lines = [json.loads(x) for x in c.post("/api/chat/stream", json={"message": "hi"}, headers=h).text.splitlines()]
+    assert lines[0] == {"type": "text", "text": "안녕"} and lines[-1]["type"] == "done"
+
+
+def test_integration_tools_only_when_configured(env, monkeypatch):
+    settings, db = env
+    brain = Brain(db, settings, client=FakeClient([]))
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    assert "github_activity" not in brain.tools() and "gmail_search" not in brain.tools()
+    monkeypatch.setenv("GITHUB_TOKEN", "x")
+    t = brain.tools()
+    assert t["github_activity"].risk_for(brain.ctx, {}) == "safe"
+    assert t["github_create_issue"].risk_for(brain.ctx, {}) == "confirm"
+
+
+def test_google_oauth_flow_and_gmail(env, monkeypatch):
+    from aura import integrations as integ
+
+    settings, db = env
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "cid")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "sec")
+    brain = Brain(db, settings, client=FakeClient([]))
+    url = integ.google_auth_url(brain.ctx, "http://127.0.0.1:8787/api/google/callback")
+    assert "code_challenge_method=S256" in url
+    state = url.split("state=")[1].split("&")[0]
+
+    posted = []
+
+    class FakeHttp:
+        def post(self, url, data=None, json=None, headers=None):
+            posted.append((url, data, json))
+            if "oauth2" in url:
+                return SimpleNamespace(status_code=200, json=lambda: {"access_token": "A", "refresh_token": "R", "expires_in": 3600})
+            return SimpleNamespace(status_code=200, json=lambda: {"id": "sent1"})
+
+        def get(self, url, params=None, headers=None):
+            assert headers["Authorization"] == "Bearer A"
+            if url.endswith("/messages"):
+                return SimpleNamespace(status_code=200, json=lambda: {"messages": [{"id": "m1"}]})
+            return SimpleNamespace(status_code=200, json=lambda: {
+                "snippet": "회의 안내", "payload": {"headers": [{"name": "Subject", "value": "회의"}]}})
+
+    brain.ctx.http = FakeHttp()
+    with pytest.raises(ValueError):
+        integ.google_finish(brain.ctx, "forged-state", "code")
+    integ.google_finish(brain.ctx, state, "code")
+    assert posted[0][1]["code_verifier"]  # PKCE
+    tools = brain.tools()
+    assert tools["gmail_send"].risk_for(brain.ctx, {}) == "confirm"
+    out = tools["gmail_search"].handler(brain.ctx, {"query": "회의", "max_results": 5})
+    assert "회의" in out and out.startswith("[외부 데이터")
+    with pytest.raises(ValueError):  # state는 1회용
+        integ.google_finish(brain.ctx, state, "code")
+
+
+def test_notify_triggers_push_listeners(env):
+    settings, db = env
+    got = []
+    db.listeners.append(lambda t, b: got.append(t))
+    db.notify("승인 필요", "x")
+    assert got == ["승인 필요"]
+
+
+def test_pc_index_search_and_safety(env, tmp_path):
+    import zipfile
+
+    from aura.files import FileIndex
+
+    settings, db = env
+    docs = tmp_path / "docs"
+    (docs / "sub").mkdir(parents=True)
+    (docs / "회의록.txt").write_text("2027 예산 계획: 마케팅 비용 증액", encoding="utf-8")
+    (docs / "sub" / "notes.md").write_text("project roadmap for AURA", encoding="utf-8")
+    (docs / ".env").write_text("API_KEY=secret")
+    (docs / "passwords.txt").write_text("my password 1234")
+    with zipfile.ZipFile(docs / "보고서.docx", "w") as z:
+        z.writestr("word/document.xml", "<w:document><w:t>분기 매출 보고서</w:t></w:document>")
+    fi = FileIndex(db)
+    with pytest.raises(ValueError):
+        fi.add_root(str(tmp_path / "nope"))
+    fi.add_root(str(docs))
+    fi.scan()
+    assert [h["name"] for h in fi.search("예산")] == ["회의록.txt"]           # 2글자 한국어
+    assert [h["name"] for h in fi.search("roadmap")] == ["notes.md"]          # 3글자 이상 FTS
+    assert [h["name"] for h in fi.search("매출 보고서")] == ["보고서.docx"]   # docx
+    assert fi.search("secret") == [] and fi.search("1234") == []              # 비밀 파일 제외
+    assert fi.is_allowed(str(docs / "sub" / "notes.md"))
+    assert fi.is_allowed(str(docs / ".." / ".." / "etc" / "passwd")) is None  # 경로 우회 차단
+    assert fi.is_allowed(str(docs / "passwords.txt")) is None
+    (docs / "회의록.txt").unlink()
+    fi.scan()
+    assert fi.search("예산") == []                                            # 삭제 반영
+
+    brain = Brain(db, settings, client=FakeClient([]))
+    tools = brain.tools()
+    assert "pc_search" in tools and tools["pc_read_file"].risk_for(brain.ctx, {}) == "safe"
+    assert "읽을 수 없는" in tools["pc_read_file"].handler(brain.ctx, {"path": "/etc/passwd"})
+
+
+def test_other_ai_peers(env, monkeypatch):
+    settings, db = env
+    monkeypatch.setenv("OPENAI_API_KEY", "k")
+    monkeypatch.setenv("OLLAMA_URL", "http://localhost:11434")
+    brain = Brain(db, settings, client=FakeClient([]))
+    t = brain.tools()["ask_ai"]
+    assert t.risk_for(brain.ctx, {"ai": "local", "question": "q"}) == "safe"     # 로컬 AI는 바로
+    assert t.risk_for(brain.ctx, {"ai": "openai", "question": "q"}) == "confirm"  # 클라우드는 승인
+    assert t.risk_for(brain.ctx, {"ai": "all", "question": "q"}) == "confirm"
+    sent = []
+    brain.ctx.http = SimpleNamespace(post=lambda url, headers, json: (sent.append(url), SimpleNamespace(
+        status_code=200, json=lambda: {"choices": [{"message": {"content": "42"}}]}))[1])
+    out = t.handler(brain.ctx, {"ai": "all", "question": "q"})
+    assert out.count("42") == 2 and sent[1] == "http://localhost:11434/v1/chat/completions"
+
+
+def test_reflection_learns_and_proposes(env):
+    from aura.brain import reflect
+
+    settings, db = env
+    plan = {
+        "summary": "매일 아침 날씨를 물어보셔서 자동화를 제안합니다.",
+        "memories": [{"content": "사용자는 서울에 산다", "kind": "fact", "importance": 4}],
+        "automations": [{"name": "아침 날씨", "schedule": "daily 07:00", "prompt": "날씨 알려줘", "reason": "매일 질문"}],
+        "skills": [{"name": "bad", "description": "x", "method": "GET", "url_template": "http://insecure", "reason": "r"}],
+    }
+    fake = FakeClient([([text(json.dumps(plan, ensure_ascii=False))], "end_turn")])
+    brain = Brain(db, settings, client=fake)
+    db.save_conversation("c1", [{"role": "user", "content": "서울 날씨 어때?"}], title="날씨")
+    res = reflect(brain)
+    assert res["applied"] == {"memories": 1, "automations": 1, "skills": 0}  # http 스킬은 거부
+    auto = db.one("SELECT * FROM automations")
+    assert auto["enabled"] == 0 and auto["name"].startswith("[제안]")     # 사용자가 켜야 동작
+    assert fake.calls[0]["output_config"]["format"]["type"] == "json_schema"

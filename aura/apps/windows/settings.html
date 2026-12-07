@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>AURA 설정</title>
+<style>
+  body { background:#05060f; color:#e6f1ff; font-family:"Malgun Gothic","Noto Sans KR",system-ui,sans-serif; margin:0; padding:22px; }
+  h1 { font-weight:200; letter-spacing:.3em; font-size:22px; color:#3ef0ff; margin:0 0 6px; }
+  h2 { font-weight:400; font-size:14px; color:#3ef0ff; margin:22px 0 8px; letter-spacing:.05em; }
+  p, small { color:#8ea3c7; font-size:12px; }
+  label { display:block; font-size:12px; color:#8ea3c7; margin:10px 0 4px; }
+  input[type=text], input[type=password] { width:100%; box-sizing:border-box; background:rgba(5,8,20,.6); border:1px solid rgba(120,200,255,.2); color:#e6f1ff; border-radius:10px; padding:9px 11px; font:inherit; }
+  .row { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px; }
+  .set { color:#3dffa8; font-size:11px; margin-left:6px; }
+  button { margin-top:22px; width:100%; padding:11px; border-radius:12px; border:1px solid rgba(62,240,255,.5); background:linear-gradient(135deg,rgba(62,240,255,.25),rgba(155,107,255,.35)); color:#fff; font:inherit; cursor:pointer; }
+  .err { color:#ff5577; font-size:13px; }
+  .welcome { border:1px solid rgba(62,240,255,.3); border-radius:12px; padding:10px 12px; margin:10px 0; }
+</style>
+</head>
+<body>
+<h1>AURA 설정</h1>
+<div id="welcome" class="welcome" hidden>
+  <b>환영합니다!</b>
+  <p>AI를 쓰려면 Claude API 키가 필요합니다. console.anthropic.com 에서 발급받아 아래에 붙여넣으세요.
+  키는 Windows 암호화 저장소에 보관되며 화면에 다시 표시되지 않습니다.</p>
+</div>
+
+<h2>연결 방식</h2>
+<div class="row"><input type="radio" name="mode" id="mode-local" value="local"><label for="mode-local">이 PC에서 AURA 실행 (권장)</label></div>
+<div class="row"><input type="radio" name="mode" id="mode-remote" value="remote"><label for="mode-remote">다른 PC의 AURA 서버에 접속</label></div>
+<label for="remoteUrl">원격 서버 주소</label>
+<input type="text" id="remoteUrl" placeholder="http://100.x.x.x:8787">
+
+<h2>비밀값 <small>(비워두면 기존 값 유지)</small></h2>
+<div id="secrets"></div>
+
+<h2>기타</h2>
+<div class="row"><input type="checkbox" id="allowLan"><label for="allowLan">휴대폰 등 다른 기기 접속 허용</label></div>
+<div class="row"><input type="checkbox" id="autostart"><label for="autostart">Windows 시작 시 트레이에서 자동 실행</label></div>
+
+<button id="save">저장하고 다시 시작</button>
+<p id="err" class="err"></p>
+<script src="settings.js"></script>
+</body>
+</html>

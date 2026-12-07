@@ -3,7 +3,10 @@
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
-const state = { token: localStorage.getItem("aura_token"), cid: null, busy: false };
+const state = { token: localStorage.getItem("aura_token"), base: localStorage.getItem("aura_base") || "", cid: null, busy: false };
+// 실행 환경: 웹(PWA) / 윈도우 앱(Electron, window.auraNative) / 휴대폰 앱(Capacitor)
+const native = window.auraNative || null;
+const cap = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor : null;
 
 function el(tag, props = {}, ...children) {
   const e = document.createElement(tag);
@@ -17,7 +20,7 @@ function el(tag, props = {}, ...children) {
 }
 
 async function api(path, opts = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(state.base + path, {
     ...opts,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.token}`, ...(opts.headers || {}) },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
@@ -30,13 +33,23 @@ async function api(path, opts = {}) {
 const fmt = (t) => (t ? new Date(t * 1000).toLocaleString("ko-KR") : "-");
 
 // ---------------- 로그인 / 기기 연결 ----------------
-function showLogin() { $("#login").classList.remove("hidden"); $("#app").classList.add("hidden"); }
+function showLogin() {
+  $("#login").classList.remove("hidden"); $("#app").classList.add("hidden");
+  // 휴대폰 앱은 화면이 앱 안에 있으므로 서버 주소를 입력받는다
+  if (cap) { $("#server-field").classList.remove("hidden"); $("#server-url").value = state.base; }
+}
+function setBase() {
+  if (!cap) return;
+  state.base = $("#server-url").value.trim().replace(/\/+$/, "");
+  localStorage.setItem("aura_base", state.base);
+}
 function logout() { localStorage.removeItem("aura_token"); state.token = null; showLogin(); }
 
 $("#pair-btn").onclick = async () => {
   $("#login-err").textContent = "";
+  setBase();
   try {
-    const res = await fetch("/api/pair", {
+    const res = await fetch(state.base + "/api/pair", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code: $("#pair-code").value, device_name: $("#pair-name").value || navigator.platform || "device" }),
     });
@@ -45,7 +58,7 @@ $("#pair-btn").onclick = async () => {
     login(d.token);
   } catch (e) { $("#login-err").textContent = e.message; }
 };
-$("#token-btn").onclick = () => login($("#token-input").value.trim());
+$("#token-btn").onclick = () => { setBase(); login($("#token-input").value.trim()); };
 
 async function login(token) {
   state.token = token;
@@ -84,7 +97,25 @@ async function refreshStatus() {
     );
     setBadge("#badge-approvals", s.pending_approvals);
     setBadge("#badge-notif", s.unread);
+    if (s.unread) popNative();
   } catch {}
+}
+
+// 새 알림을 기기 알림으로 띄운다 (윈도우: 시스템 알림 / 휴대폰 앱: 로컬 알림)
+async function popNative() {
+  const seen = Number(localStorage.getItem("aura_seen") || 0);
+  const list = (await api("/api/notifications")).filter((n) => !n.read && n.created > seen);
+  if (!list.length) return;
+  localStorage.setItem("aura_seen", String(Math.max(...list.map((n) => n.created))));
+  for (const n of list.slice(0, 3)) {
+    if (native) native.notify(n.title, n.body || "");
+    else if (cap && cap.Plugins.LocalNotifications) {
+      await cap.Plugins.LocalNotifications.requestPermissions();
+      await cap.Plugins.LocalNotifications.schedule({ notifications: [{ id: Math.floor(Math.random() * 1e9), title: n.title, body: n.body || "" }] });
+    } else if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+      new Notification(n.title, { body: n.body || "", icon: "/static/icon.svg" });
+    }
+  }
 }
 function setBadge(sel, n) { const b = $(sel); b.textContent = n; b.classList.toggle("hidden", !n); }
 
@@ -123,9 +154,9 @@ function renderInlineApprovals(list) {
   $("#inline-approvals").replaceChildren(...list.map(approvalCard));
 }
 
-function handleResult(r) {
+function handleResult(r, tools = []) {
   state.cid = r.conversation_id;
-  if (r.reply) addMsg("assistant", r.reply);
+  if (r.reply || tools.length) addMsg("assistant", r.reply, tools);
   renderInlineApprovals(r.approvals || []);
   refreshStatus();
   loadConvs();
@@ -141,8 +172,23 @@ $("#composer").onsubmit = async (e) => {
   const waiting = addMsg("pending", "AURA 사고 중 ");
   state.busy = true;
   document.body.classList.add("thinking");
+  let live = null, toolsUsed = [];
   try {
-    handleResult(await api("/api/chat", { method: "POST", body: { message: text, conversation_id: state.cid } }));
+    await streamChat(text, (ev) => {
+      if (ev.type === "text") {
+        if (!live) { waiting.remove(); live = el("div", { class: "msg assistant" }); $("#messages").append(live); }
+        live.append(ev.text);
+      } else if (ev.type === "round" && live) {
+        live.append("\n\n");
+      } else if (ev.type === "tool") {
+        toolsUsed.push(ev.name);
+        waiting.textContent = "⚡ " + toolsUsed.join(" · ") + " ";
+      }
+      $("#messages").scrollTop = $("#messages").scrollHeight;
+    }, (res) => {
+      if (live) live.remove();
+      handleResult(res, toolsUsed);
+    });
   } catch (err) {
     addMsg("assistant", "⚠ " + err.message);
   } finally {
@@ -151,6 +197,35 @@ $("#composer").onsubmit = async (e) => {
     document.body.classList.remove("thinking");
   }
 };
+
+// 실시간 스트리밍: 서버가 한 줄씩 보내는 JSON 이벤트를 읽는다
+async function streamChat(message, onEvent, onDone) {
+  const res = await fetch(state.base + "/api/chat/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.token}` },
+    body: JSON.stringify({ message, conversation_id: state.cid }),
+  });
+  if (res.status === 401) { logout(); throw new Error("인증 만료"); }
+  if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error || `오류 ${res.status}`);
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      if (!line.trim()) continue;
+      const ev = JSON.parse(line);
+      if (ev.type === "error") throw new Error(ev.error);
+      if (ev.type === "done") return onDone(ev);
+      onEvent(ev);
+    }
+  }
+  throw new Error("연결이 끊어졌습니다");
+}
 const autoGrow = () => { const t = $("#input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 180) + "px"; };
 $("#input").addEventListener("input", autoGrow);
 $("#input").addEventListener("keydown", (e) => {
@@ -242,6 +317,21 @@ $("#memory-form").onsubmit = async (e) => {
   loaders.memory();
 };
 
+$("#reflect-btn").onclick = async (e) => {
+  e.target.textContent = "정리 중… (1~2분)"; e.target.disabled = true;
+  try { const r = await api("/api/reflect", { method: "POST" }); showReflect(r); loaders.memory(); }
+  catch (err) { alert(err.message); }
+  finally { e.target.textContent = "지금 학습 정리"; e.target.disabled = false; }
+};
+function showReflect(r) {
+  if (!r) return $("#reflect-summary").replaceChildren("아직 성찰 기록이 없습니다.");
+  const a = r.applied || {};
+  $("#reflect-summary").replaceChildren(el("b", {}, r.summary), el("br"),
+    `기억 +${a.memories || 0} · 자동화 제안 ${a.automations || 0} · 기능 제안 ${a.skills || 0} · ${fmt(r.at)}`);
+}
+const loadMemory = loaders.memory;
+loaders.memory = async () => { loadMemory(); showReflect(await api("/api/reflect")); };
+
 // ---------------- 자동화 ----------------
 loaders.automations = async () => {
   const list = await api("/api/automations");
@@ -289,6 +379,28 @@ $("#device-form").onsubmit = async (e) => {
   } catch (err) { alert(err.message); }
 };
 
+// ---------------- PC 자료 색인 ----------------
+async function loadIndex() {
+  const st = await api("/api/index");
+  $("#index-list").replaceChildren(...st.roots.map((r) => el("div", { class: "card glass" },
+    el("b", {}, r.path),
+    el("div", { class: "meta" }, `파일 ${r.files}개 · 마지막 색인 ${fmt(r.last_scan)}`),
+    el("div", { class: "actions" }, el("button", { class: "btn small danger", onclick: async () => { await api("/api/index/roots/" + r.id, { method: "DELETE" }); loadIndex(); } }, "색인에서 제외")))));
+}
+$("#index-form").onsubmit = async (e) => {
+  e.preventDefault();
+  try { await api("/api/index/roots", { method: "POST", body: { path: $("#index-path").value } }); $("#index-path").value = ""; setTimeout(loadIndex, 1500); loadIndex(); }
+  catch (err) { alert(err.message); }
+};
+$("#index-rescan").onclick = async () => { await api("/api/index/rescan", { method: "POST" }); loadIndex(); };
+$("#index-search-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const hits = await api("/api/index/search?q=" + encodeURIComponent($("#index-q").value));
+  $("#index-results").replaceChildren(...(hits.length ? hits.map((h) => el("div", { class: "card glass" }, el("b", {}, h.name), el("div", { class: "meta" }, h.path), el("div", {}, h.snippet))) : [el("p", { class: "hint" }, "결과 없음")]));
+};
+const loadDevices = loaders.devices;
+loaders.devices = () => { loadDevices(); loadIndex(); };
+
 // ---------------- 기능 확장 ----------------
 const SKILL_STATUS = { proposed: "검토 대기", active: "활성", rejected: "거절됨" };
 loaders.skills = async () => {
@@ -313,7 +425,46 @@ $("#gen-code").onclick = async () => {
   $("#pair-display").textContent = r.code;
   setTimeout(() => ($("#pair-display").textContent = ""), r.expires_in * 1000);
 };
+async function loadIntegrations() {
+  const i = await api("/api/integrations");
+  const row = (name, status, ...btns) => el("div", { class: "card glass" }, el("div", {}, el("b", {}, name), el("span", { class: "tag" }, status)), el("div", { class: "actions" }, ...btns));
+  $("#integration-list").replaceChildren(
+    row("Google (Gmail·캘린더)",
+      !i.google.configured ? "설정 필요" : i.google.connected ? "연결됨" : "미연결",
+      !i.google.configured ? el("span", { class: "meta" }, "서버에 GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET 설정 필요 (README 참고)")
+        : i.google.connected ? el("button", { class: "btn small danger", onclick: async () => { await api("/api/google", { method: "DELETE" }); loadIntegrations(); } }, "연결 해제")
+        : el("button", { class: "btn small primary", onclick: googleConnect }, "Google 연결")),
+    row("GitHub", i.github.configured ? "연결됨" : "설정 필요",
+      el("span", { class: "meta" }, i.github.configured ? "알림·이슈·PR 조회, 이슈 생성(승인 필요)" : "서버에 GITHUB_TOKEN 환경변수 설정 필요")),
+    row("다른 AI 협업", i.peers.length ? i.peers.map((p) => p.name).join(" · ") : "설정 필요",
+      el("span", { class: "meta" }, i.peers.length ? i.peers.map((p) => `${p.name}: ${p.model}${p.local ? " (로컬·자동)" : " (클라우드·승인 필요)"}`).join(" / ")
+        : "OPENAI_API_KEY, GEMINI_API_KEY 또는 OLLAMA_URL(로컬 AI)을 설정하면 AURA가 교차 검증에 활용합니다")),
+    row("Claude 실시간 공유 (MCP)", "사용 가능",
+      el("span", { class: "meta" }, "Claude Desktop/Claude Code에 'aura mcp'를 등록하면 기억과 PC 자료를 Claude와 공유합니다 (README 참고)")),
+    row("푸시 알림", [i.push.webpush ? "웹푸시" : null, i.push.ntfy ? "ntfy" : null, native ? "윈도우 알림" : null, cap ? "앱 알림" : null].filter(Boolean).join(" · ") || "앱 실행 중에만",
+      i.push.webpush && "serviceWorker" in navigator && "PushManager" in window && !cap ? el("button", { class: "btn small primary", onclick: enableWebPush }, "이 기기 푸시 켜기") : null,
+      el("button", { class: "btn small", onclick: () => api("/api/push/test", { method: "POST" }) }, "테스트 알림")),
+  );
+}
+async function googleConnect() {
+  const { url } = await api("/api/google/start", { method: "POST" });
+  alert("Google 인증은 서버가 실행 중인 PC의 브라우저에서 완료해야 합니다. 새 창이 열립니다.");
+  if (native) native.openExternal(url); else window.open(url, "_blank", "noopener");
+}
+async function enableWebPush() {
+  try {
+    if ((await Notification.requestPermission()) !== "granted") throw new Error("알림 권한이 거부되었습니다");
+    const { public_key } = await api("/api/push/key");
+    const reg = await navigator.serviceWorker.ready;
+    const key = Uint8Array.from(atob(public_key.replace(/-/g, "+").replace(/_/g, "/") + "==".slice(0, (4 - public_key.length % 4) % 4)), (c) => c.charCodeAt(0));
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    await api("/api/push/subscribe", { method: "POST", body: { subscription: sub.toJSON() } });
+    alert("이 기기에서 푸시 알림을 받습니다.");
+  } catch (e) { alert("푸시 설정 실패: " + e.message + "\n(HTTPS 주소로 접속해야 합니다)"); }
+}
+
 loaders.security = async () => {
+  loadIntegrations();
   const [tokens, audit] = await Promise.all([api("/api/tokens"), api("/api/audit")]);
   $("#token-list").replaceChildren(...tokens.map((t) => el("div", { class: "card glass" },
     el("div", {}, el("b", {}, t.name), t.current ? el("span", { class: "tag" }, "현재 기기") : null, t.revoked ? el("span", { class: "tag" }, "차단됨") : null),
@@ -328,5 +479,12 @@ function boot() {
   loadConvs();
   setInterval(refreshStatus, 15000);
 }
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-if (state.token) login(state.token); else showLogin();
+if ("serviceWorker" in navigator && !cap) navigator.serviceWorker.register("/sw.js").catch(() => {});
+if (!native && !cap && "Notification" in window && Notification.permission === "default") {
+  document.addEventListener("click", () => Notification.requestPermission(), { once: true });
+}
+(async () => {
+  // 윈도우 앱은 내장 서버의 토큰을 자동으로 넘겨준다
+  if (native && !state.token) { const t = await native.getToken(); if (t) state.token = t; }
+  if (state.token) login(state.token); else showLogin();
+})();

@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import json
+import os
+import queue
+import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -18,6 +22,9 @@ from .automation import Scheduler
 from .brain import Brain
 from .config import Settings
 from .db import DB, new_id
+from . import integrations as integ
+from .peers import configured_peers
+from .push import Pusher
 from .security import (
     RateLimiter,
     create_pairing_code,
@@ -70,6 +77,14 @@ class PairIn(BaseModel):
     device_name: str = Field(min_length=1, max_length=60)
 
 
+class IndexRootIn(BaseModel):
+    path: str = Field(min_length=1, max_length=1000)
+
+
+class PushSubIn(BaseModel):
+    subscription: dict
+
+
 class SkillDecisionIn(BaseModel):
     status: str = Field(pattern="^(active|rejected|proposed)$")
 
@@ -80,6 +95,7 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
     db = brain.db if brain else DB(settings.db_path)
     brain = brain or Brain(db, settings)
     scheduler = Scheduler(brain)
+    pusher = Pusher(db, settings.data_dir)
     limiter = RateLimiter(settings.rate_limit_per_minute)
     pair_limiter = RateLimiter(5)
 
@@ -87,12 +103,23 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
     async def lifespan(app: FastAPI):
         if start_scheduler:
             scheduler.start()
+            brain.files.start_background()
         yield
         scheduler.stop()
+        brain.files.stop()
 
     app = FastAPI(title="AURA", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.brain = brain
     app.state.scheduler = scheduler
+
+    # 휴대폰 앱(Capacitor)은 앱 안에 내장된 화면에서 서버로 요청한다.
+    # 인증은 쿠키가 아닌 Bearer 토큰이므로, 앱 출처만 허용하면 충분히 안전하다.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["capacitor://localhost", "http://localhost", "https://localhost"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -133,6 +160,10 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
         return FileResponse(STATIC / "manifest.webmanifest", media_type="application/manifest+json")
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.get("/api/health")
+    def health():
+        return {"ok": True, "app": "aura"}
 
     # ---------------- 기기 연결 ----------------
     @app.post("/api/pair")
@@ -181,6 +212,31 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
         except Exception as e:
             db.audit(user["name"], "chat.error", str(e))
             raise HTTPException(502, f"AI 호출 실패: {type(e).__name__}: {e}")
+
+    @app.post("/api/chat/stream")
+    def chat_stream(body: ChatIn, user=Depends(auth)):
+        """한 줄에 JSON 하나(NDJSON)씩: text / tool / round / done / error 이벤트."""
+        q: queue.Queue = queue.Queue()
+
+        def work():
+            try:
+                res = brain.chat(body.conversation_id, body.message, actor=user["name"], emit=q.put)
+                q.put({"type": "done", **res})
+            except Exception as e:
+                db.audit(user["name"], "chat.error", str(e))
+                q.put({"type": "error", "error": f"AI 호출 실패: {type(e).__name__}: {e}"})
+
+        threading.Thread(target=work, daemon=True).start()
+
+        def gen():
+            while True:
+                ev = q.get()
+                yield json.dumps(ev, ensure_ascii=False) + "\n"
+                if ev["type"] in ("done", "error"):
+                    return
+
+        return StreamingResponse(gen(), media_type="application/x-ndjson",
+                                 headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
     @app.get("/api/conversations")
     def conversations(user=Depends(auth)):
@@ -336,6 +392,104 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
     @app.post("/api/notifications/read")
     def mark_read(user=Depends(auth)):
         db.execute("UPDATE notifications SET read=1")
+        return {"ok": True}
+
+    # ---------------- PC 자료 색인 ----------------
+    @app.get("/api/index")
+    def index_stats(user=Depends(auth)):
+        return brain.files.stats()
+
+    @app.post("/api/index/roots")
+    def index_add(body: IndexRootIn, user=Depends(auth)):
+        try:
+            return {"id": brain.files.add_root(body.path)}
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.delete("/api/index/roots/{rid}")
+    def index_remove(rid: str, user=Depends(auth)):
+        brain.files.remove_root(rid)
+        return {"ok": True}
+
+    @app.post("/api/index/rescan")
+    def index_rescan(user=Depends(auth)):
+        return brain.files.scan()
+
+    @app.get("/api/index/search")
+    def index_search(q: str, user=Depends(auth)):
+        return brain.files.search(q)
+
+    # ---------------- 자기 성찰 (자동 업그레이드) ----------------
+    @app.get("/api/reflect")
+    def reflect_status(user=Depends(auth)):
+        return json.loads(db.kv_get("last_reflect") or "null")
+
+    @app.post("/api/reflect")
+    def reflect_now(user=Depends(auth)):
+        from .brain import reflect
+
+        try:
+            return reflect(brain)
+        except Exception as e:
+            raise HTTPException(502, f"성찰 실패: {type(e).__name__}: {e}")
+
+    # ---------------- 푸시 알림 ----------------
+    @app.get("/api/push/key")
+    def push_key(user=Depends(auth)):
+        return {"public_key": pusher.public_key(), "ntfy": bool(pusher.ntfy_topic)}
+
+    @app.post("/api/push/subscribe")
+    def push_subscribe(body: PushSubIn, user=Depends(auth)):
+        try:
+            pusher.subscribe(body.subscription, user["name"])
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        db.audit(user["name"], "push.subscribed")
+        return {"ok": True}
+
+    @app.post("/api/push/test")
+    def push_test(user=Depends(auth)):
+        db.notify("테스트 알림", "AURA 푸시 알림이 정상 동작합니다.")
+        return {"ok": True}
+
+    # ---------------- 외부 서비스 연동 ----------------
+    @app.get("/api/integrations")
+    def integrations(user=Depends(auth)):
+        return {
+            "google": {"configured": integ.google_configured(), "connected": integ.google_connected(brain.ctx)},
+            "github": {"configured": bool(os.environ.get("GITHUB_TOKEN"))},
+            "push": {"webpush": pusher.webpush_available, "ntfy": bool(pusher.ntfy_topic)},
+            "peers": [{"name": p.name, "model": p.model, "local": p.local} for p in configured_peers()],
+        }
+
+    @app.post("/api/google/start")
+    def google_start(request: Request, user=Depends(auth)):
+        if not integ.google_configured():
+            raise HTTPException(400, "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET 환경변수를 먼저 설정하세요")
+        redirect = f"http://127.0.0.1:{settings.port}/api/google/callback"
+        return {"url": integ.google_auth_url(brain.ctx, redirect)}
+
+    @app.get("/api/google/callback")
+    def google_callback(state: str = "", code: str = "", error: str = ""):
+        # 브라우저 리다이렉트라 토큰 인증 대신 1회용 state(+PKCE)로 보호한다
+        if error:
+            msg = f"연결 취소됨: {error}"
+        else:
+            try:
+                integ.google_finish(brain.ctx, state, code)
+                db.notify("Google 연결됨", "Gmail·캘린더를 사용할 수 있습니다")
+                msg = "Google 연결 완료! 이 창을 닫고 AURA로 돌아가세요."
+            except Exception as e:
+                msg = f"연결 실패: {e}"
+        from html import escape
+
+        return HTMLResponse(f"<!doctype html><meta charset=utf-8><title>AURA</title>"
+                            f"<link rel=stylesheet href=/static/style.css><section class=login>"
+                            f"<h2>{escape(msg)}</h2></section>")
+
+    @app.delete("/api/google")
+    def google_disconnect(user=Depends(auth)):
+        integ.google_disconnect(brain.ctx)
         return {"ok": True}
 
     @app.get("/api/audit")

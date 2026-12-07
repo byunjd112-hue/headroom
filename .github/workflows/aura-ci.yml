@@ -1,0 +1,69 @@
+name: AURA CI
+
+on:
+  push:
+    paths: ["aura/**", ".github/workflows/aura-*.yml"]
+  pull_request:
+    paths: ["aura/**", ".github/workflows/aura-*.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aura-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python tests (${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
+    defaults:
+      run:
+        working-directory: aura
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e '.[dev,mcp,pdf]'
+      - run: pytest -q
+      - name: MCP bridge smoke test
+        run: |
+          python -m aura index aura/static
+          python - <<'EOF'
+          import asyncio, sys
+          from mcp import ClientSession, StdioServerParameters
+          from mcp.client.stdio import stdio_client
+          async def main():
+              p = StdioServerParameters(command=sys.executable, args=["-m", "aura", "mcp"])
+              async with stdio_client(p) as (r, w):
+                  async with ClientSession(r, w) as s:
+                      await s.initialize()
+                      names = [t.name for t in (await s.list_tools()).tools]
+                      assert "aura_remember" in names, names
+                      out = (await s.call_tool("aura_pc_search", {"query": "AURA"})).content[0].text
+                      assert "app.js" in out, out
+                      print("MCP OK:", names)
+          asyncio.run(main())
+          EOF
+        env:
+          AURA_DATA_DIR: ${{ runner.temp }}/aura-mcp
+
+  web:
+    name: Web/app script checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: |
+          for f in aura/aura/static/app.js aura/aura/static/sw.js aura/apps/windows/*.js aura/apps/mobile/scripts/*.mjs; do
+            node --check "$f"
+          done

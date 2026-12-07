@@ -3,11 +3,14 @@
   python -m aura init            첫 실행: 이 PC용 관리자 토큰 발급
   python -m aura serve           서버 시작
   python -m aura pair            휴대폰 등 새 기기 연결 코드 발급
+  python -m aura index PATH      PC 폴더를 검색 색인에 추가
+  python -m aura mcp             Claude Desktop/Claude Code 연동용 MCP 서버 (stdio)
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 from .config import Settings
@@ -18,23 +21,47 @@ from .security import create_pairing_code, issue_token
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="aura")
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("init")
+    i = sub.add_parser("init")
+    i.add_argument("--name", default="main-pc")
+    i.add_argument("--json", action="store_true", help="앱이 읽을 수 있는 JSON으로 출력")
     sub.add_parser("pair")
+    sub.add_parser("mcp")
+    ix = sub.add_parser("index")
+    ix.add_argument("path")
     s = sub.add_parser("serve")
     s.add_argument("--host")
     s.add_argument("--port", type=int)
     args = p.parse_args(argv)
+
+    if args.cmd == "mcp":  # stdout은 MCP 통신 전용 → 다른 출력 금지
+        from .mcp_server import run
+
+        run()
+        return 0
 
     settings = Settings()
     settings.ensure_dirs()
     db = DB(settings.db_path)
 
     if args.cmd == "init":
-        token = issue_token(db, "main-pc")
+        token = issue_token(db, args.name)
+        if args.json:
+            import json
+
+            print(json.dumps({"token": token, "data_dir": str(settings.data_dir)}))
+            return 0
         print("AURA 초기화 완료.")
         print(f"데이터 위치: {settings.data_dir}")
         print("\n이 PC용 접근 토큰 (다시 표시되지 않으니 안전하게 보관하세요):\n")
         print(f"  {token}\n")
+        return 0
+
+    if args.cmd == "index":
+        from .files import FileIndex
+
+        fi = FileIndex(db)
+        fi.add_root(args.path)
+        print("색인 중…", fi.scan(), fi.stats()["files"], "개 파일")
         return 0
 
     if args.cmd == "pair":
@@ -54,7 +81,8 @@ def main(argv: list[str] | None = None) -> int:
                 "Tailscale 같은 사설 VPN 또는 HTTPS 리버스 프록시 뒤에서 사용하세요.",
                 file=sys.stderr,
             )
-        uvicorn.run(create_app(settings), host=host, port=port)
+        print(f"AURA 서버 시작: http://{host}:{port}", flush=True)
+        uvicorn.run(create_app(settings), host=host, port=port, log_level=os.environ.get("AURA_LOG", "info"))
         return 0
     return 1
 

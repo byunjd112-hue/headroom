@@ -1,0 +1,17 @@
+{
+  "appId": "com.aura.assistant",
+  "appName": "AURA",
+  "webDir": "www",
+  "backgroundColor": "#05060f",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "LocalNotifications": { "iconColor": "#3EF0FF" }
+  }
+}

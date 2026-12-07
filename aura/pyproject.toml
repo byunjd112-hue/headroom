@@ -1,6 +1,6 @@
 [project]
 name = "aura-assistant"
-version = "0.1.0"
+version = "0.2.0"
 description = "AURA — 나만의 학습형 개인 AI 비서 (PC·휴대폰·장치 연동, 승인 기반 자동화)"
 requires-python = ">=3.10"
 dependencies = [
@@ -11,6 +11,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+mcp = ["mcp>=1.10"]          # Claude Desktop / Claude Code 연동
+pdf = ["pypdf>=4"]           # PC 색인에서 PDF 읽기
+push = ["pywebpush>=2"]      # 웹 푸시 알림 (HTTPS 접속 필요)
+all = ["mcp>=1.10", "pypdf>=4", "pywebpush>=2"]
 
 [project.scripts]
 aura = "aura.__main__:main"

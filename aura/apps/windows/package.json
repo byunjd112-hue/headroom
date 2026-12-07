@@ -1,0 +1,58 @@
+{
+  "name": "aura-desktop",
+  "productName": "AURA",
+  "version": "0.2.0",
+  "description": "AURA 개인 AI 비서 — 윈도우 앱",
+  "main": "main.js",
+  "private": true,
+  "author": "AURA",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "build": {
+    "appId": "com.aura.assistant",
+    "productName": "AURA",
+    "icon": "build/icon.png",
+    "files": [
+      "main.js",
+      "preload.js",
+      "settings.html",
+      "settings.js",
+      "settings-preload.js",
+      "build/icon.png",
+      "node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "server-dist/aura-server",
+        "to": "server",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "AURA",
+      "artifactName": "AURA-Setup-${version}.exe"
+    },
+    "publish": {
+      "provider": "generic",
+      "url": "https://github.com/OWNER/REPO/releases/download/aura-latest"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  }
+}

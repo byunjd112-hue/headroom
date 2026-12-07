@@ -20,6 +20,10 @@
   <h1 class="logo">A U R A</h1>
   <p class="sub">PERSONAL INTELLIGENCE</p>
   <div class="panel glass">
+    <div id="server-field" class="hidden">
+      <label>AURA 서버 주소</label>
+      <input id="server-url" inputmode="url" placeholder="http://100.x.x.x:8787 또는 https://내pc.ts.net">
+    </div>
     <label>기기 연결 코드 (6자리)</label>
     <input id="pair-code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">
     <label>이 기기 이름</label>
@@ -92,6 +96,12 @@
 
     <section id="view-memory" class="view">
       <h2 class="title">학습된 기억</h2>
+      <div class="glass stack">
+        <h3>자기 성찰 · 자동 업그레이드</h3>
+        <p class="hint">AURA는 하루 한 번 최근 대화·피드백·실패를 돌아보고 스스로 학습하며, 자동화와 새 기능을 제안합니다.</p>
+        <div id="reflect-summary" class="hint"></div>
+        <button id="reflect-btn" class="btn primary">지금 학습 정리</button>
+      </div>
       <form id="memory-form" class="row glass">
         <input id="memory-input" placeholder="AURA에게 직접 알려줄 것 (예: 나는 아침형 인간이다)">
         <select id="memory-kind"><option value="fact">사실</option><option value="preference">선호</option><option value="procedure">절차</option><option value="goal">목표</option></select>
@@ -122,6 +132,19 @@
         <button class="btn primary">장치 등록</button>
       </form>
       <div id="device-list" class="cards"></div>
+      <h3>PC 자료 색인</h3>
+      <p class="hint">지정한 폴더의 문서를 AURA(와 연결된 Claude)가 검색할 수 있습니다. 경로는 AURA 서버가 돌아가는 PC 기준입니다. 비밀 파일(.env, 키, 비밀번호 파일)은 자동 제외됩니다.</p>
+      <form id="index-form" class="row glass">
+        <input id="index-path" placeholder="예: C:\Users\나\Documents 또는 /home/나/문서">
+        <button class="btn primary">폴더 추가</button>
+        <button type="button" id="index-rescan" class="btn">지금 다시 색인</button>
+      </form>
+      <div id="index-list" class="cards"></div>
+      <form id="index-search-form" class="row glass">
+        <input id="index-q" placeholder="PC 자료 검색 테스트">
+        <button class="btn">검색</button>
+      </form>
+      <div id="index-results" class="cards"></div>
     </section>
 
     <section id="view-skills" class="view">
@@ -138,6 +161,8 @@
         <button id="gen-code" class="btn primary">연결 코드 생성</button>
         <div id="pair-display" class="code-display"></div>
       </div>
+      <h3>연동 · 알림</h3>
+      <div id="integration-list" class="cards"></div>
       <h3>연결된 기기</h3>
       <div id="token-list" class="cards"></div>
       <h3>감사 로그</h3>

@@ -1,0 +1,166 @@
+name: AURA Apps (Windows + Android)
+
+# 자동 빌드: aura/ 가 바뀔 때마다 윈도우 설치파일과 안드로이드 APK를 만든다 (Actions 탭 → Artifacts).
+# 릴리스: Actions 탭에서 "Run workflow" → release 체크 → GitHub Releases에 게시되고,
+#         설치된 윈도우 앱은 'aura-latest' 릴리스를 보고 자동 업데이트된다.
+
+on:
+  push:
+    paths: ["aura/**", ".github/workflows/aura-apps.yml"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "GitHub Releases에 게시 (윈도우 앱 자동 업데이트 포함)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aura-apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        # major.minor는 package.json, patch는 실행 번호 → 릴리스마다 버전이 항상 증가 (자동 업데이트 조건)
+        run: |
+          base=$(node -p "require('./aura/apps/windows/package.json').version.split('.').slice(0,2).join('.')")
+          echo "version=${base}.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Windows installer
+    needs: version
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build standalone AURA server (no Python needed on user PC)
+        working-directory: aura
+        run: |
+          pip install '.[mcp,pdf]' pyinstaller
+          pyinstaller --noconfirm --onedir --name aura-server \
+            --distpath apps/windows/server-dist \
+            --collect-data aura --collect-submodules aura --collect-submodules uvicorn \
+            --collect-submodules mcp.server --collect-submodules mcp.shared \
+            --copy-metadata mcp --copy-metadata anthropic \
+            packaging/aura_server.py
+      - name: Smoke test packaged server
+        working-directory: aura/apps/windows/server-dist/aura-server
+        env:
+          AURA_DATA_DIR: ${{ runner.temp }}/aura-smoke
+        run: |
+          ./aura-server.exe init --json --name ci
+          ./aura-server.exe serve > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8787/api/health && break
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:8787/api/health
+          curl -sf -o /dev/null http://127.0.0.1:8787/static/app.js
+          taskkill //F //IM aura-server.exe || true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: aura/apps/windows/package-lock.json
+      - name: Build installer
+        working-directory: aura/apps/windows
+        run: |
+          npm ci
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npx electron-builder --win nsis --publish never \
+            -c.publish.url="https://github.com/${{ github.repository }}/releases/download/aura-latest"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aura-windows
+          path: |
+            aura/apps/windows/dist/*.exe
+            aura/apps/windows/dist/*.blockmap
+            aura/apps/windows/dist/latest.yml
+          if-no-files-found: error
+
+  android:
+    name: Android APK
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    defaults:
+      run:
+        working-directory: aura/apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: aura/apps/mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Create Android project
+        run: |
+          npm ci
+          npm run copy-web
+          npx cap add android
+          # 사설 VPN(Tailscale) 안의 http 서버 주소 허용 (WireGuard로 이미 암호화됨)
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          npx @capacitor/assets generate --android --iconBackgroundColor '#05060f' --splashBackgroundColor '#05060f' || echo "icon generation skipped"
+          npx cap sync android
+      - name: Set version
+        run: |
+          code=${{ github.run_number }}
+          sed -i "s/versionCode [0-9]*/versionCode $code/; s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" android/app/build.gradle
+      - name: Build APK
+        working-directory: aura/apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          mkdir -p ../dist && cp app/build/outputs/apk/debug/app-debug.apk "../dist/AURA-${VERSION}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aura-android
+          path: aura/apps/mobile/dist/*.apk
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    needs: [version, windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Versioned release
+        run: |
+          gh release create "aura-v${VERSION}" out/* --target "${{ github.sha }}" \
+            --title "AURA ${VERSION}" \
+            --notes "윈도우: AURA-Setup-${VERSION}.exe 설치 · 안드로이드: AURA-${VERSION}.apk 설치 (출처를 알 수 없는 앱 허용 필요)"
+      - name: Rolling 'aura-latest' release (Windows auto-update feed)
+        run: |
+          gh release view aura-latest >/dev/null 2>&1 || \
+            gh release create aura-latest --title "AURA (최신)" --notes "자동 업데이트용 최신 빌드" --target "${{ github.sha }}" --latest=false
+          gh release upload aura-latest out/* --clobber

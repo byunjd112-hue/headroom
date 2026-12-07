@@ -3,13 +3,15 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import os
 import threading
 import time
 from datetime import datetime
 
 from . import schedule as sched
-from .brain import Brain
+from .brain import Brain, reflect
 
 log = logging.getLogger("aura.automation")
 
@@ -45,7 +47,22 @@ class Scheduler:
         for a in due:
             ran.append(a["id"])
             self.run_one(a, now)
+        self.maybe_reflect(now)
         return ran
+
+    def maybe_reflect(self, now: float) -> None:
+        """하루 한 번 자기 성찰 (AURA_REFLECT=0 이면 끔)."""
+        if os.environ.get("AURA_REFLECT", "1") == "0":
+            return
+        last = json.loads(self.db.kv_get("last_reflect") or "{}").get("at", 0)
+        attempt = float(self.db.kv_get("last_reflect_attempt") or 0)
+        if now - max(last, attempt) < 24 * 3600:
+            return
+        self.db.kv_set("last_reflect_attempt", str(now))
+        try:
+            reflect(self.brain)
+        except Exception:
+            log.exception("reflection failed")
 
     def run_one(self, a: dict, now: float | None = None) -> str:
         now = now or time.time()
