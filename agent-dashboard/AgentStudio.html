@@ -1717,8 +1717,8 @@ function docxBuild(blocks,f){
     else if(b.t==='p')B.push(para(fnRuns(b.text,{b:b.b,c:b.c}),{jc:b.jc,body:1}));
     else if(b.t==='li')B.push(para(fnRuns(b.text),{body:1,ind:360+(b.lv||0)*360,hang:300,after:3}));
     else if(b.t==='note')B.push(para(run(b.text,{sz:sp.body-.5}),{shd:b.kind==='warn'?'FFF3E6':'F1F4FF',bdr:b.kind==='warn'?'F08C2E':'4C7CF0',after:8,ind:120,body:1}));
-    else if(b.t==='table'){const rows=b.rows||[],cols=Math.max(...rows.map(r=>r.length),1),gw=Math.floor(9000/cols),bd=['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="4" w:space="0" w:color="BFC3D1"/>`).join('');
-      B.push(`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${bd}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${('<w:gridCol w:w="'+gw+'"/>').repeat(cols)}</w:tblGrid>${rows.map((r,i)=>{const hd=i===0&&b.header!==false;return `<w:tr>${hd?'<w:trPr><w:tblHeader/></w:trPr>':''}${Array.from({length:cols},(_,j)=>`<w:tc><w:tcPr><w:tcW w:w="${gw}" w:type="dxa"/>${hd?`<w:shd w:val="clear" w:color="auto" w:fill="${sp.main}"/>`:''}</w:tcPr>${para(run(r[j]==null?'':r[j],{sz:sp.body-1,b:hd,c:hd?onBg(sp.main,sp):null}),{after:0,line:240})}</w:tc>`).join('')}</w:tr>`}).join('')}</w:tbl>`,para('',{after:4}))}
+    else if(b.t==='table'){const rows=b.rows||[],cols=Math.max(...rows.map(r=>r.length),1),gw=Math.floor(9000/cols),bd=['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="${sp.tb?sp.tb.sz:4}" w:space="0" w:color="${sp.tb?sp.tb.bd:'BFC3D1'}"/>`).join('');
+      B.push(`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${bd}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${('<w:gridCol w:w="'+gw+'"/>').repeat(cols)}</w:tblGrid>${rows.map((r,i)=>{const hd=i===0&&b.header!==false;return `<w:tr>${hd?'<w:trPr><w:tblHeader/></w:trPr>':''}${Array.from({length:cols},(_,j)=>`<w:tc><w:tcPr><w:tcW w:w="${gw}" w:type="dxa"/>${hd?`<w:shd w:val="clear" w:color="auto" w:fill="${sp.tb?sp.tb.head:sp.main}"/>`:(sp.tb&&sp.tb.stripe&&i%2===0?`<w:shd w:val="clear" w:color="auto" w:fill="${sp.tb.stripe}"/>`:'')}</w:tcPr>${para(run(r[j]==null?'':r[j],{sz:sp.body-1,b:hd,c:hd?(sp.tb?(sp.tb.headTxt||onBg(sp.tb.head,sp)):onBg(sp.main,sp)):null}),{after:0,line:sp.tb?sp.tb.line:240,jc:sp.tb?tbJc(sp,hd,r[j]):null})}</w:tc>`).join('')}</w:tr>`}).join('')}</w:tbl>`,para('',{after:4}))}
     else if(b.t==='img'){const d=dataBytes(b.src);if(!d)continue;const i=media.length+1,ext=/png/.test(d.type)?'png':'jpeg';media.push({name:'image'+i+'.'+ext,bytes:d.bytes});
       const wmm=Math.min(b.mm||160,210-sp.ml-sp.mr),cx=Math.round(wmm*36000),cy=Math.round(cx*(b.h||9)/(b.w||16)),id=pid++;
       B.push(`<w:p><w:pPr><w:keepNext/><w:spacing w:before="80" w:after="40"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="그림 ${id}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${i}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg${i}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln w="6350"><a:solidFill><a:srgbClr val="D5D8E3"/></a:solidFill></a:ln></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`);
@@ -1751,9 +1751,9 @@ function pptxBuild(slides,f){
   let SFN=[];const pRuns=p=>String(cleanTxt(p.text,sp.R)).split(FNRE).map((x,i)=>{if(i%2){SFN.push(x);return `<a:r><a:rPr lang="ko-KR" sz="${Math.round(p.sz*100)}" baseline="30000" b="1" dirty="0"><a:solidFill><a:srgbClr val="${sp.fn.color}"/></a:solidFill><a:latin typeface="${font}"/><a:ea typeface="${font}"/></a:rPr><a:t>${xe(fnMark(sp.fn.style,SFN.length))}</a:t></a:r>`}return x?`<a:r>${rp(p.sz,p)}<a:t>${xe(x)}</a:t></a:r>`:''}).join('');
   let sid=2;const box=(x,y,w,h,paras,o={})=>`<p:sp><p:nvSpPr><p:cNvPr id="${sid++}" name="Text ${sid}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="${o.geom||'rect'}"><a:avLst/></a:prstGeom>${o.fill?`<a:solidFill><a:srgbClr val="${o.fill}"/></a:solidFill>`:'<a:noFill/>'}${o.ln?`<a:ln w="12700"><a:solidFill><a:srgbClr val="${o.ln}"/></a:solidFill><a:prstDash val="dash"/></a:ln>`:''}</p:spPr><p:txBody><a:bodyPr wrap="square" lIns="91440" rIns="91440" tIns="45720" bIns="45720" anchor="${o.anchor||'t'}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${paras.map(p=>`<a:p><a:pPr algn="${o.algn||'l'}"><a:spcBef><a:spcPts val="${p.gap||600}"/></a:spcBef></a:pPr>${pRuns(p)}</a:p>`).join('')||'<a:p><a:endParaRPr lang="ko-KR"/></a:p>'}</p:txBody></p:sp>`;
   const slideXml=(s,i)=>{sid=2;SFN=[];let rels='',body='';const isCover=s.cover;
-    body+=box(0,0,W,isCover?H:E(6),[],{fill:sp.main});
+    body+=pptBand41(sp,isCover,W,H,E,box);
     if(isCover){body+=box(E(60),E(170),W-E(120),E(110),[{text:s.title,sz:40,b:1,c:onBg(sp.main,sp)}]);body+=box(E(60),E(285),W-E(120),E(80),(s.bullets||[]).map(t=>({text:t,sz:18,c:onBg(sp.main,sp)})));body+=box(E(60),E(240),E(120),E(6),[],{fill:sp.accent})}
-    else{body+=box(E(48),E(28),W-E(96),E(60),[{text:s.title,sz:28,b:1,c:sp.main}],{anchor:'b'});body+=box(E(48),E(92),E(80),E(4),[],{fill:sp.accent});
+    else{body+=box(E(48),E(28),W-E(96),E(60),[{text:s.title,sz:28,b:1,c:sp.pp&&sp.pp.bar==='thick'?onBg(sp.main,sp):sp.main}],{anchor:'b'});body+=box(E(48),E(92),E(80),E(4),[],{fill:sp.accent});
       const hasImg=s.img||s.photo,bw=hasImg?E(430):W-E(96);
       body+=box(E(48),E(110),bw,H-E(170),(s.bullets||[]).map(t=>({text:'• '+t,sz:18,gap:900,c:sp.text})));
       if(s.img){const d=dataBytes(s.img);if(d){const k=media.length+1,ext=/png/.test(d.type)?'png':'jpeg';media.push({name:'image'+k+'.'+ext,bytes:d.bytes});rels+=`<Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${k}.${ext}"/>`;
@@ -1814,7 +1814,7 @@ function sampleSpec(a){
   const st=sp.R.bodyOnly?[]:lines(a.steps);if(st.length)blocks.push({t:'h1',text:'참고: 이 에이전트가 일하는 순서'},...st.map((x,i)=>({t:'li',text:(i+1)+'. '+x})));
   return{kind:'docx',f,blocks};
 }
-function blocksHtml(blocks,sp){const FNh=[],C=t=>fnSup(cleanTxt(t,sp.R),sp,FNh),fw=sp.R.noBold?'font-weight:400;':'';return blocks.map(b=>{const h=C;return b.t==='cover'?coverHtml(sp,b.title):b.t==='title'?`<h1 style="color:#${sp.main};font-size:${sp.h1+4}pt;margin:0 0 2px">${h(b.text)}</h1>`:b.t==='sub'?`<div style="color:#7a7f94;margin-bottom:10px">${h(b.text)}</div>`:b.t==='h1'?`<h2 style="color:#${sp.main};font-size:${sp.h2}pt;margin:14px 0 6px">${h(b.text)}</h2>`:b.t==='h2'?`<h3 style="color:#${sp.main};font-size:${sp.h3}pt;margin:10px 0 4px">${h(b.text)}</h3>`:b.t==='li'?`<div style="padding-left:18px;text-indent:-12px">${h(b.text)}</div>`:b.t==='note'?`<div style="background:#f1f4ff;border-left:4px solid #4c7cf0;padding:8px 10px;margin:8px 0;font-size:.95em">${h(b.text)}</div>`:b.t==='table'?`<table style="margin:6px 0 10px">${b.rows.map((r,i)=>`<tr>${r.map(c=>i?`<td>${h(c)}</td>`:`<th style="background:#${sp.main}">${h(c)}</th>`).join('')}</tr>`).join('')}</table>`:b.t==='img'?`<figure style="margin:10px 0;text-align:center"><img src="${b.src}" style="max-width:100%;border:1px solid #ddd;border-radius:6px"><figcaption class="sm mut">${h(b.cap||'')}</figcaption></figure>`:`<p style="margin:4px 0">${h(b.text)}</p>`}).join('').replace(/<(h1|h2|h3|th) style="/g,'<$1 style="'+fw)+fnFoot(FNh,sp)}
+function blocksHtml(blocks,sp){const FNh=[],C=t=>fnSup(cleanTxt(t,sp.R),sp,FNh),fw=sp.R.noBold?'font-weight:400;':'';return blocks.map(b=>{const h=C;return b.t==='cover'?coverHtml(sp,b.title):b.t==='title'?`<h1 style="color:#${sp.main};font-size:${sp.h1+4}pt;margin:0 0 2px">${h(b.text)}</h1>`:b.t==='sub'?`<div style="color:#7a7f94;margin-bottom:10px">${h(b.text)}</div>`:b.t==='h1'?`<h2 style="color:#${sp.main};font-size:${sp.h2}pt;margin:14px 0 6px">${h(b.text)}</h2>`:b.t==='h2'?`<h3 style="color:#${sp.main};font-size:${sp.h3}pt;margin:10px 0 4px">${h(b.text)}</h3>`:b.t==='li'?`<div style="padding-left:18px;text-indent:-12px">${h(b.text)}</div>`:b.t==='note'?`<div style="background:#f1f4ff;border-left:4px solid #4c7cf0;padding:8px 10px;margin:8px 0;font-size:.95em">${h(b.text)}</div>`:b.t==='table'?`<table style="margin:6px 0 10px;border-collapse:collapse">${b.rows.map((r,i)=>`<tr>${r.map(c=>i?`<td style="${tbCss(sp,0,c,i)}">${h(c)}</td>`:`<th style="background:#${sp.tb?sp.tb.head:sp.main};${tbCss(sp,1,c,0)}">${h(c)}</th>`).join('')}</tr>`).join('')}</table>`:b.t==='img'?`<figure style="margin:10px 0;text-align:center"><img src="${b.src}" style="max-width:100%;border:1px solid #ddd;border-radius:6px"><figcaption class="sm mut">${h(b.cap||'')}</figcaption></figure>`:`<p style="margin:4px 0">${h(b.text)}</p>`}).join('').replace(/<(h1|h2|h3|th) style="/g,'<$1 style="'+fw)+fnFoot(FNh,sp)}
 function slidesHtml(slides,sp){const esc=t=>fnSup(cleanTxt(t,sp.R),sp,[]);return (h=>`<div class="sld-wrap">${slides.map((s,i)=>`<div class="sld${s.cover?' cv':''}" style="${s.cover?'background:#'+sp.main:''}"><div class="sld-bar" style="background:#${sp.main}"></div><b style="color:#${s.cover?onBg(sp.main,sp):sp.main};${sp.R.noBold?'font-weight:400':''}">${h(s.title)}</b><div class="sld-b">${(s.bullets||[]).map(t=>`<div>${s.cover?'':'• '}${h(t)}</div>`).join('')}</div>${s.photo?'<div class="sld-ph">📷 실사 사진 자리</div>':''}${s.cover?'':(s.bullets||[]).filter(t=>FNRE.test(t)).map((t,k)=>`<div class="sld-fn" style="color:#${sp.text}">${fnMark(sp.fn.style,k+1)} ${h(t.match(FNRE)[1])}</div>`).join('')}${s.cover?'':`<div class="sld-f">${footHtml(sp,i+1,slides.length)}</div>`}</div>`).join('')}</div>`)(esc)}
 function sampleFile(a){const s=sampleSpec(a),sp=fmtSpec(s.f);return s.kind==='pptx'?{name:fmtFile(sp,a.title+'_샘플','pptx'),blob:pptxBuild(s.slides,s.f)}:{name:fmtFile(sp,a.title+'_샘플','docx'),blob:docxBuild(s.blocks,s.f)}}
 const samplePrompt=a=>`${a.name} 에이전트로 샘플 결과물을 하나 만들어줘.\n- 주제: (예시) 이번 달 업무 현황\n- 내용은 예시 데이터로 채우고, 파일 첫 줄에 "샘플"이라고 표시해줘\n- 결과 파일은 samples/ 폴더에 저장하고, 끝나면 결과 보고해줘`;
@@ -2024,7 +2024,7 @@ function pptFoot(sp,n,N,E,W,H,box,sidRef){let x='',rel='';const pw=E(140),txt=pa
   return{x,rel}}
 
 /* ---------- 미리보기 ---------- */
-const footHtml=(sp,n,N)=>{const lg=sp.logo?`<img src="${sp.logo.src}" alt="로고">`:'',pg=`<span>${h(pageTxt(sp.pageNum,n,N))}</span>`;return `<div class="ftp ${sp.logo?sp.logoPos:'none'}">${sp.logo?(sp.logoPos==='left'?lg+pg:pg+lg):pg}</div>`};
+const footHtml=(sp,n,N)=>{const lg=sp.logo?`<img src="${sp.logo.src}" alt="로고">`:'',pg=`<span>${h(pageTxt(sp.pageNum,n,N))}</span>`;return `<div class="ftp ${sp.logo?sp.logoPos:'none'}" style="${sp.fl&&sp.fl.on?`border-top:${sp.fl.dbl?'3px double':Math.max(1,Math.round(sp.fl.pt*1.333))+'px solid'} #${sp.fl.c};padding-top:6px`:''}">${sp.logo?(sp.logoPos==='left'?lg+pg:pg+lg):pg}</div>`};
 function coverHtml(sp,title){return `<div class="cvp"><div class="cvp-t" style="color:#${sp.main};${sp.R.noBold?'font-weight:400':''}">${h(cleanTxt(title,sp.R))}</div><div class="cvp-l">${coverLines(sp).map(l=>`<div>${h(l)}</div>`).join('')}</div></div>`}
 
 /* ---------- 팝업 서식 선택 ---------- */
@@ -4958,7 +4958,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev29';
+const APP_REV='Rev30';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- ext37: 결과 자동 돌려받기 (PC 실행 결과가 대시보드로 바로 돌아옴) ---------- */
@@ -5114,6 +5114,82 @@ let stClickT=0;document.addEventListener('click',()=>{stClickT=Date.now()},true)
 const _newDlg40=newDlg;newDlg=function(){if(isSimple()&&Date.now()-stClickT>1500){S.meta.seenVer=NEW_VER;save();return}return _newDlg40.apply(this,arguments)};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if((!o||!o.meta||o.meta.simple!==false)&&!location.hash.slice(1))view='studio'}catch(e){}
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='문서 작업실'))NEW_LIST.splice(0,0,['📄','문서 작업실','실제 문서 모양을 크게 보면서 옆에서 글꼴, 여백, 색, 표기 규칙을 고쳐요. 바꾸면 바로 보여요.',"go('studio')"]);
+
+/* ---------- ext41: 표, 쪽 맨 아래 줄, PPT 디자인 세부 설정과 회사 양식 가져오기 ---------- */
+const TB_DEF={tblHead:'주 색과 같게',tblHeadText:'자동 (바탕에 맞춰)',tblBorder:'#BFC3D1',tblBorderW:'0.5pt 가늘게',tblAlign:'머리 가운데, 내용 왼쪽, 숫자 오른쪽',tblLine:'표 안 줄간격 100%',tblStripe:'없음',footLine:'없음',footLineColor:'주 색과 같게',pptBar:'위쪽 얇은 띠',pptBg:'#FFFFFF'};
+FF.splice(FF.findIndex(x=>x[0]==='pptRatio'),0,['tblHead','표 머리 색'],['tblHeadText','표 머리 글자색'],['tblBorder','표 테두리 색'],['tblBorderW','표 테두리 굵기'],['tblAlign','표 칸 글자 위치'],['tblLine','표 안 줄간격'],['tblStripe','표 줄무늬'],['footLine','쪽 맨 아래 줄'],['footLineColor','맨 아래 줄 색']);
+FF.splice(FF.findIndex(x=>x[0]==='pptRatio')+1,0,['pptBar','PPT 제목 띠'],['pptBg','PPT 바탕색']);
+Object.assign(PICK,{tblHead:['color'],tblBorder:['color'],footLineColor:['color'],pptBg:['color'],
+ tblHeadText:['list',['자동 (바탕에 맞춰)','#FFFFFF 흰색','#000000 검정','#2F3447 진회색']],
+ tblBorderW:['list',['0.25pt 아주 가늘게','0.5pt 가늘게','0.75pt 보통','1pt 굵게','1.5pt 아주 굵게']],
+ tblAlign:['list',['머리 가운데, 내용 왼쪽, 숫자 오른쪽','머리 가운데, 내용 가운데, 숫자 오른쪽','모두 가운데','모두 왼쪽']],
+ tblLine:['list',['표 안 줄간격 100%','표 안 줄간격 115%','표 안 줄간격 130%','표 안 줄간격 150%']],
+ tblStripe:['list',['없음','#F4F6FA 연회색','#EEF3FB 연파랑','#FFF6F9 연분홍','#F3FAF4 연초록']],
+ footLine:['list',['없음','가는 줄 0.5pt','보통 줄 1pt','굵은 줄 1.5pt','두 줄']],
+ pptBar:['list',['위쪽 얇은 띠','위쪽 굵은 띠 (제목이 띠 안에)','왼쪽 띠','띠 없음']]});
+FORMATS0.forEach(f=>Object.entries(TB_DEF).forEach(([k,v])=>{if(f[k]==null)f[k]=v}));
+setTimeout(()=>{try{let c=0;S.formats.forEach(f=>Object.entries(TB_DEF).forEach(([k,v])=>{if(f[k]==null){f[k]=v;c++}}));if(c)save()}catch(e){}},0);
+const hx6=v=>(String(v==null?'':v).match(/#?([0-9a-f]{6})\b/i)||[])[1];
+const _fmtSpec41=fmtSpec;fmtSpec=function(f){const sp=_fmtSpec41.apply(this,arguments),g=k=>f&&f[k]!=null?String(f[k]):TB_DEF[k];
+ const al=g('tblAlign'),pt=parseFloat(g('tblBorderW'))||0.5,ln=parseFloat((g('tblLine').match(/(\d{2,3})\s*%/)||[])[1])||100,fl=g('footLine');
+ sp.tb={head:(hx6(g('tblHead'))||sp.main).toUpperCase(),headTxt:(hx6(g('tblHeadText'))||'').toUpperCase(),bd:(hx6(g('tblBorder'))||'BFC3D1').toUpperCase(),pt,sz:Math.max(2,Math.round(pt*8)),
+  hal:/모두 왼쪽/.test(al)?'left':'center',al:/모두 가운데|내용 가운데/.test(al)?'center':'left',numR:/숫자 오른쪽/.test(al),line:Math.round(ln*2.4),stripe:(hx6(g('tblStripe'))||'').toUpperCase()};
+ sp.fl={on:!!fl&&!/없음/.test(fl),dbl:/두 줄/.test(fl),pt:parseFloat((fl.match(/([\d.]+)\s*pt/)||[])[1])||0.75,c:(hx6(g('footLineColor'))||sp.main).toUpperCase()};
+ const b=g('pptBar');sp.pp={bar:/굵은/.test(b)?'thick':/왼쪽/.test(b)?'left':/없음/.test(b)?'none':'thin',bg:(hx6(g('pptBg'))||'FFFFFF').toUpperCase()};return sp};
+const TB_NUM=/^[\s\d.,%+\-▲▼△▽$₩()억만천원배건명개월일년~/]+$/;
+function tbJc(sp,hd,v){if(hd)return sp.tb.hal;if(sp.tb.numR&&TB_NUM.test(String(v==null?'':v))&&/\d/.test(String(v)))return 'right';return sp.tb.al}
+function tbCss(sp,hd,c,i){const t=sp.tb;if(!t)return '';return `text-align:${tbJc(sp,hd,c)};border:${Math.max(1,Math.round(t.pt*1.333))}px solid #${t.bd};padding:${Math.round(3*t.line/240)}px 8px;line-height:${(t.line/240*1.2).toFixed(2)};${hd?'color:#'+(t.headTxt||onBg(t.head,sp))+';':''}${!hd&&t.stripe&&i%2===0?'background:#'+t.stripe+';':''}`}
+/* Word 바닥글 위 가로줄 */
+const _docxFooter41=docxFooter;docxFooter=function(sp){const r=_docxFooter41.apply(this,arguments);if(!sp||!sp.fl||!sp.fl.on||!r||!r.xml||r.xml.includes('<w:sz w:val="4"/></w:rPr></w:pPr></w:p>'))return r;
+ const ln=`<w:p><w:pPr><w:pBdr><w:top w:val="${sp.fl.dbl?'double':'single'}" w:sz="${sp.fl.dbl?6:Math.max(2,Math.round(sp.fl.pt*8))}" w:space="1" w:color="${sp.fl.c}"/></w:pBdr><w:spacing w:before="0" w:after="40"/><w:rPr><w:sz w:val="4"/></w:rPr></w:pPr></w:p>`;
+ r.xml=r.xml.replace(/(<w:ftr\b[^>]*>)/,'$1'+ln);return r};
+/* PPT 띠와 바탕 */
+function pptBand41(sp,cv,W,H,E,box){const p=sp.pp||{bar:'thin',bg:'FFFFFF'};let s='';
+ if(cv)return box(0,0,W,H,[],{fill:sp.main});
+ if(p.bg&&p.bg!=='FFFFFF')s+=box(0,0,W,H,[],{fill:p.bg});
+ if(p.bar==='thin')s+=box(0,0,W,E(6),[],{fill:sp.main});else if(p.bar==='thick')s+=box(0,0,W,E(96),[],{fill:sp.main});else if(p.bar==='left')s+=box(0,0,E(14),H,[],{fill:sp.main});
+ return s}
+const _slidesHtml41=slidesHtml;slidesHtml=function(slides,sp){let x=_slidesHtml41.apply(this,arguments);const p=sp&&sp.pp;if(!p)return x;
+ const bar=p.bar==='thick'?'height:18%':p.bar==='left'?'width:2%;height:100%;right:auto':p.bar==='none'?'display:none':'';
+ x=x.replace(/<div class="sld" style="">/g,`<div class="sld" style="background:#${p.bg}">`);
+ if(bar)x=x.replace(/<div class="sld" style="background:#[0-9A-Fa-f]{6}"><div class="sld-bar" style="background:#([0-9A-Fa-f]{6})"><\/div><b style="color:#[0-9A-Fa-f]{6}/g,(m,c)=>m.replace('<div class="sld-bar" style="','<div class="sld-bar" style="'+bar+';').replace(/<b style="color:#[0-9A-Fa-f]{6}$/,'<b style="position:relative;'+(p.bar==='thick'?'display:block;margin-bottom:4%;':'')+'color:#'+(p.bar==='thick'?onBg(sp.main,sp):sp.main)));
+ return x};
+/* 에이전트 지침 */
+const _fmtBlock41=fmtBlock;fmtBlock=function(f){let s=_fmtBlock41.apply(this,arguments);const sp=fmtSpec(f),t=sp.tb,add=[];
+ if(!s.includes('표 모양'))add.push(`- 표 모양: 머리 행 바탕 #${t.head}, 머리 글자 #${t.headTxt||onBg(t.head,sp)}, 테두리 #${t.bd} ${t.pt}pt, 칸 글자 위치: ${f.tblAlign||TB_DEF.tblAlign}, ${f.tblLine||TB_DEF.tblLine}${t.stripe?', 내용 행은 한 줄 걸러 #'+t.stripe+' 바탕':''}. 머리 행은 쪽이 넘어가면 반복`);
+ if(sp.fl.on&&!s.includes('쪽 맨 아래 줄'))add.push(`- 쪽 맨 아래 줄: 모든 쪽 바닥글 바로 위에 #${sp.fl.c} ${sp.fl.dbl?'두 줄':sp.fl.pt+'pt 가로줄'}을 넣음 (Word는 바닥글 첫 문단의 위쪽 테두리로)`);
+ if(!s.includes('PPT 디자인'))add.push(`- PPT 디자인: 제목 띠 ${f.pptBar||TB_DEF.pptBar}, 바탕 #${sp.pp.bg}, 주 색 #${String(sp.main).toUpperCase()}, 강조 색 #${String(sp.accent).toUpperCase()}. 한 장에 핵심 하나, 글은 3~5줄, 같은 종류 요소는 같은 위치와 크기`);
+ return add.length?s+'\n'+add.join('\n'):s};
+/* 사례 문서에서 표, 바닥글 줄 찾기 */
+const _deepDocx41=deepDocx;deepDocx=async function(z,r){const D=await _deepDocx41.apply(this,arguments);try{const doc=await zipText(z,'word/document.xml'),F=r.fields,tb=(doc.match(/<w:tbl>[\s\S]*?<\/w:tbl>/)||[])[0];
+ if(tb){const tr=(tb.match(/<w:tr\b[\s\S]*?<\/w:tr>/g)||[]),h0=tr[0]||'',fill=(h0.match(/<w:shd [^>]*w:fill="([0-9A-Fa-f]{6})"/)||[])[1],bd=(tb.match(/<w:(?:top|insideH|bottom)\b[^>]*w:val="(?!nil|none)[a-z]+"[^>]*>/)||[])[0]||'',bc=(bd.match(/w:color="([0-9A-Fa-f]{6})"/)||[])[1],bs=+((bd.match(/w:sz="(\d+)"/)||[])[1]||0),
+  hc=(h0.match(/<w:color w:val="([0-9A-Fa-f]{6})"/)||[])[1],hj=(h0.match(/<w:jc w:val="(\w+)"/)||[])[1],bj=((tr[1]||'').match(/<w:jc w:val="(\w+)"/)||[])[1],st=(tr[2]||'').match(/<w:shd [^>]*w:fill="([0-9A-Fa-f]{6})"/);
+  if(fill&&!F.tblHead)F.tblHead='#'+fill.toUpperCase();if(hc&&!F.tblHeadText)F.tblHeadText='#'+hc.toUpperCase();if(bc&&!F.tblBorder)F.tblBorder='#'+bc.toUpperCase();
+  if(bs&&!F.tblBorderW){const pt=bs/8;F.tblBorderW=(pt<=.3?'0.25pt 아주 가늘게':pt<=.6?'0.5pt 가늘게':pt<=.85?'0.75pt 보통':pt<=1.2?'1pt 굵게':'1.5pt 아주 굵게')}
+  if((hj||bj)&&!F.tblAlign)F.tblAlign=/center/.test(bj||'')?'머리 가운데, 내용 가운데, 숫자 오른쪽':/center/.test(hj||'')?'머리 가운데, 내용 왼쪽, 숫자 오른쪽':'모두 왼쪽';
+  if(st&&!F.tblStripe&&st[1].toUpperCase()!=='FFFFFF'&&st[1].toUpperCase()!==(fill||'').toUpperCase())F.tblStripe='#'+st[1].toUpperCase();
+  r.ev.push('표 모양: '+[fill&&'머리 #'+fill,bc&&'테두리 #'+bc+' '+(bs/8)+'pt',hj&&'머리 '+hj].filter(Boolean).join(', '))}
+ for(const n of Object.keys(z).filter(k=>/^word\/footer\d*\.xml$/.test(k))){const x=await zipText(z,n),m=x.match(/<w:pBdr>[\s\S]*?<w:top\b[^>]*w:val="(\w+)"[^>]*>/);if(m&&!/nil|none/.test(m[1])&&!F.footLine){const c=(m[0].match(/w:color="([0-9A-Fa-f]{6})"/)||[])[1],sz=+((m[0].match(/w:sz="(\d+)"/)||[])[1]||6);F.footLine=m[1]==='double'?'두 줄':sz/8>=1.3?'굵은 줄 1.5pt':sz/8>=.9?'보통 줄 1pt':'가는 줄 0.5pt';if(c)F.footLineColor='#'+c.toUpperCase();r.ev.push('바닥글 위 줄: '+F.footLine);break}}}catch(e){}
+ return D};
+/* 문서 작업실: 표, 쪽, PPT, 양식 가져오기 */
+const PPT_PAL=[['네이비, 핑크','#2F3447','#F0437F'],['네이비, 오렌지','#1F3A5F','#F28C28'],['진초록, 연두','#1E5631','#8CC63F'],['진파랑, 하늘','#123C69','#3FA7D6'],['차콜, 노랑','#333333','#F2B705'],['보라, 민트','#4B2A7B','#2EC4B6']];
+function stPal(i){const p=PPT_PAL[i];fmtEdit('colorMain',p[1]);fmtEdit('colorAccent',p[2]);render();toast('색 조합: '+p[0])}
+const _vStudio41=vStudio;vStudio=function(){let x=_vStudio41.apply(this,arguments);const f=fmtBy(fmtSel);if(!f)return x;const ppt=stS().doc==='ppt';
+ const imp=`<div class="st-imp" onclick="this.querySelector('input').click()" ondragover="event.preventDefault();this.classList.add('ov')" ondragleave="this.classList.remove('ov')" ondrop="event.preventDefault();this.classList.remove('ov');stImport(event.dataTransfer.files)"><b>📎 회사 양식, 디자인 사례 가져오기</b><span class="sm mut">Word, PPT, 한글, PDF, 스캔, 사진을 끌어다 놓거나 눌러서 고르면 글꼴, 색, 여백, 표 모양을 찾아 이 화면에 채워요</span><input type="file" hidden multiple accept=".docx,.dotx,.pptx,.potx,.hwpx,.hwp,.doc,.ppt,.pdf,image/*" onclick="event.stopPropagation()" onchange="stImport(this.files);this.value=''"></div>`;
+ const tbl=`<div class="st-sec"><b>표</b>${stPick('tblHead','머리 색')}${stPick('tblHeadText','머리 글자')}${stPick('tblBorder','테두리 색')}${stPick('tblBorderW','테두리 굵기')}${stPick('tblAlign','글자 위치')}${stPick('tblLine','줄간격')}${stPick('tblStripe','줄무늬')}</div>`;
+ const foot=`${stPick('footLine','맨 아래 줄')}${sp41(f)?stPick('footLineColor','줄 색'):''}`;
+ const ppts=`<div class="st-sec"><b>색 조합</b><div class="st-pal">${PPT_PAL.map((p,i)=>`<button class="st-pc" title="${p[0]}" onclick="stPal(${i})"><span style="background:${p[1]}"></span><span style="background:${p[2]}"></span></button>`).join('')}</div>${stPick('pptBar','제목 띠')}${stPick('pptBg','바탕색')}</div>
+  <div class="st-sec"><b>디자인 가이드</b><textarea style="width:100%;height:78px;font-size:13px" placeholder="예: 표지는 진한 주 색 바탕, 한 장에 핵심 하나, 사진은 오른쪽 절반" oninput="fmtEdit('designSpec',this.value)">${h(f.designSpec||'')}</textarea><div class="sm mut">에이전트가 PPT를 만들 때 이 가이드를 따라요.</div></div>`;
+ x=x.replace('<div class="st-act">',imp+'<div class="st-act">');
+ if(ppt)x=x.replace('<div class="st-sec"><b>색</b>',ppts+'<div class="st-sec"><b>색</b>');
+ else{x=x.replace('<div class="st-sec"><b>색</b>',tbl+'<div class="st-sec"><b>색</b>');x=x.replace(/(<div class="st-row"><span>로고<\/span>)/,foot+'$1')}
+ return x};
+function sp41(f){return !!f.footLine&&!/없음/.test(f.footLine)}
+function stImport(files){if(!files||!files.length)return;window.__stImp=1;fmtFiles(files)}
+const _frApply41=frApply;frApply=async function(){const back=window.__stImp;window.__stImp=0;const r=await _frApply41.apply(this,arguments);if(back&&!wz.active){go('studio');toast('가져온 양식을 문서에 바로 적용했어요. 오른쪽에서 고쳐 보세요')}return r};
+const _frCancel41=frCancel;frCancel=function(){window.__stImp=0;return _frCancel41.apply(this,arguments)};
+(function(){const st=document.createElement('style');st.textContent=`.st-imp{display:grid;gap:4px;border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;cursor:pointer;background:var(--bg2,#f7f8fc)}.st-imp.ov,.st-imp:hover{border-color:var(--pink,#f0437f)}
+.st-pal{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}.st-pc{display:flex;border:1px solid var(--line);border-radius:8px;padding:3px;background:#fff;cursor:pointer}.st-pc span{width:16px;height:22px;display:block}.st-pc span:first-child{border-radius:4px 0 0 4px}.st-pc span:last-child{border-radius:0 4px 4px 0}`;document.head.appendChild(st)})();
 
 /* ---------- 시작 ---------- */
 load();
