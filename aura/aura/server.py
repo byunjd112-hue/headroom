@@ -1,0 +1,349 @@
+"""AURA 서버: PC에서 실행하고, 휴대폰·태블릿·다른 PC는 브라우저(PWA)로 접속한다."""
+
+from __future__ import annotations
+
+import json
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import schedule as sched
+from .automation import Scheduler
+from .brain import Brain
+from .config import Settings
+from .db import DB, new_id
+from .security import (
+    RateLimiter,
+    create_pairing_code,
+    redeem_pairing_code,
+    verify_token,
+)
+
+STATIC = Path(__file__).parent / "static"
+
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=20000)
+    conversation_id: str | None = None
+
+
+class DecisionIn(BaseModel):
+    approve: bool
+
+
+class MemoryIn(BaseModel):
+    content: str = Field(min_length=1, max_length=2000)
+    kind: str = "fact"
+    importance: int = 3
+
+
+class FeedbackIn(BaseModel):
+    conversation_id: str
+    rating: int
+    note: str = ""
+
+
+class AutomationIn(BaseModel):
+    name: str
+    schedule: str
+    prompt: str
+    enabled: bool = True
+
+
+class DeviceIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    kind: str = Field(pattern="^(webhook|home_assistant)$")
+    url: str | None = None
+    base_url: str | None = None
+    token_env: str | None = None
+    actions: list[str] = []
+
+
+class PairIn(BaseModel):
+    code: str
+    device_name: str = Field(min_length=1, max_length=60)
+
+
+class SkillDecisionIn(BaseModel):
+    status: str = Field(pattern="^(active|rejected|proposed)$")
+
+
+def create_app(settings: Settings | None = None, brain: Brain | None = None, start_scheduler: bool = True):
+    settings = settings or Settings()
+    settings.ensure_dirs()
+    db = brain.db if brain else DB(settings.db_path)
+    brain = brain or Brain(db, settings)
+    scheduler = Scheduler(brain)
+    limiter = RateLimiter(settings.rate_limit_per_minute)
+    pair_limiter = RateLimiter(5)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        if start_scheduler:
+            scheduler.start()
+        yield
+        scheduler.stop()
+
+    app = FastAPI(title="AURA", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.brain = brain
+    app.state.scheduler = scheduler
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        resp = await call_next(request)
+        resp.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+            "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+        )
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["X-Frame-Options"] = "DENY"
+        resp.headers["Referrer-Policy"] = "no-referrer"
+        resp.headers["Permissions-Policy"] = "camera=(), geolocation=(), microphone=(self)"
+        return resp
+
+    def auth(request: Request) -> dict:
+        ip = request.client.host if request.client else "?"
+        header = request.headers.get("authorization", "")
+        token = header[7:] if header.lower().startswith("bearer ") else None
+        row = verify_token(db, token)
+        if not row:
+            db.audit("anonymous", "auth.failed", {"ip": ip, "path": request.url.path})
+            raise HTTPException(401, "인증 필요")
+        if not limiter.allow(row["id"]):
+            raise HTTPException(429, "요청이 너무 많습니다")
+        return row
+
+    # ---------------- 정적 파일 (PWA) ----------------
+    @app.get("/")
+    def index():
+        return FileResponse(STATIC / "index.html")
+
+    @app.get("/sw.js")
+    def sw():
+        return FileResponse(STATIC / "sw.js", media_type="application/javascript")
+
+    @app.get("/manifest.webmanifest")
+    def manifest():
+        return FileResponse(STATIC / "manifest.webmanifest", media_type="application/manifest+json")
+
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    # ---------------- 기기 연결 ----------------
+    @app.post("/api/pair")
+    def pair(body: PairIn, request: Request):
+        ip = request.client.host if request.client else "?"
+        if not pair_limiter.allow(ip):
+            raise HTTPException(429, "잠시 후 다시 시도하세요")
+        token = redeem_pairing_code(db, body.code.strip(), body.device_name)
+        if not token:
+            raise HTTPException(403, "코드가 틀렸거나 만료되었습니다")
+        db.notify("새 기기 연결됨", body.device_name)
+        return {"token": token}
+
+    @app.post("/api/pairing-code")
+    def pairing_code(user=Depends(auth)):
+        return {"code": create_pairing_code(db), "expires_in": 300}
+
+    @app.get("/api/tokens")
+    def tokens(user=Depends(auth)):
+        rows = db.query("SELECT id, name, created, last_used, revoked FROM tokens ORDER BY created")
+        return [{**r, "current": r["id"] == user["id"]} for r in rows]
+
+    @app.delete("/api/tokens/{tid}")
+    def revoke(tid: str, user=Depends(auth)):
+        db.execute("UPDATE tokens SET revoked=1 WHERE id=?", (tid,))
+        db.audit(user["name"], "token.revoked", {"id": tid})
+        return {"ok": True}
+
+    # ---------------- 대화 ----------------
+    @app.get("/api/status")
+    def status(user=Depends(auth)):
+        return {
+            "device": user["name"],
+            "model": settings.model,
+            "memories": db.one("SELECT COUNT(*) n FROM memories")["n"],
+            "automations": db.one("SELECT COUNT(*) n FROM automations WHERE enabled=1")["n"],
+            "devices": db.one("SELECT COUNT(*) n FROM devices")["n"],
+            "pending_approvals": len(brain.pending_approvals()),
+            "unread": db.one("SELECT COUNT(*) n FROM notifications WHERE read=0")["n"],
+        }
+
+    @app.post("/api/chat")
+    def chat(body: ChatIn, user=Depends(auth)):
+        try:
+            return brain.chat(body.conversation_id, body.message, actor=user["name"])
+        except Exception as e:
+            db.audit(user["name"], "chat.error", str(e))
+            raise HTTPException(502, f"AI 호출 실패: {type(e).__name__}: {e}")
+
+    @app.get("/api/conversations")
+    def conversations(user=Depends(auth)):
+        return db.query(
+            "SELECT id, title, updated, pending IS NOT NULL AS waiting FROM conversations "
+            "WHERE id NOT LIKE 'auto-%' ORDER BY updated DESC LIMIT 100"
+        )
+
+    @app.get("/api/conversations/{cid}")
+    def conversation(cid: str, user=Depends(auth)):
+        conv = db.get_conversation(cid)
+        if not conv:
+            raise HTTPException(404)
+        view = []
+        for m in conv["messages"]:
+            if isinstance(m["content"], str):
+                view.append({"role": m["role"], "text": m["content"]})
+                continue
+            texts = [b.get("text", "") for b in m["content"] if b.get("type") == "text"]
+            tools = [b["name"] for b in m["content"] if b.get("type") == "tool_use"]
+            if texts or tools:
+                view.append({"role": m["role"], "text": "\n\n".join(t for t in texts if t), "tools": tools})
+        return {"id": cid, "title": conv["title"], "messages": view,
+                "approvals": brain.pending_approvals(cid)}
+
+    @app.delete("/api/conversations/{cid}")
+    def delete_conversation(cid: str, user=Depends(auth)):
+        db.execute("DELETE FROM conversations WHERE id=?", (cid,))
+        db.execute("UPDATE approvals SET status='cancelled' WHERE conversation_id=? AND status='pending'", (cid,))
+        return {"ok": True}
+
+    # ---------------- 승인 ----------------
+    @app.get("/api/approvals")
+    def approvals(user=Depends(auth)):
+        return brain.pending_approvals()
+
+    @app.post("/api/approvals/{aid}")
+    def decide(aid: str, body: DecisionIn, user=Depends(auth)):
+        try:
+            return brain.resolve(aid, body.approve, actor=user["name"])
+        except KeyError as e:
+            raise HTTPException(404, str(e))
+
+    # ---------------- 기억/학습 ----------------
+    @app.get("/api/memories")
+    def memories(user=Depends(auth)):
+        return brain.memory.all()
+
+    @app.post("/api/memories")
+    def add_memory(body: MemoryIn, user=Depends(auth)):
+        return {"id": brain.memory.add(body.content, body.kind, body.importance)}
+
+    @app.delete("/api/memories/{mid}")
+    def del_memory(mid: str, user=Depends(auth)):
+        return {"ok": brain.memory.delete(mid)}
+
+    @app.post("/api/feedback")
+    def feedback(body: FeedbackIn, user=Depends(auth)):
+        brain.memory.record_feedback(body.conversation_id, body.rating, body.note)
+        return {"ok": True}
+
+    # ---------------- 자동화 ----------------
+    @app.get("/api/automations")
+    def automations(user=Depends(auth)):
+        return db.query("SELECT * FROM automations ORDER BY name")
+
+    @app.post("/api/automations")
+    def add_automation(body: AutomationIn, user=Depends(auth)):
+        try:
+            nxt = sched.next_run(body.schedule).timestamp()
+        except sched.ScheduleError as e:
+            raise HTTPException(400, str(e))
+        aid = new_id()
+        db.execute(
+            "INSERT INTO automations (id, name, schedule, prompt, enabled, next_run) VALUES (?,?,?,?,?,?)",
+            (aid, body.name, body.schedule, body.prompt, int(body.enabled), nxt),
+        )
+        db.audit(user["name"], "automation.created", body.model_dump())
+        return {"id": aid}
+
+    @app.patch("/api/automations/{aid}")
+    def toggle_automation(aid: str, body: dict[str, Any], user=Depends(auth)):
+        if "enabled" in body:
+            db.execute("UPDATE automations SET enabled=? WHERE id=?", (int(bool(body["enabled"])), aid))
+        return {"ok": True}
+
+    @app.delete("/api/automations/{aid}")
+    def del_automation(aid: str, user=Depends(auth)):
+        db.execute("DELETE FROM automations WHERE id=?", (aid,))
+        db.audit(user["name"], "automation.deleted", {"id": aid})
+        return {"ok": True}
+
+    @app.post("/api/automations/{aid}/run")
+    def run_automation(aid: str, user=Depends(auth)):
+        a = db.one("SELECT * FROM automations WHERE id=?", (aid,))
+        if not a:
+            raise HTTPException(404)
+        return {"result": scheduler.run_one(a)}
+
+    # ---------------- 장치 ----------------
+    @app.get("/api/devices")
+    def devices(user=Depends(auth)):
+        rows = db.query("SELECT * FROM devices ORDER BY name")
+        for r in rows:
+            r["config"] = json.loads(r["config"])
+        return rows
+
+    @app.post("/api/devices")
+    def add_device(body: DeviceIn, user=Depends(auth)):
+        cfg = {"actions": body.actions, "token_env": body.token_env}
+        if body.kind == "webhook":
+            if not body.url:
+                raise HTTPException(400, "url 필요")
+            cfg["url"] = body.url
+        else:
+            if not body.base_url:
+                raise HTTPException(400, "base_url 필요")
+            cfg["base_url"] = body.base_url
+        try:
+            db.execute(
+                "INSERT INTO devices (id, name, kind, config, created) VALUES (?,?,?,?,?)",
+                (new_id(), body.name, body.kind, json.dumps(cfg), time.time()),
+            )
+        except Exception:
+            raise HTTPException(409, "같은 이름의 장치가 있습니다")
+        db.audit(user["name"], "device.added", {"name": body.name, "kind": body.kind})
+        return {"ok": True}
+
+    @app.delete("/api/devices/{did}")
+    def del_device(did: str, user=Depends(auth)):
+        db.execute("DELETE FROM devices WHERE id=?", (did,))
+        return {"ok": True}
+
+    # ---------------- 기능(스킬) ----------------
+    @app.get("/api/skills")
+    def skills(user=Depends(auth)):
+        rows = db.query("SELECT * FROM skills ORDER BY created DESC")
+        for r in rows:
+            r["spec"] = json.loads(r["spec"])
+        return rows
+
+    @app.post("/api/skills/{sid}")
+    def decide_skill(sid: str, body: SkillDecisionIn, user=Depends(auth)):
+        db.execute("UPDATE skills SET status=? WHERE id=?", (body.status, sid))
+        db.audit(user["name"], "skill." + body.status, {"id": sid})
+        return {"ok": True}
+
+    # ---------------- 알림/감사 ----------------
+    @app.get("/api/notifications")
+    def notifications(user=Depends(auth)):
+        return db.query("SELECT * FROM notifications ORDER BY created DESC LIMIT 50")
+
+    @app.post("/api/notifications/read")
+    def mark_read(user=Depends(auth)):
+        db.execute("UPDATE notifications SET read=1")
+        return {"ok": True}
+
+    @app.get("/api/audit")
+    def audit(user=Depends(auth)):
+        return db.query("SELECT * FROM audit ORDER BY id DESC LIMIT 200")
+
+    @app.exception_handler(HTTPException)
+    async def http_exc(request: Request, exc: HTTPException):
+        return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
+
+    return app
