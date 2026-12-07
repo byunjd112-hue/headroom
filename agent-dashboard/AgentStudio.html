@@ -4958,7 +4958,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev30';
+const APP_REV='Rev31';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- ext37: 결과 자동 돌려받기 (PC 실행 결과가 대시보드로 바로 돌아옴) ---------- */
@@ -5190,6 +5190,13 @@ const _frApply41=frApply;frApply=async function(){const back=window.__stImp;wind
 const _frCancel41=frCancel;frCancel=function(){window.__stImp=0;return _frCancel41.apply(this,arguments)};
 (function(){const st=document.createElement('style');st.textContent=`.st-imp{display:grid;gap:4px;border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;cursor:pointer;background:var(--bg2,#f7f8fc)}.st-imp.ov,.st-imp:hover{border-color:var(--pink,#f0437f)}
 .st-pal{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}.st-pc{display:flex;border:1px solid var(--line);border-radius:8px;padding:3px;background:#fff;cursor:pointer}.st-pc span{width:16px;height:22px;display:block}.st-pc span:first-child{border-radius:4px 0 0 4px}.st-pc span:last-child{border-radius:0 4px 4px 0}`;document.head.appendChild(st)})();
+
+/* ---------- ext42: 디자인 예시 양식 (버튼 한 번으로 새 양식 만들기) ---------- */
+const DS_PRESET=[{id:'cloud26',name:'2026 클라우드 댄서 + Carbon 표',note:'따뜻한 흰 바탕, 먹색 글자, 모카 강조, 옅은 회색 표',v:{docFont:'맑은 고딕',colorMain:'#2E3A46',colorAccent:'#B08968',textColor:'#2B2B2B',tblHead:'#E0E0E0',tblHeadText:'#000000 검정',tblBorder:'#E0E0E0',tblBorderW:'0.5pt 가늘게',tblAlign:'머리 가운데, 내용 왼쪽, 숫자 오른쪽',tblLine:'표 안 줄간격 130%',tblStripe:'#F4F6FA 연회색',footLine:'가는 줄 0.5pt',footLineColor:'#B08968',pptBar:'왼쪽 띠',pptBg:'#F0EEE9',spacing:'줄간격 160%, 문단 뒤 6pt',
+ designSpec:'바탕은 따뜻한 흰색(#F0EEE9), 글자는 진한 먹색. 강조는 모카 브라운 한 가지만. 표는 옅은 회색 머리와 가는 회색 선, 한 줄 걸러 옅은 바탕. 한 장에 핵심 하나, 여백을 넉넉히'}}];
+function dsUse(id){const d=DS_PRESET.find(x=>x.id===id);if(!d)return;let f=S.formats.find(x=>x._ds===id);if(!f){f=clone(FORMATS0[0]);f.id='f-'+uid();f._ds=id;f.name=d.name;S.formats.push(f)}Object.assign(f,d.v);f.edited=true;fmtSel=f.id;save();render();toast('디자인 예시를 적용했어요: '+d.name)}
+const _vStudio42=vStudio;vStudio=function(){const x=_vStudio42.apply(this,arguments);return x.replace('<div class="st-imp"',`<div class="st-ds">${DS_PRESET.map(d=>`<button class="btn s" title="${h(d.note)}" onclick="dsUse('${d.id}')">✨ 디자인 예시: ${h(d.name)}</button>`).join('')}</div><div class="st-imp"`)};
+(function(){const st=document.createElement('style');st.textContent='.st-ds{display:grid;gap:6px;margin:0 0 8px}.st-ds .btn{width:100%;justify-content:flex-start;text-align:left}';document.head.appendChild(st)})();
 
 /* ---------- 시작 ---------- */
 load();
