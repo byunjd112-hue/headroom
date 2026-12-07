@@ -77,6 +77,10 @@ class PairIn(BaseModel):
     device_name: str = Field(min_length=1, max_length=60)
 
 
+class NeedIn(BaseModel):
+    status: str = Field(pattern="^(done|dismissed)$")
+
+
 class IndexRootIn(BaseModel):
     path: str = Field(min_length=1, max_length=1000)
 
@@ -96,6 +100,21 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
     brain = brain or Brain(db, settings)
     scheduler = Scheduler(brain)
     pusher = Pusher(db, settings.data_dir)
+
+    # 실시간 이벤트: 알림이 생기면 연결된 모든 기기 화면에 즉시 전달
+    subscribers: set = set()  # (이벤트 루프, asyncio.Queue)
+    sub_lock = threading.Lock()
+
+    def broadcast(title: str, body: str) -> None:
+        ev = {"type": "notify", "title": title, "body": body}
+        with sub_lock:
+            for loop, q in list(subscribers):
+                try:
+                    loop.call_soon_threadsafe(q.put_nowait, ev)
+                except RuntimeError:  # 닫힌 루프
+                    pass
+
+    db.listeners.append(broadcast)
     limiter = RateLimiter(settings.rate_limit_per_minute)
     pair_limiter = RateLimiter(5)
 
@@ -202,6 +221,7 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
             "automations": db.one("SELECT COUNT(*) n FROM automations WHERE enabled=1")["n"],
             "devices": db.one("SELECT COUNT(*) n FROM devices")["n"],
             "pending_approvals": len(brain.pending_approvals()),
+            "needs": len(brain.needs.open()),
             "unread": db.one("SELECT COUNT(*) n FROM notifications WHERE read=0")["n"],
         }
 
@@ -296,7 +316,47 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
     @app.post("/api/feedback")
     def feedback(body: FeedbackIn, user=Depends(auth)):
         brain.memory.record_feedback(body.conversation_id, body.rating, body.note)
+        learning = body.rating < 0 and scheduler.reflect_soon()  # 싫어한 응답은 바로 돌아보고 배운다
+        return {"ok": True, "learning": learning}
+
+    # ---------------- AURA의 요청함 ----------------
+    @app.get("/api/needs")
+    def needs(user=Depends(auth)):
+        return brain.needs.open()
+
+    @app.post("/api/needs/{nid}")
+    def resolve_need(nid: str, body: NeedIn, user=Depends(auth)):
+        brain.needs.resolve(nid, body.status)
         return {"ok": True}
+
+    @app.post("/api/needs-check")
+    def needs_check(user=Depends(auth)):
+        return {"opened": brain.needs.run_checks(brain)}
+
+    @app.get("/api/events")
+    async def events(user=Depends(auth)):
+        """실시간 이벤트 스트림 (NDJSON). 20초마다 생존 신호. 연결이 끊기면 즉시 정리된다."""
+        import asyncio
+
+        entry = (asyncio.get_running_loop(), asyncio.Queue())
+        with sub_lock:
+            subscribers.add(entry)
+
+        async def gen():
+            try:
+                yield json.dumps({"type": "hello"}) + "\n"
+                while True:
+                    try:
+                        ev = await asyncio.wait_for(entry[1].get(), timeout=20)
+                    except asyncio.TimeoutError:
+                        ev = {"type": "ping"}
+                    yield json.dumps(ev, ensure_ascii=False) + "\n"
+            finally:
+                with sub_lock:
+                    subscribers.discard(entry)
+
+        return StreamingResponse(gen(), media_type="application/x-ndjson",
+                                 headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
     # ---------------- 자동화 ----------------
     @app.get("/api/automations")

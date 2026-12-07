@@ -48,7 +48,36 @@ class Scheduler:
             ran.append(a["id"])
             self.run_one(a, now)
         self.maybe_reflect(now)
+        self.maybe_check(now)
         return ran
+
+    def maybe_check(self, now: float) -> None:
+        """5분마다 막힌 곳 자동 점검 → 새 요청은 즉시 알림."""
+        if now - getattr(self, "_last_check", 0) < 300:
+            return
+        self._last_check = now
+        try:
+            opened = self.brain.needs.run_checks(self.brain)
+            if opened:
+                self.db.notify("AURA가 도움이 필요해요", " / ".join(opened))
+        except Exception:
+            log.exception("needs check failed")
+
+    def reflect_soon(self) -> bool:
+        """👎 피드백 등으로 바로 배워야 할 때: 1시간에 한 번까지 즉시 성찰."""
+        last = float(self.db.kv_get("last_reflect_attempt") or 0)
+        if time.time() - last < 3600:
+            return False
+        self.db.kv_set("last_reflect_attempt", str(time.time()))
+
+        def run():
+            try:
+                reflect(self.brain, window_hours=6)
+            except Exception:
+                log.exception("quick reflection failed")
+
+        threading.Thread(target=run, daemon=True).start()
+        return True
 
     def maybe_reflect(self, now: float) -> None:
         """하루 한 번 자기 성찰 (AURA_REFLECT=0 이면 끔)."""
@@ -56,7 +85,8 @@ class Scheduler:
             return
         last = json.loads(self.db.kv_get("last_reflect") or "{}").get("at", 0)
         attempt = float(self.db.kv_get("last_reflect_attempt") or 0)
-        if now - max(last, attempt) < 24 * 3600:
+        period = float(os.environ.get("AURA_REFLECT_HOURS", "24")) * 3600
+        if now - max(last, attempt) < period:
             return
         self.db.kv_set("last_reflect_attempt", str(now))
         try:

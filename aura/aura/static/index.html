@@ -43,7 +43,7 @@
   <nav class="nav glass">
     <div class="brand"><div class="core tiny"><div class="nucleus"></div></div><span>AURA</span></div>
     <button data-view="chat" class="active"><span class="ico">◈</span><span>대화</span></button>
-    <button data-view="approvals"><span class="ico">⛨</span><span>승인</span><b id="badge-approvals" class="badge hidden"></b></button>
+    <button data-view="approvals"><span class="ico">⛨</span><span>요청·승인</span><b id="badge-approvals" class="badge hidden"></b></button>
     <button data-view="memory"><span class="ico">✶</span><span>기억</span></button>
     <button data-view="automations"><span class="ico">⟳</span><span>자동화</span></button>
     <button data-view="devices"><span class="ico">⌬</span><span>장치</span></button>
@@ -89,6 +89,9 @@
     </section>
 
     <section id="view-approvals" class="view">
+      <h2 class="title">AURA의 요청</h2>
+      <p class="hint">AURA가 일하거나 스스로 업그레이드하다가 막힌 부분입니다. 해결하면 이어서 진행합니다. (실시간 알림)</p>
+      <div id="need-list" class="cards"></div>
       <h2 class="title">승인 대기</h2>
       <p class="hint">외부 전송·장치 제어·자동화 등록·삭제는 여기서 확인 후에만 실행됩니다.</p>
       <div id="approval-list" class="cards"></div>

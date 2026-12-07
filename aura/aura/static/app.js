@@ -89,13 +89,13 @@ async function refreshStatus() {
   try {
     const s = await api("/api/status");
     $("#hud").replaceChildren(
-      el("span", {}, el("i", { class: "dot" }), "ONLINE · ", el("b", {}, s.device)),
+      el("span", {}, el("i", { class: "live-dot" + (state.live ? " on" : "") }), state.live ? "LIVE · " : "ONLINE · ", el("b", {}, s.device)),
       el("span", {}, "MODEL ", el("b", {}, s.model)),
       el("span", {}, "MEMORY ", el("b", {}, s.memories)),
       el("span", {}, "AUTO ", el("b", {}, s.automations)),
       el("span", {}, "DEVICES ", el("b", {}, s.devices)),
     );
-    setBadge("#badge-approvals", s.pending_approvals);
+    setBadge("#badge-approvals", s.pending_approvals + (s.needs || 0));
     setBadge("#badge-notif", s.unread);
     if (s.unread) popNative();
   } catch {}
@@ -147,7 +147,8 @@ function addMsg(role, text, tools = []) {
 
 async function feedback(rating) {
   const note = prompt(rating > 0 ? "어떤 점이 좋았나요? (AURA가 학습합니다, 비워도 됨)" : "어떻게 바뀌면 좋을까요? (AURA가 학습합니다)") || "";
-  await api("/api/feedback", { method: "POST", body: { conversation_id: state.cid, rating, note } });
+  const r = await api("/api/feedback", { method: "POST", body: { conversation_id: state.cid, rating, note } });
+  if (r.learning) addMsg("pending", "AURA가 지금 바로 돌아보고 배우는 중… 끝나면 알림으로 알려드려요");
 }
 
 function renderInlineApprovals(list) {
@@ -295,7 +296,24 @@ async function decide(id, approve) {
   } catch (e) { alert(e.message); }
   finally { document.body.classList.remove("thinking"); }
 }
+function needCard(n) {
+  const KIND_KO = { credential: "키 필요", permission: "권한 필요", setting: "설정 확인", information: "정보 필요", review: "검토 필요", other: "요청" };
+  return el("div", { class: "card glass need" },
+    el("h4", {}, "✦ " + n.title),
+    el("div", {}, el("span", { class: "tag" }, KIND_KO[n.kind] || n.kind), n.count > 1 ? el("span", { class: "tag" }, `${n.count}회`) : null),
+    el("div", {}, n.detail),
+    el("div", { class: "meta" }, `${n.source === "auto-check" ? "자동 점검" : n.source === "reflect" ? "자기 성찰" : "작업 중"} · ${fmt(n.updated)}`),
+    el("div", { class: "actions" },
+      el("button", { class: "btn small ok", onclick: () => resolveNeed(n.id, "done") }, "해결했어요"),
+      el("button", { class: "btn small", onclick: () => resolveNeed(n.id, "dismissed") }, "필요 없어요")));
+}
+async function resolveNeed(id, status) {
+  await api("/api/needs/" + id, { method: "POST", body: { status } });
+  loaders.approvals(); refreshStatus();
+}
 loaders.approvals = async () => {
+  const needs = await api("/api/needs");
+  $("#need-list").replaceChildren(...(needs.length ? needs.map(needCard) : [el("p", { class: "hint" }, "지금은 막힌 곳이 없습니다.")]));
   const list = await api("/api/approvals");
   $("#approval-list").replaceChildren(...(list.length ? list.map(approvalCard) : [el("p", { class: "hint" }, "대기 중인 승인이 없습니다.")]));
 };
@@ -477,7 +495,47 @@ loaders.security = async () => {
 function boot() {
   refreshStatus();
   loadConvs();
-  setInterval(refreshStatus, 15000);
+  connectLive();
+  setInterval(refreshStatus, 60000); // 실시간 연결이 끊겼을 때를 대비한 보조 확인
+}
+
+// ---------------- 실시간 연결 ----------------
+// 서버가 알림·요청·승인 요청을 즉시 밀어준다. 끊기면 자동 재연결.
+async function connectLive() {
+  if (state.liveConnecting) return;
+  state.liveConnecting = true;
+  let backoff = 1000;
+  for (;;) {
+    try {
+      const res = await fetch(state.base + "/api/events", { headers: { Authorization: `Bearer ${state.token}` } });
+      if (res.status === 401) { logout(); break; }
+      if (!res.ok || !res.body) throw new Error("events " + res.status);
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      state.live = true; backoff = 1000; refreshStatus();
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i); buf = buf.slice(i + 1);
+          if (!line.trim()) continue;
+          const ev = JSON.parse(line);
+          if (ev.type === "notify") {
+            refreshStatus();
+            if ($("#view-approvals").classList.contains("active")) loaders.approvals();
+          }
+        }
+      }
+    } catch {}
+    state.live = false; refreshStatus().catch(() => {});
+    if (!state.token) break;
+    await new Promise((r) => setTimeout(r, backoff));
+    backoff = Math.min(backoff * 2, 30000);
+  }
+  state.liveConnecting = false;
 }
 if ("serviceWorker" in navigator && !cap) navigator.serviceWorker.register("/sw.js").catch(() => {});
 if (!native && !cap && "Notification" in window && Notification.permission === "default") {

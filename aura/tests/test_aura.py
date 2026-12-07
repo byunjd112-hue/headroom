@@ -349,12 +349,78 @@ def test_reflection_learns_and_proposes(env):
         "memories": [{"content": "사용자는 서울에 산다", "kind": "fact", "importance": 4}],
         "automations": [{"name": "아침 날씨", "schedule": "daily 07:00", "prompt": "날씨 알려줘", "reason": "매일 질문"}],
         "skills": [{"name": "bad", "description": "x", "method": "GET", "url_template": "http://insecure", "reason": "r"}],
+        "requests": [{"title": "날씨 API 키가 필요해요", "detail": "설정에 키를 넣어주세요", "kind": "credential"}],
     }
     fake = FakeClient([([text(json.dumps(plan, ensure_ascii=False))], "end_turn")])
     brain = Brain(db, settings, client=fake)
     db.save_conversation("c1", [{"role": "user", "content": "서울 날씨 어때?"}], title="날씨")
     res = reflect(brain)
-    assert res["applied"] == {"memories": 1, "automations": 1, "skills": 0}  # http 스킬은 거부
+    assert res["applied"] == {"memories": 1, "automations": 1, "skills": 0, "requests": 1}  # http 스킬은 거부
+    assert brain.needs.open()[0]["title"] == "날씨 API 키가 필요해요"
     auto = db.one("SELECT * FROM automations")
     assert auto["enabled"] == 0 and auto["name"].startswith("[제안]")     # 사용자가 켜야 동작
     assert fake.calls[0]["output_config"]["format"]["type"] == "json_schema"
+
+
+def test_needs_realtime_requests(env):
+    settings, db = env
+    fake = FakeClient([
+        ([tool_use("t1", "request_user_help", {"title": "Gmail 연결이 필요해요", "detail": "보안 탭에서 연결", "kind": "permission"})], "tool_use"),
+        ([text("연결되면 이어서 할게요")], "end_turn"),
+    ])
+    brain = Brain(db, settings, client=fake)
+    pushed = []
+    db.listeners.append(lambda t, b: pushed.append(t))
+    brain.chat(None, "메일 정리해줘")
+    assert pushed == ["AURA 요청: Gmail 연결이 필요해요"]                 # 즉시 알림
+    assert brain.needs.request("Gmail 연결이 필요해요", "다시", "permission") # 중복은 합쳐짐
+    [n] = brain.needs.open()
+    assert n["count"] == 2
+    brain.needs.resolve(n["id"], "dismissed")
+    assert brain.needs.request("Gmail 연결이 필요해요", "또", "permission") == ""  # 무시한 건 7일간 재요청 안 함
+
+    # 자동 점검: 오래된 승인 → 요청 열림, 처리되면 자동으로 닫힘
+    db.execute("INSERT INTO approvals (id, conversation_id, tool_use_id, tool, input, status, created) "
+               "VALUES ('a1','c','t','gmail_send','{}','pending',0)")
+    assert "오래 기다리는 승인이 있어요" in brain.needs.run_checks(brain)
+    db.execute("UPDATE approvals SET status='approved'")
+    brain.needs.run_checks(brain)
+    assert all(n["title"] != "오래 기다리는 승인이 있어요" for n in brain.needs.open())
+
+
+def test_events_stream_delivers_notifications(tmp_path):
+    """실제 서버 프로세스를 띄워 실시간 이벤트가 즉시 도착하는지 확인한다."""
+    import os
+    import socket
+    import subprocess
+    import sys
+    import time as _t
+
+    import httpx2
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    env = {**os.environ, "AURA_DATA_DIR": str(tmp_path), "AURA_PORT": str(port), "AURA_LOG": "warning"}
+    token = json.loads(subprocess.check_output([sys.executable, "-m", "aura", "init", "--json"], env=env))["token"]
+    proc = subprocess.Popen([sys.executable, "-m", "aura", "serve"], env=env,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        base, h = f"http://127.0.0.1:{port}", {"Authorization": f"Bearer {token}"}
+        for _ in range(50):
+            try:
+                httpx2.get(base + "/api/health")
+                break
+            except httpx2.HTTPError:
+                _t.sleep(0.2)
+        with httpx2.stream("GET", base + "/api/events", headers=h, timeout=10) as r:
+            lines = r.iter_lines()
+            assert json.loads(next(lines))["type"] == "hello"
+            start = _t.time()
+            httpx2.post(base + "/api/push/test", headers=h)
+            ev = json.loads(next(lines))
+            assert ev["type"] == "notify" and ev["title"] == "테스트 알림"
+            assert _t.time() - start < 2  # 실시간 (폴링 아님)
+    finally:
+        proc.terminate()
+        proc.wait(10)

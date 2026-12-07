@@ -92,7 +92,8 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
         print(f"AURA 서버 시작: http://{host}:{port}", flush=True)
-        uvicorn.run(create_app(settings), host=host, port=port, log_level=os.environ.get("AURA_LOG", "info"))
+        uvicorn.run(create_app(settings), host=host, port=port, log_level=os.environ.get("AURA_LOG", "info"),
+                    timeout_graceful_shutdown=3)
         return 0
     return 1
 

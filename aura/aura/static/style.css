@@ -185,6 +185,10 @@ h3 { font-weight: 400; color: var(--cyan); margin: 22px 0 10px; font-size: 15px;
 .card .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .card.approval { border-color: rgba(255,184,77,.45); box-shadow: 0 0 30px rgba(255,184,77,.08); }
 .card.approval h4 { margin: 0; color: var(--warn); font-weight: 500; }
+.card.need { border-color: rgba(62,240,255,.45); box-shadow: 0 0 30px rgba(62,240,255,.08); }
+.card.need h4 { margin: 0; color: var(--cyan); font-weight: 500; }
+.live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); margin-right: 6px; }
+.live-dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); animation: breathe 2s infinite; }
 #inline-approvals .card { margin: 6px 0; }
 .row { display: flex; gap: 8px; padding: 10px; align-items: center; flex-wrap: wrap; }
 .row input { flex: 1; min-width: 200px; }
