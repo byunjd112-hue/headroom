@@ -4959,7 +4959,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev36';
+const APP_REV='Rev37';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- ext37: 결과 자동 돌려받기 (PC 실행 결과가 대시보드로 바로 돌아옴) ---------- */
@@ -5350,8 +5350,8 @@ function wBox47(sp,cells,cols,fill,line){const tw=Math.round((210-sp.ml-sp.mr)/2
  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblCellSpacing w:w="60" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>${no}</w:tblBorders><w:tblCellMar><w:top w:w="110" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:bottom w:w="110" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${('<w:gridCol w:w="'+gw+'"/>').repeat(cols)}</w:tblGrid>${rows.map(r=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${Array.from({length:cols},(_,j)=>`<w:tc><w:tcPr><w:tcW w:w="${gw}" w:type="dxa"/>${r[j]?tcb:''}${r[j]?`<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>`:''}<w:vAlign w:val="${line?'top':'center'}"/></w:tcPr>${r[j]||'<w:p/>'}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`}
 const kFill47=sp=>tint47(sp.main,.84),cFill47=sp=>tint47(sp.main,.93),cLine47=sp=>tint47(sp.main,.7);
 const em47=t=>[...String(t)].reduce((a,c)=>a+(/[가-힣]/.test(c)?1:.58),0);
-function kpiXml47(sp,K){const cw=(210-sp.ml-sp.mr)/25.4*72/K.length-18;return wBox47(sp,K.map(k=>{const v=k.val+(k.unit?' '+k.unit:''),sz=Math.max(sp.body,Math.min(sp.body+8,Math.floor(cw/em47(v))));return wP47(wRun47(sp,k.label,{sz:Math.max(8,sp.body-2)}),'center',40)+wP47(wRun47(sp,v,{sz,b:1}),'center',0)}),K.length,kFill47(sp))}
-function cardXml47(sp,C){const n=C.length,cols=n<=3?n:n===4?2:3;return wBox47(sp,C.map(c=>wP47(wRun47(sp,c.t,{sz:sp.body+1,b:1}),null,60)+wP47(wRun47(sp,c.b,{sz:sp.body}),null,0)),cols,cFill47(sp),cLine47(sp))}
+function kpiXml47(sp,K){const cw=(210-sp.ml-sp.mr)/25.4*72/K.length-18;return wBox47(sp,K.map(k=>{const v=k.val+(k.unit?' '+k.unit:''),sz=sp.body;return wP47(wRun47(sp,k.label,{sz:sp.body}),'center',40)+wP47(wRun47(sp,v,{sz,b:1}),'center',0)}),K.length,kFill47(sp))}
+function cardXml47(sp,C){const n=C.length,cols=n<=3?n:n===4?2:3;return wBox47(sp,C.map(c=>wP47(wRun47(sp,c.t,{sz:sp.body,b:1}),null,60)+wP47(wRun47(sp,c.b,{sz:sp.body}),null,0)),cols,cFill47(sp),cLine47(sp))}
 const _docxBuild47=docxBuild;docxBuild=function(blocks,f){W47=1;try{const sp=fmtSpec(f);const B=plan47(blocks||[]).map(b=>b.t==='kpi'?{t:'raw',xml:kpiXml47(sp,b.items)}:b.t==='cards'?{t:'raw',xml:cardXml47(sp,b.items)}:b);return _docxBuild47.call(this,B,f)}finally{W47=0}};
 /* Word 쪽 바닥글 글자도 검정 */
 const _docxFooter47=docxFooter;docxFooter=function(sp){if(sp&&sp.wBlack){sp.text='000000'}return _docxFooter47.apply(this,arguments)};
@@ -5360,9 +5360,9 @@ const _blocksHtml47=blocksHtml;blocksHtml=function(blocks,sp0){const sp=wsp47(JS
  const B=P.map(b=>{if(b.t!=='kpi'&&b.t!=='cards')return b;X.push(b);return{t:'p',text:'§K47_'+(X.length-1)+'§'}});
  let x=_blocksHtml47.call(this,B,sp);x=x.replace(/color:#[0-9a-fA-F]{3,6}/g,'color:#000000');
  return x.replace(/<p style="margin:4px 0">§K47_(\d+)§<\/p>/g,(m,n)=>{const b=X[+n],H=t=>h(cleanTxt(String(t).replace(/\{\{fn:[\s\S]*?\}\}/g,''),sp.R));
-  if(b.t==='kpi')return `<div style="display:grid;grid-template-columns:repeat(${b.items.length},1fr);gap:4px;margin:6px 0 8px">${b.items.map(k=>`<div style="background:#${kFill47(sp)};text-align:center;padding:7px 4px;color:#000"><div style="font-size:.8em">${H(k.label)}</div><div style="font-size:${/→/.test(k.val)?1.05:1.5}em;font-weight:700;line-height:1.25;white-space:nowrap">${H(k.val)}${k.unit?`<span style="font-size:.6em"> ${H(k.unit)}</span>`:''}</div></div>`).join('')}</div>`;
+  if(b.t==='kpi')return `<div style="display:grid;grid-template-columns:repeat(${b.items.length},1fr);gap:4px;margin:6px 0 8px">${b.items.map(k=>`<div style="background:#${kFill47(sp)};text-align:center;padding:7px 4px;color:#000"><div>${H(k.label)}</div><div style="${sp.R.noBold?'':'font-weight:700'}">${H(k.val)}${k.unit?' '+H(k.unit):''}</div></div>`).join('')}</div>`;
   const cn=b.items.length,cols=cn<=3?cn:cn===4?2:3;
-  return `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;margin:6px 0 8px">${b.items.map(c=>`<div style="background:#${cFill47(sp)};border:1px solid #${cLine47(sp)};padding:7px 9px;color:#000"><div style="font-weight:700;margin-bottom:3px">${H(c.t)}</div><div>${H(c.b)}</div></div>`).join('')}</div>`})};
+  return `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;margin:6px 0 8px">${b.items.map(c=>`<div style="background:#${cFill47(sp)};border:1px solid #${cLine47(sp)};padding:7px 9px;color:#000"><div style="${sp.R.noBold?'':'font-weight:700;'}margin-bottom:3px">${H(c.t)}</div><div>${H(c.b)}</div></div>`).join('')}</div>`})};
 /* 샘플 보고서: 핵심 수치와 카드 */
 const _sampleSpec47=sampleSpec;sampleSpec=function(a){const r=_sampleSpec47.apply(this,arguments);try{if(r.kind!=='docx')return r;const bl=r.blocks;
  const hb=bl.findIndex(b=>b.t==='h1'&&/추진 배경/.test(b.text));if(hb<0||bl.some(b=>/월 고객 문의/.test(b.text||'')))return r;
@@ -5376,7 +5376,7 @@ const _sampleSpec47=sampleSpec;sampleSpec=function(a){const r=_sampleSpec47.appl
 /* 작업실: Word는 글자 색 검정 고정 */
 const _vStudio47=vStudio;vStudio=function(){let x=_vStudio47.apply(this,arguments);try{if(stS().doc!=='ppt')x=x.replace(/<div class="st-row"><span>글자 색<\/span><button[\s\S]*?<\/button><\/div>/,'<div class="st-row"><span>글자 색</span><span class="sm" style="align-self:center">검정 (Word는 검정만 써요)</span></div>')}catch(e){}return x};
 /* 에이전트 지침 */
-const _fmtBlock47=fmtBlock;fmtBlock=function(f){let s=_fmtBlock47.apply(this,arguments);if(!s.includes('Word 글자색'))s+=`\n- Word 글자색: 제목, 본문, 표, 바닥글 모두 검정(#000000)만 씀. 색은 표 머리 행과 상자 바탕에만 씀\n- Word 수치 상자, 카드: 핵심 수치 2개 이상은 한 줄 표로 만든 수치 상자(바탕 #${tint47(fmtSpec(f).main,.84)}, 위에 설명, 아래에 큰 숫자), "제목: 내용" 항목 2개 이상은 카드(바탕 #${tint47(fmtSpec(f).main,.93)}, 얇은 테두리)로 나란히 놓음`;return s};
+const _fmtBlock47=fmtBlock;fmtBlock=function(f){let s=_fmtBlock47.apply(this,arguments);if(!s.includes('Word 글자색'))s+=`\n- Word 글자색: 제목, 본문, 표, 바닥글 모두 검정(#000000)만 씀. 색은 표 머리 행과 상자 바탕에만 씀\n- Word 수치 상자, 카드: 핵심 수치 2개 이상은 한 줄 표로 만든 수치 상자(바탕 #${tint47(fmtSpec(f).main,.84)}, 위에 설명, 아래에 숫자. 글꼴과 크기는 본문과 같게, 숫자만 굵게), "제목: 내용" 항목 2개 이상은 카드(바탕 #${tint47(fmtSpec(f).main,.93)}, 얇은 테두리, 글꼴과 크기는 본문과 같게)로 나란히 놓음`;return s};
 
 /* ---------- ext48: 정부 문서 기준 글자 크기와 색 (Word, 회의록), 회의록 샘플에 수치 상자와 카드 ---------- */
 const GOV48={bodySize:'15pt',headSize:'제목 22pt / 대제목 16pt / 소제목 15pt (굵게)',colorMain:'#000000',textColor:'#000000',tblHead:'#D9D9D9',tblHeadText:'#000000 검정',tblBorder:'#000000',tblBorderW:'0.5pt 가늘게',footLineColor:'#000000',
