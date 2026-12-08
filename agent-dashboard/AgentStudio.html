@@ -4959,7 +4959,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev39';
+const APP_REV='Rev40';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- ext37: 결과 자동 돌려받기 (PC 실행 결과가 대시보드로 바로 돌아옴) ---------- */
@@ -5393,6 +5393,25 @@ const _sampleSpec48=sampleSpec;sampleSpec=function(a){const r=_sampleSpec48.appl
  const B=mdBlocks(MIN48,sp);B.forEach(b=>{if(b.t==='table'&&b.rows[0].join('|')==='담당|할 일|기한')b.rows=[b.rows[0],['이 과장','기존 고객 기록 옮기기','12. 26.'],['박 대리','시범 운영 안내문 배포','12. 31.'],['김 팀장','예산 승인 요청','12. 15.']]});
  r.blocks=[...head,...B,...tail]}catch(e){}return r};
 setTimeout(()=>{try{if(S.meta.gov48b)return;const f=S.formats.find(x=>x.id==='f-info');if(f&&/^#?000000$/i.test(String(f.tblBorder||'').trim()))f.tblBorder='#BFBFBF';S.meta.gov48b=1;save()}catch(e){}},0);
+
+/* ---------- ext49: PPT 빼고 모든 문서 제목 14pt, 중제목 13pt, 본문 12pt, 쪽 아래 줄 라이트 그레이, 휴대폰에서 표가 종이 밖으로 나가지 않게 ---------- */
+const SZ49={bodySize:'12pt',headSize:'제목 14pt / 중제목 13pt / 소제목 12pt'};
+const ex49=t=>String(t||'').replace('제목 22pt, 대제목 16pt, 소제목과 본문 15pt, 표 안 13pt','제목 14pt, 중제목 13pt, 소제목과 본문 12pt, 표 안 11pt');
+function fix49(f){Object.assign(f,SZ49);if(f.id==='f-info'){f.footLineColor='#BFBFBF';f.extra=ex49(f.extra);if(/정부 문서 기준/.test(f.name))f.name='정보 보고 (기본)'}}
+FORMATS0.forEach(fix49);
+setTimeout(()=>{try{if(S.meta.sz49)return;S.formats.forEach(fix49);S.meta.sz49=1;save()}catch(e){}},0);
+(function(){const st=document.createElement('style');st.textContent=`
+.st-doc .paper table,.modal .paper table{width:100%!important;max-width:100%;min-width:0!important;table-layout:auto}
+.st-doc .paper td,.st-doc .paper th,.modal .paper td,.modal .paper th{overflow-wrap:anywhere;word-break:keep-all}
+.st-doc .paper{overflow-x:hidden}`;document.head.appendChild(st)})();
+/* 휴대폰: 종이를 실제 A4 폭(794px)으로 그리고 화면 폭에 맞춰 통째로 줄임 */
+function fit49(){try{document.querySelectorAll('.st-doc .paper').forEach(p=>{const box=p.parentElement;if(!box)return;
+ if(innerWidth>700){if(p.dataset.zm){p.style.zoom='';p.style.width='';p.style.removeProperty('padding');if(p.dataset.pad)p.style.padding=p.dataset.pad;delete p.dataset.zm}return}
+ if(!p.dataset.zm){p.dataset.pad=p.style.padding||'';p.dataset.zm=1}
+ p.style.width='794px';p.style.maxWidth='none';if(p.dataset.pad)p.style.setProperty('padding',p.dataset.pad,'important');
+ const z=Math.min(1,box.clientWidth/794);if(Math.abs((+p.style.zoom||1)-z)>.002)p.style.zoom=z})}catch(e){}}
+let raf49=0;new MutationObserver(()=>{if(raf49)return;raf49=requestAnimationFrame(()=>{raf49=0;fit49()})}).observe(document.body,{childList:true,subtree:true});
+addEventListener('resize',fit49);
 
 /* ---------- 시작 ---------- */
 load();
