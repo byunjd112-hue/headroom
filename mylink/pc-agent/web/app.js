@@ -707,13 +707,13 @@ function AdminView() {
   async function post(path, body) { try { await api(path, body || {}); } catch (e) { toast(e.message); } refresh(); }
 
   async function refresh() {
-    let s;
-    try { s = await api('/api/admin/status'); } catch (e) {
+    let s, cl = null;
+    try { [s, cl] = await Promise.all([api('/api/admin/status'), api('/api/admin/claude').catch(() => null)]); } catch (e) {
       wrap.replaceChildren(h('div', { class: 'card' }, h('h2', {}, '관리 화면을 열 수 없습니다'), h('p', { class: 'muted' }, e.message)));
       return;
     }
     // Only rebuild when something visible changed, so the QR image does not flicker.
-    const k = JSON.stringify([s.devices, s.pairing, s.code, s.allowControl, s.hosts, s.helper]);
+    const k = JSON.stringify([s.devices, s.pairing, s.code, s.allowControl, s.hosts, s.helper, cl]);
     if (k === lastKey) { const t = wrap.querySelector('[data-left]'); if (t) t.textContent = left(s); return; }
     lastKey = k;
 
@@ -772,7 +772,30 @@ function AdminView() {
           ? h('button', { class: 'btn danger', onclick: () => post('/api/admin/helper', { install: false }) }, '제거')
           : h('button', { class: 'btn primary', onclick: () => { post('/api/admin/helper', { install: true }); toast('관리자 권한 창에서 "예"를 눌러 주세요'); } }, '설치'));
     }
-    wrap.replaceChildren(...[status, pair, devs, ctl, lock].filter(Boolean));
+    wrap.replaceChildren(...[status, pair, devs, ctl, lock, cl && claudeCard(cl)].filter(Boolean));
+  }
+  function claudeCard(c) {
+    const last = c.last;
+    const auto = h('input', { type: 'checkbox', checked: c.auto, onchange: () => post('/api/admin/claude/auto', { on: auto.checked }) });
+    let state;
+    if (c.running) state = c.stage || '모으는 중…';
+    else if (last) state = `${fmtDate(last.at)} · 대화 ${last.chats}개(메시지 ${last.messages.toLocaleString()}개) · 폰 파일 ${last.files.toLocaleString()}개` + (last.newFiles ? ` (새 파일 ${last.newFiles}개)` : '');
+    else state = '아직 모으지 않았습니다';
+    return h('div', { class: 'card' },
+      h('h2', {}, 'Claude용 텔레그램 자료'),
+      h('p', { class: 'muted' }, '폰의 텔레그램 사진·문서와 텔레그램 대화 기록을 이 PC의 한 폴더에 모으고, 목차(INDEX.md)를 만듭니다. Claude 앱에서 이 폴더를 추가하면 Claude가 읽고 찾아볼 수 있습니다. 자료는 이 PC 밖으로 보내지지 않습니다.'),
+      h('dl', { class: 'kv' },
+        h('dt', {}, '폴더'), h('dd', {}, c.dir),
+        h('dt', {}, '상태'), h('dd', {}, state),
+        h('dt', {}, '폰'), h('dd', {}, c.phone ? '연결됨' : '연결 안 됨 (폰 앱에서 "PC에서 내 폰 파일 사용"을 켜 주세요)')),
+      ...((last && last.notes) || []).map((n) => h('p', { class: 'muted small' }, '· ' + n)),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn primary', disabled: c.running, onclick: () => post('/api/admin/claude/sync') }, c.running ? '모으는 중…' : '지금 모으기'),
+        h('button', { class: 'btn', onclick: () => post('/api/admin/claude/open') }, '폴더 열기')),
+      h('div', { class: 'row' },
+        h('div', { class: 'grow' }, h('b', {}, '30분마다 자동으로 모으기')),
+        h('label', { class: 'switch' }, auto, h('span'))),
+      h('p', { class: 'muted small' }, '대화 기록: 텔레그램 대화는 폰에서 직접 꺼낼 수 없어서, PC용 텔레그램(Telegram Desktop) → 설정 → 고급 → "텔레그램 데이터 내보내기"에서 형식을 JSON으로 골라 내보내 주세요. 기본 저장 위치(다운로드\\Telegram Desktop)에 있으면 자동으로 찾아 변환합니다.'));
   }
   function left(s) {
     const sec = Math.max(0, s.expires - Math.floor(Date.now() / 1000));

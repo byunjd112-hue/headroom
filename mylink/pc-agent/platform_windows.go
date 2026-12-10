@@ -87,6 +87,8 @@ func openBrowser(url string) {
 	_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 }
 
+func openFolder(p string) { _ = exec.Command("explorer.exe", p).Start() }
+
 // ---- screen ----
 
 func displayCount() int { return screenshot.NumActiveDisplays() }

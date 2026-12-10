@@ -41,15 +41,21 @@ func fakePhone(t *testing.T, base, token, root string) {
 			_ = json.Unmarshal(data, &req)
 			reply := map[string]any{"id": req.ID, "ok": true}
 			str := func(k string) string { s, _ := req.Args[k].(string); return s }
+			at := func(k string) string { // the real app sends absolute paths it listed earlier
+				if p := str(k); filepath.IsAbs(p) {
+					return p
+				}
+				return filepath.Join(root, str(k))
+			}
 			switch req.Op {
 			case "list":
-				l, err := listDir(filepath.Join(root, str("path")))
+				l, err := listDir(at("path"))
 				if err != nil {
 					reply["ok"], reply["error"] = false, err.Error()
 				}
 				reply["data"] = l
 			case "send":
-				f, err := os.Open(filepath.Join(root, str("path")))
+				f, err := os.Open(at("path"))
 				if err != nil {
 					reply["ok"], reply["error"] = false, "파일 없음"
 					break

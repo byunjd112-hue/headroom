@@ -292,44 +292,25 @@ func (a *App) registerPhoneFS(mux *http.ServeMux, prefix string, wrap func(http.
 			return
 		}
 		p := r.URL.Query().Get("path")
-		x := &xfer{devID: pc.dev.ID, kind: "send"}
-		id, release := a.hub.newXfer(x)
-		defer release()
-		defer close(x.done)
-
-		rpcErr := make(chan error, 1)
-		go func() {
-			_, err := pc.call(r.Context(), "send", map[string]string{"path": p, "xfer": id})
-			rpcErr <- err
-		}()
-		for {
-			select {
-			case req := <-x.ready:
-				name := path.Base(p)
-				if n, err := url.PathUnescape(req.Header.Get("X-Name")); err == nil && validName(n) {
-					name = n
-				}
-				if req.ContentLength >= 0 {
-					w.Header().Set("Content-Length", strconv.FormatInt(req.ContentLength, 10))
-				}
-				w.Header().Set("Content-Type", "application/octet-stream")
-				if r.URL.Query().Get("inline") == "" {
-					attachmentHeader(w, name)
-				}
-				_, _ = io.Copy(w, req.Body)
-				return
-			case err := <-rpcErr:
-				if err != nil {
-					httpErr(w, 400, err.Error())
-					return
-				}
-				rpcErr = nil // success reply raced ahead of the upload; keep waiting for the body
-			case <-time.After(30 * time.Second):
-				httpErr(w, 504, "폰이 응답하지 않습니다")
-				return
-			case <-r.Context().Done():
-				return
+		started := false
+		err := a.phoneSend(r.Context(), pc, p, func(req *http.Request, name string) error {
+			started = true
+			if req.ContentLength >= 0 {
+				w.Header().Set("Content-Length", strconv.FormatInt(req.ContentLength, 10))
 			}
+			w.Header().Set("Content-Type", "application/octet-stream")
+			if r.URL.Query().Get("inline") == "" {
+				attachmentHeader(w, name)
+			}
+			_, _ = io.Copy(w, req.Body)
+			return nil
+		})
+		if err != nil && !started && r.Context().Err() == nil {
+			code := 400
+			if errors.Is(err, errPhoneSilent) {
+				code = 504
+			}
+			httpErr(w, code, err.Error())
 		}
 	}))
 
@@ -356,4 +337,40 @@ func (a *App) registerPhoneFS(mux *http.ServeMux, prefix string, wrap func(http.
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_, _ = w.Write(data)
 	}))
+}
+
+var errPhoneSilent = errors.New("폰이 응답하지 않습니다")
+
+// phoneSend asks the phone to upload one file and hands the incoming request
+// (and the file's name) to sink. It returns once sink has finished.
+func (a *App) phoneSend(ctx context.Context, pc *phoneConn, p string, sink func(req *http.Request, name string) error) error {
+	x := &xfer{devID: pc.dev.ID, kind: "send"}
+	id, release := a.hub.newXfer(x)
+	defer release()
+	defer close(x.done)
+
+	rpcErr := make(chan error, 1)
+	go func() {
+		_, err := pc.call(ctx, "send", map[string]string{"path": p, "xfer": id})
+		rpcErr <- err
+	}()
+	for {
+		select {
+		case req := <-x.ready:
+			name := path.Base(p)
+			if n, err := url.PathUnescape(req.Header.Get("X-Name")); err == nil && validName(n) {
+				name = n
+			}
+			return sink(req, name)
+		case err := <-rpcErr:
+			if err != nil {
+				return err
+			}
+			rpcErr = nil // success reply raced ahead of the upload; keep waiting for the body
+		case <-time.After(30 * time.Second):
+			return errPhoneSilent
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
 }

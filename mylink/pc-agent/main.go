@@ -53,6 +53,7 @@ func main() {
 	}
 
 	app := &App{store: store, hub: NewHub(), fp: fp, port: *port, adminPort: *adminPort, adminKey: randHex(24), pcName: hostName()}
+	app.claude = NewCollector(app, claudeBaseDir())
 
 	devLn, err := tls.Listen("tcp", fmt.Sprintf(":%d", *port), &tls.Config{
 		Certificates: []tls.Certificate{cert},
@@ -97,6 +98,7 @@ func main() {
 	devSrv := &http.Server{Handler: app.deviceMux(), ReadHeaderTimeout: 10 * time.Second, ErrorLog: log.New(discard{}, "", 0)}
 	adminSrv := &http.Server{Handler: app.adminMux(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { log.Fatal(adminSrv.Serve(adminLn)) }()
+	go app.claude.AutoLoop()
 	log.Fatal(devSrv.Serve(devLn))
 }
 

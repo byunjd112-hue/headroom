@@ -27,6 +27,7 @@ type App struct {
 	adminPort int
 	adminKey  string
 	pcName    string
+	claude    *Collector
 }
 
 // sameOrigin rejects cross-site requests from browsers. Native clients (the
@@ -271,6 +272,26 @@ func (a *App) adminMux() http.Handler {
 			httpErr(w, 500, err.Error())
 			return
 		}
+		writeJSON(w, map[string]bool{"ok": true})
+	}))
+	mux.Handle("GET /api/admin/claude", a.admin(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, a.claude.Status())
+	}))
+	mux.Handle("POST /api/admin/claude/sync", a.admin(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, map[string]bool{"ok": true, "started": a.claude.Start()})
+	}))
+	mux.Handle("POST /api/admin/claude/auto", a.admin(func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ On bool }
+		if readJSON(r, &in) != nil {
+			httpErr(w, 400, "잘못된 요청입니다")
+			return
+		}
+		a.claude.SetAuto(in.On)
+		writeJSON(w, map[string]bool{"ok": true})
+	}))
+	mux.Handle("POST /api/admin/claude/open", a.admin(func(w http.ResponseWriter, r *http.Request) {
+		_ = os.MkdirAll(a.claude.base, 0o755)
+		openFolder(a.claude.base)
 		writeJSON(w, map[string]bool{"ok": true})
 	}))
 	a.registerPhoneFS(mux, "/api/phone", func(h http.HandlerFunc) http.Handler { return a.admin(h) })

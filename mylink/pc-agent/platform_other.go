@@ -35,6 +35,7 @@ func driveRoots() []string { return []string{"/"} }
 func trash(p string) error { return os.RemoveAll(p) }
 
 func openBrowser(url string) { _ = exec.Command("xdg-open", url).Start() }
+func openFolder(p string)    { _ = exec.Command("xdg-open", p).Start() }
 
 var fake struct {
 	sync.Mutex
