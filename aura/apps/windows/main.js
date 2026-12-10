@@ -119,6 +119,7 @@ function openSettings(first = false) {
 
 // ---------------- IPC ----------------
 ipcMain.handle("aura:token", (e) => (e.senderFrame && e.senderFrame.url.startsWith(LOCAL) ? sessionToken : null));
+ipcMain.on("aura:settings", (e) => { if (e.senderFrame && e.senderFrame.url.startsWith(LOCAL)) openSettings(); });
 ipcMain.on("aura:notify", (_e, title, body) => {
   const n = new Notification({ title: String(title).slice(0, 120), body: String(body).slice(0, 300), icon: ICON });
   n.on("click", show);

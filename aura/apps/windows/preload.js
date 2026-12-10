@@ -6,4 +6,5 @@ contextBridge.exposeInMainWorld("auraNative", {
   getToken: () => ipcRenderer.invoke("aura:token"),
   notify: (title, body) => ipcRenderer.send("aura:notify", title, body),
   openExternal: (url) => ipcRenderer.send("aura:open", url),
+  openSettings: () => ipcRenderer.send("aura:settings"),
 });

@@ -191,7 +191,12 @@ $("#composer").onsubmit = async (e) => {
       handleResult(res, toolsUsed);
     });
   } catch (err) {
-    addMsg("assistant", "⚠ " + err.message);
+    const m = addMsg("assistant", (err.code && err.code !== "error" ? "" : "⚠ ") + err.message);
+    if (err.code === "api_key" && window.auraNative && window.auraNative.openSettings && m) {
+      m.append(el("div", { class: "actions" },
+        el("button", { class: "btn primary", onclick: () => window.auraNative.openSettings() }, "⚙ 설정 열기 (API 키 입력)")));
+    }
+    refreshStatus();
   } finally {
     waiting.remove();
     state.busy = false;
@@ -220,7 +225,7 @@ async function streamChat(message, onEvent, onDone) {
       const line = buf.slice(0, i); buf = buf.slice(i + 1);
       if (!line.trim()) continue;
       const ev = JSON.parse(line);
-      if (ev.type === "error") throw new Error(ev.error);
+      if (ev.type === "error") throw Object.assign(new Error(ev.error), { code: ev.code });
       if (ev.type === "done") return onDone(ev);
       onEvent(ev);
     }

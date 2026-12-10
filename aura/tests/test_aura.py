@@ -388,6 +388,33 @@ def test_needs_realtime_requests(env):
     assert all(n["title"] != "오래 기다리는 승인이 있어요" for n in brain.needs.open())
 
 
+def test_missing_api_key_is_explained_and_requested(env):
+    """키가 없으면 영어 예외 대신 한국어 안내 + 실시간 요청, 성공하면 요청이 자동으로 닫힌다."""
+    settings, db = env
+
+    class NoKey:
+        class beta:
+            class messages:
+                @staticmethod
+                def stream(**kw):
+                    raise TypeError('"Could not resolve authentication method. Expected one of api_key, '
+                                    'auth_token, or credentials to be set."')
+                create = stream
+
+    brain = Brain(db, settings, client=NoKey())
+    app = create_app(settings, brain=brain, start_scheduler=False)
+    c = TestClient(app)
+    h = {"Authorization": f"Bearer {issue_token(db, 't')}"}
+    last = json.loads(c.post("/api/chat/stream", json={"message": "오늘 일정은?"}, headers=h).text.splitlines()[-1])
+    assert last["type"] == "error" and last["code"] == "api_key"
+    assert "API 키가 아직 설정되지 않았어요" in last["error"] and "설정" in last["error"]
+    assert [n["title"] for n in brain.needs.open()] == ["Claude API 키를 확인해 주세요"]
+
+    brain._client = FakeClient([([text("좋아요")], "end_turn")])
+    assert c.post("/api/chat/stream", json={"message": "다시"}, headers=h).text.splitlines()[-1].find('"done"') > 0
+    assert brain.needs.open() == []
+
+
 def test_events_stream_delivers_notifications(tmp_path):
     """실제 서버 프로세스를 띄워 실시간 이벤트가 즉시 도착하는지 확인한다."""
     import os

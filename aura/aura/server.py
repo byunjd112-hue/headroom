@@ -225,13 +225,41 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
             "unread": db.one("SELECT COUNT(*) n FROM notifications WHERE read=0")["n"],
         }
 
+    KEY_NEED = "Claude API 키를 확인해 주세요"
+
+    def ai_error(e: Exception) -> tuple[str, str]:
+        """AI 호출 오류를 사람이 알아들을 수 있는 말로 바꾸고, 키 문제면 즉시 요청을 연다."""
+        raw = f"{type(e).__name__}: {e}"
+        db.audit("system", "chat.error", raw)
+        low = raw.lower()
+        if ("authentication" in low or "api_key" in low or "401" in raw or "invalid x-api-key" in low):
+            missing = "could not resolve authentication" in low
+            msg = ("Claude API 키가 아직 설정되지 않았어요." if missing else
+                   "Claude API 키가 올바르지 않거나 만료되었어요.")
+            how = ("윈도우 앱: 작업 표시줄 트레이의 AURA 아이콘 → 설정… → 'Claude API 키'에 sk-ant-… 키를 넣고 "
+                   "'저장하고 다시 시작'을 눌러 주세요. 키는 console.anthropic.com → API Keys에서 만듭니다.")
+            brain.needs.request(KEY_NEED, msg + " " + how, "credential", source="chat")
+            return f"🔑 {msg}\n{how}", "api_key"
+        if "ratelimit" in low or "429" in raw:
+            return "⏳ Claude 사용량 한도에 걸렸어요. 잠시 후 다시 시도해 주세요.", "rate_limit"
+        if "credit" in low or "billing" in low:
+            return "💳 Claude API 잔액(크레딧)이 부족해요. console.anthropic.com → Billing에서 충전해 주세요.", "billing"
+        if "connection" in low or "timeout" in low:
+            return "🌐 Claude 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.", "network"
+        return f"AI 호출 실패: {raw}", "error"
+
+    def ai_ok() -> None:
+        brain.needs.auto_close(KEY_NEED)
+
     @app.post("/api/chat")
     def chat(body: ChatIn, user=Depends(auth)):
         try:
-            return brain.chat(body.conversation_id, body.message, actor=user["name"])
+            res = brain.chat(body.conversation_id, body.message, actor=user["name"])
         except Exception as e:
-            db.audit(user["name"], "chat.error", str(e))
-            raise HTTPException(502, f"AI 호출 실패: {type(e).__name__}: {e}")
+            msg, _code = ai_error(e)
+            raise HTTPException(502, msg)
+        ai_ok()
+        return res
 
     @app.post("/api/chat/stream")
     def chat_stream(body: ChatIn, user=Depends(auth)):
@@ -241,10 +269,11 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
         def work():
             try:
                 res = brain.chat(body.conversation_id, body.message, actor=user["name"], emit=q.put)
+                ai_ok()
                 q.put({"type": "done", **res})
             except Exception as e:
-                db.audit(user["name"], "chat.error", str(e))
-                q.put({"type": "error", "error": f"AI 호출 실패: {type(e).__name__}: {e}"})
+                msg, code = ai_error(e)
+                q.put({"type": "error", "error": msg, "code": code})
 
         threading.Thread(target=work, daemon=True).start()
 

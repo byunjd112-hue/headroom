@@ -98,7 +98,7 @@ class Needs:
 
         errors = db.query("SELECT action, detail FROM audit WHERE ts>? AND (action='chat.error' OR detail LIKE '%\"error\"%')",
                           (now - 86400,))
-        auth_err = [e for e in errors if any(k in (e["detail"] or "") for k in ("AuthenticationError", "api_key", "401"))]
+        auth_err = [e for e in errors if any(k in (e["detail"] or "") for k in ("AuthenticationError", "authentication method", "api_key", "401"))]
         check(bool(auth_err), "Claude API 키를 확인해 주세요",
               "AI 호출이 인증 오류로 실패하고 있습니다. 윈도우 앱 설정(또는 ANTHROPIC_API_KEY)에서 키를 확인해 주세요.",
               "credential")
