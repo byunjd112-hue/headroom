@@ -1,6 +1,6 @@
 "use strict";
 const FIELDS = [
-  ["ANTHROPIC_API_KEY", "Claude API 키 (필수)"],
+  ["ANTHROPIC_API_KEY", "Claude API 키 (Claude 엔진을 고를 때만)"],
   ["OPENAI_API_KEY", "OpenAI API 키 (다른 AI 협업, 선택)"],
   ["GEMINI_API_KEY", "Google Gemini API 키 (다른 AI 협업, 선택)"],
   ["OLLAMA_URL", "로컬 AI 주소 (Ollama, 예: http://localhost:11434, 선택)"],
@@ -15,6 +15,8 @@ const $ = (s) => document.querySelector(s);
   if (new URLSearchParams(location.search).get("first") === "1") $("#welcome").hidden = false;
   const s = await window.settingsApi.get();
   $("#mode-" + s.mode).checked = true;
+  $("#engine-" + s.engine).checked = true;
+  $("#localModel").value = s.localModel;
   $("#remoteUrl").value = s.remoteUrl || "";
   $("#allowLan").checked = s.allowLan;
   $("#autostart").checked = s.autostart;
@@ -29,6 +31,8 @@ const $ = (s) => document.querySelector(s);
   if (!s.encryption) $("#err").textContent = "경고: 이 PC에서 암호화 저장소를 사용할 수 없어 비밀값을 저장할 수 없습니다.";
 })();
 
+$("#get-ollama").onclick = () => window.settingsApi.openOllama();
+
 $("#save").onclick = async () => {
   $("#err").textContent = "";
   const secrets = {};
@@ -38,6 +42,8 @@ $("#save").onclick = async () => {
       mode: document.querySelector("input[name=mode]:checked").value,
       remoteUrl: $("#remoteUrl").value,
       allowLan: $("#allowLan").checked,
+      engine: document.querySelector("input[name=engine]:checked").value,
+      localModel: $("#localModel").value,
       autostart: $("#autostart").checked,
       secrets,
     });

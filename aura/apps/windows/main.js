@@ -39,6 +39,9 @@ function serverCommand() {
 function serverEnv(c) {
   const env = { ...process.env, AURA_DATA_DIR: path.join(userDir, "data"), AURA_PORT: String(PORT), AURA_HOST: c.allowLan ? "0.0.0.0" : "127.0.0.1", PYTHONIOENCODING: "utf-8" };
   for (const k of SECRET_KEYS) { const v = getSecret(c, k); if (v) env[k] = v; }
+  // AI 엔진: 기본은 내 PC의 무료 AI(Ollama). Claude는 사용자가 직접 고르고 키를 넣었을 때만.
+  env.AURA_BRAIN = c.engine === "claude" ? "claude" : "local";
+  if (c.localModel) env.AURA_LOCAL_MODEL = c.localModel;
   return env;
 }
 
@@ -84,7 +87,7 @@ async function boot() {
     startServer(c);
     await waitHealthy();
     win.loadURL(LOCAL);
-    if (!getSecret(c, "ANTHROPIC_API_KEY")) openSettings(true);
+    if (!c.welcomed || (c.engine === "claude" && !getSecret(c, "ANTHROPIC_API_KEY"))) { c.welcomed = true; saveCfg(c); openSettings(true); }
   } catch (e) {
     dialog.showErrorBox("AURA 시작 실패", `${e.message}\n\n로그: ${path.join(userDir, "server.log")}`);
   }
@@ -125,11 +128,11 @@ ipcMain.on("aura:notify", (_e, title, body) => {
   n.on("click", show);
   n.show();
 });
-ipcMain.on("aura:open", (_e, url) => { if (/^https:\/\/accounts\.google\.com\//.test(url)) shell.openExternal(url); });
+ipcMain.on("aura:open", (_e, url) => { if (/^https:\/\/(accounts\.google\.com|ollama\.com)\//.test(url)) shell.openExternal(url); });
 
 ipcMain.handle("settings:get", () => {
   const c = loadCfg();
-  return { mode: c.mode, remoteUrl: c.remoteUrl, allowLan: c.allowLan, autostart: app.getLoginItemSettings().openAtLogin,
+  return { mode: c.mode, remoteUrl: c.remoteUrl, allowLan: c.allowLan, engine: c.engine === "claude" ? "claude" : "local", localModel: c.localModel || "qwen3:8b", autostart: app.getLoginItemSettings().openAtLogin,
     has: Object.fromEntries(SECRET_KEYS.map((k) => [k, !!getSecret(c, k)])), encryption: safeStorage.isEncryptionAvailable() };
 });
 ipcMain.handle("settings:save", async (_e, s) => {
@@ -146,6 +149,10 @@ ipcMain.handle("settings:save", async (_e, s) => {
   c.remoteUrl = (s.remoteUrl || "").trim();
   if (c.mode === "remote" && !/^https?:\/\//.test(c.remoteUrl)) throw new Error("원격 서버 주소가 올바르지 않습니다");
   c.allowLan = !!s.allowLan;
+  c.engine = s.engine === "claude" ? "claude" : "local";
+  if (c.engine === "claude" && !getSecret(c, "ANTHROPIC_API_KEY") && !(s.secrets && s.secrets.ANTHROPIC_API_KEY))
+    throw new Error("Claude를 쓰려면 Claude API 키를 넣어 주세요. (무료로 쓰려면 '내 PC의 무료 AI'를 고르세요)");
+  if (/^[a-z0-9._:\/-]{1,80}$/i.test(s.localModel || "")) c.localModel = s.localModel;
   c.secrets = c.secrets || {};
   for (const k of SECRET_KEYS) {
     if (s.clear && s.clear.includes(k)) delete c.secrets[k];

@@ -216,7 +216,7 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
     def status(user=Depends(auth)):
         return {
             "device": user["name"],
-            "model": settings.model,
+            "model": brain.model_label(),
             "memories": db.one("SELECT COUNT(*) n FROM memories")["n"],
             "automations": db.one("SELECT COUNT(*) n FROM automations WHERE enabled=1")["n"],
             "devices": db.one("SELECT COUNT(*) n FROM devices")["n"],
@@ -226,11 +226,26 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
         }
 
     KEY_NEED = "Claude API 키를 확인해 주세요"
+    from .needs import LOCAL_HOW, LOCAL_NEED
 
     def ai_error(e: Exception) -> tuple[str, str]:
         """AI 호출 오류를 사람이 알아들을 수 있는 말로 바꾸고, 키 문제면 즉시 요청을 연다."""
         raw = f"{type(e).__name__}: {e}"
         db.audit("system", "chat.error", raw)
+        from .local_ai import LocalAIError
+
+        if isinstance(e, LocalAIError):
+            loc = brain.local
+            if e.code == "no_server":
+                brain.needs.request(LOCAL_NEED, LOCAL_HOW, "setting", source="chat")
+                return "🖥 내 PC의 AI(Ollama)가 아직 없거나 꺼져 있어요.\n" + LOCAL_HOW, "local_ai"
+            if e.code == "no_model" and loc:
+                started = loc.pull_async(db.notify)
+                pct = (loc.pulling or {}).get("percent", 0)
+                return ("📥 AI 모델을 처음 한 번 내려받고 있어요"
+                        + ("" if started else f" ({pct}%)")
+                        + ". 끝나면 알림을 드릴게요. 그 뒤로는 무료로 대화할 수 있습니다."), "local_pull"
+            return "⚠ 내 PC의 AI 오류: " + str(e), "error"
         low = raw.lower()
         if ("authentication" in low or "api_key" in low or "401" in raw or "invalid x-api-key" in low):
             missing = "could not resolve authentication" in low
@@ -250,6 +265,7 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None, sta
 
     def ai_ok() -> None:
         brain.needs.auto_close(KEY_NEED)
+        brain.needs.auto_close(LOCAL_NEED)
 
     @app.post("/api/chat")
     def chat(body: ChatIn, user=Depends(auth)):

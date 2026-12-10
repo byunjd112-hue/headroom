@@ -60,15 +60,35 @@ class Brain:
         self.files = FileIndex(db)
         self.needs = Needs(db)
         self._client = client
+        from .local_ai import brain_mode
+
+        self.mode = brain_mode()
         self._locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 
     @property
     def client(self):
         if self._client is None:
-            import anthropic
+            if self.mode == "local":
+                from .local_ai import OllamaClient
 
-            self._client = anthropic.Anthropic()
+                self._client = OllamaClient()
+            else:
+                import anthropic
+
+                self._client = anthropic.Anthropic()
         return self._client
+
+    @property
+    def local(self):
+        """무료 로컬 AI(Ollama)를 쓰는 중이면 그 클라이언트, 아니면 None."""
+        from .local_ai import OllamaClient
+
+        c = self.client if (self._client is not None or self.mode == "local") else None
+        return c if isinstance(c, OllamaClient) else None
+
+    def model_label(self) -> str:
+        loc = self.local
+        return f"{loc.model} (내 PC · 무료)" if loc else self.settings.model
 
     # ------------------------------------------------------------------
     def tools(self) -> dict[str, Tool]:

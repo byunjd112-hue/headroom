@@ -16,6 +16,11 @@ import time
 
 from .db import DB, new_id
 
+LOCAL_NEED = "내 PC의 무료 AI(Ollama)를 설치해 주세요"
+LOCAL_HOW = ("① https://ollama.com/download 에서 Windows용 Ollama를 받아 설치하세요(무료). "
+             "② 설치가 끝나면 AURA가 알아서 AI 모델을 한 번 내려받습니다(수 GB, 처음 한 번만). "
+             "API 키나 요금은 필요 없고, 대화 내용이 PC 밖으로 나가지 않습니다.")
+
 KINDS = ("credential", "permission", "setting", "information", "review", "other")
 
 SCHEMA = """
@@ -95,6 +100,13 @@ class Needs:
                   ([f"기능 {len(skills)}개('기능' 탭)"] if skills else []) +
                   ([f"자동화 {len(autos)}개('자동화' 탭)"] if autos else [])) +
               "가 있습니다. 켜거나 거절해 주시면 그에 맞춰 학습합니다.", "review")
+
+        loc = brain.local
+        if loc:  # 무료 로컬 AI: 설치 안 됐으면 요청, 모델이 없으면 알아서 내려받기
+            st = loc.status()
+            check(st == "no_server", LOCAL_NEED, LOCAL_HOW, "setting")
+            if st == "no_model":
+                loc.pull_async(db.notify)
 
         errors = db.query("SELECT action, detail FROM audit WHERE ts>? AND (action='chat.error' OR detail LIKE '%\"error\"%')",
                           (now - 86400,))

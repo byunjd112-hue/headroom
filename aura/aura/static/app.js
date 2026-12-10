@@ -196,6 +196,12 @@ $("#composer").onsubmit = async (e) => {
       m.append(el("div", { class: "actions" },
         el("button", { class: "btn primary", onclick: () => window.auraNative.openSettings() }, "⚙ 설정 열기 (API 키 입력)")));
     }
+    if (err.code === "local_ai" && m) {
+      const url = "https://ollama.com/download";
+      m.append(el("div", { class: "actions" }, window.auraNative && window.auraNative.openExternal
+        ? el("button", { class: "btn primary", onclick: () => window.auraNative.openExternal(url) }, "⬇ Ollama 무료 다운로드")
+        : el("a", { class: "btn primary", href: url, target: "_blank", rel: "noopener" }, "⬇ Ollama 무료 다운로드")));
+    }
     refreshStatus();
   } finally {
     waiting.remove();

@@ -20,7 +20,7 @@ GitHub 저장소의 **Releases**(또는 Actions → 최근 실행 → Artifacts)
 
 | 기기 | 파일 | 설명 |
 |---|---|---|
-| 윈도우 | `AURA-Setup-x.y.z.exe` | 설치 후 실행 → 첫 화면에서 Claude API 키 입력. 파이썬 불필요, 트레이 상주, `Ctrl+Shift+Space`로 호출, **새 버전 자동 업데이트** |
+| 윈도우 | `AURA-Setup-x.y.z.exe` | 설치 후 실행 → 기본은 **내 PC의 무료 AI**(Ollama 설치만 하면 끝, 키·요금 없음). Claude를 원하면 설정에서 API 키 입력. 파이썬 불필요, 트레이 상주, `Ctrl+Shift+Space`로 호출, **새 버전 자동 업데이트** |
 | 안드로이드 | `AURA-x.y.z.apk` | 설치 시 "출처를 알 수 없는 앱" 허용 → 서버 주소 + 연결 코드 입력 |
 | 아이폰 | (앱 없음) | Safari로 서버 접속 → 공유 → "홈 화면에 추가" (PWA). 앱스토어 배포는 Mac과 Apple 개발자 계정 필요 |
 
@@ -50,6 +50,15 @@ python -m aura serve      # http://127.0.0.1:8787 접속 후 토큰으로 로그
 - **웹훅**: PC나 휴대폰 자동화 앱(Tasker, 단축어 등)의 웹훅 URL 등록 → AURA가 `{"action","payload"}` 를 POST
 
 토큰 값은 UI에 입력하지 않고 **환경변수 이름만** 등록합니다(DB에 비밀값이 남지 않음).
+
+## 무료로 쓰기 (내 PC의 AI)
+API 키·요금 없이 PC에서 직접 AI를 돌립니다. 대화 내용이 PC 밖으로 나가지 않습니다.
+1. https://ollama.com/download 에서 Ollama 설치 (무료)
+2. AURA 실행 → AI 모델(기본 `qwen3:8b`, 약 5GB)을 처음 한 번 자동으로 내려받고 알림
+3. PC 사양에 맞게 설정에서 모델 선택: `qwen3:4b`(메모리 8GB) / `qwen3:8b`(16GB) / `qwen3:14b`(32GB·그래픽카드)
+
+`AURA_BRAIN=auto`(기본)는 Claude 키가 있으면 Claude, 없으면 무료 로컬 AI를 씁니다. `local`/`claude`로 고정할 수 있습니다.
+Claude보다 덜 똑똑하고 PC가 느리면 답도 느립니다. 휴대폰에서 쓰면 PC의 AI가 대신 답합니다(PC가 켜져 있어야 함).
 
 ## 추가 기능
 
