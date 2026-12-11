@@ -4959,7 +4959,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev40';
+const APP_REV='Rev41';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- ext37: 결과 자동 돌려받기 (PC 실행 결과가 대시보드로 바로 돌아옴) ---------- */
@@ -5412,6 +5412,78 @@ function fit49(){try{document.querySelectorAll('.st-doc .paper').forEach(p=>{con
  const z=Math.min(1,box.clientWidth/794);if(Math.abs((+p.style.zoom||1)-z)>.002)p.style.zoom=z})}catch(e){}}
 let raf49=0;new MutationObserver(()=>{if(raf49)return;raf49=requestAnimationFrame(()=>{raf49=0;fit49()})}).observe(document.body,{childList:true,subtree:true});
 addEventListener('resize',fit49);
+
+/* ---------- ext50: 화면 재구성 (중복 줄이기), 문서를 눌러 바로 고치기, 되돌리기, 반영 상태 ---------- */
+(function(){const st=document.createElement('style');st.textContent=`
+@media(min-width:901px){body.simple #homeB{display:none!important}}
+body.simple:not([data-v50=agents]) .top>.btn.p.s{display:none}
+body.simple[data-v50=studio] #guideB,body.simple[data-v50=dash] #guideB{display:none}
+body.simple .tools:not(.all) .tool:nth-child(n+9){display:none}
+.tools-more{margin-top:10px;width:100%;justify-content:center}
+.st-sec.acc>b{cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:4px 0;user-select:none}
+.st-sec.acc>b:after{content:'▾';color:var(--mut,#70758a);font-weight:400}
+.st-sec.acc.shut>b:after{content:'▸'}
+.st-sec.acc.shut>*:not(b){display:none!important}
+.st-sec.acc>b small{font-weight:400;color:var(--mut,#70758a);margin-left:auto;margin-right:8px;font-size:12px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-sec.flash{animation:fl50 1.2s ease 2}
+@keyframes fl50{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px rgba(240,67,127,.45);border-radius:8px}}
+.st-stat{display:grid;gap:6px;margin:0 0 12px;font-size:13px}
+.st-stat .s{padding:7px 10px;border-radius:9px;background:var(--bg2,#f4f5fa)}
+.st-stat .s.chg{background:#fff4e5;color:#8a4b00}.st-stat .s.ok{background:#e9f8ef;color:#17603a}
+body.dark .st-stat .s.chg{background:#3a2c14;color:#ffd08a}body.dark .st-stat .s.ok{background:#14301f;color:#9be2b6}
+.st-stat .r{display:flex;gap:6px}.st-stat .r .btn{flex:1;justify-content:center}
+#st-paper :is(h1,h2,h3,p,table,.ftp,.sld-bar,.sld>b,.sld-b,[data-ed]){cursor:pointer}
+#st-paper :is(h1,h2,h3,p,table,.ftp,.sld-bar,.sld>b,[data-ed]):hover{outline:2px dashed rgba(240,67,127,.55);outline-offset:2px}
+#st-paper .paper>div>div[style*="text-indent"]{cursor:pointer}
+#st-paper .paper>div>div[style*="text-indent"]:hover{outline:2px dashed rgba(240,67,127,.55);outline-offset:2px}
+@media(max-width:700px){.st-pan .st-act{position:sticky;top:0;z-index:5;background:var(--card,#fff);padding:6px 0;margin-top:0}}
+`;document.head.appendChild(st)})();
+/* 메뉴 이름: 만드는 화면은 동사로 */
+NAV_SIMPLE.forEach(n=>{if(!n)return;if(n[0]==='meet')n[2]='회의록 만들기';if(n[0]==='trans')n[2]='번역하기'});
+/* 홈 바로 쓰기: 자주 쓰는 8개 먼저, 나머지는 더 보기 */
+setTimeout(()=>{try{if(!QTOOLS.some(t=>/go\('studio'\)/.test(t[3])))QTOOLS.unshift(['📄','문서 작업실','양식을 보면서 바로 고치기',"go('studio')"]);
+ const ord=['문서 작업실','회의록','번역','PPT 만들기','수치 분석','리서치','한 번에 설치','내 Claude 점검'];const rk=t=>{const i=ord.indexOf(t[1]);return i<0?99:i};
+ const s=QTOOLS.map((t,i)=>[t,i]).sort((a,b)=>rk(a[0])-rk(b[0])||a[1]-b[1]).map(x=>x[0]);QTOOLS.length=0;QTOOLS.push(...s)}catch(e){}},0);
+function toolsMore50(){const g=document.querySelector('.tools');if(!g)return;g.classList.toggle('all');const b=document.querySelector('.tools-more');if(b)b.textContent=g.classList.contains('all')?'접기':'기능 더 보기 ('+(g.children.length-8)+'개)'}
+const _render50=render;render=function(){document.body.classList.toggle('simple',isSimple());document.body.dataset.v50=view;const r=_render50.apply(this,arguments);
+ try{const g=document.querySelector('#view .tools');if(g&&isSimple()&&g.children.length>8&&!document.querySelector('.tools-more')){const b=document.createElement('button');b.className='btn tools-more';b.textContent='기능 더 보기 ('+(g.children.length-8)+'개)';b.onclick=toolsMore50;g.after(b)}}catch(e){}return r};
+/* 되돌리기 (양식 고친 것만) */
+const U50=[];let u50T=0;
+const _fmtEdit50=fmtEdit;fmtEdit=function(k,v){try{const f=fmtBy(fmtSel),L=U50[U50.length-1],now=Date.now();if(f&&!(L&&L.id===f.id&&L.k===k&&now-u50T<3000)&&f[k]!==v){U50.push({id:f.id,k,prev:f[k]});if(U50.length>40)U50.shift()}u50T=now}catch(e){}return _fmtEdit50.apply(this,arguments)};
+function undo50(){const u=U50.pop();if(!u)return toast('되돌릴 것이 없어요');const f=fmtBy(u.id);if(f){if(u.prev===undefined)delete f[u.k];else f[u.k]=u.prev;fmtSel=u.id;save()}render();toast('방금 바꾼 것을 되돌렸어요')}
+function reset50(){const f=fmtBy(fmtSel),d=FORMATS0.find(x=>x.id===(f||{}).id);if(!f||!d)return toast('처음 값이 없는 양식이에요');
+ modal(`<h3>↺ 처음 값으로 되돌릴까요?</h3><p>"${h(f.name)}" 양식에서 고친 것을 모두 지우고 처음 값으로 돌려요. 로고는 그대로 둬요.</p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeModal()">취소</button><button class="btn p" onclick="reset50Go()">처음 값으로</button></div>`)}
+function reset50Go(){const f=fmtBy(fmtSel),d=FORMATS0.find(x=>x.id===f.id);if(!d)return;const logo=f.logo,lp=f.logoPos;Object.keys(f).forEach(k=>delete f[k]);Object.assign(f,clone(d));if(logo){f.logo=logo;f.logoPos=lp}U50.length=0;save();closeModal();render();toast('처음 값으로 돌렸어요')}
+/* 반영 상태 */
+const hash50=f=>{const o=Object.assign({},f);delete o.edited;delete o.logo;return JSON.stringify(o)};
+const _stApply50=stApply;stApply=function(){try{const f=fmtBy(fmtSel);S.meta.inst50=S.meta.inst50||{};S.meta.inst50[f.id]=hash50(f);S.meta.instSel50=f.id;save()}catch(e){}return _stApply50.apply(this,arguments)};
+function stat50(f){const m=(S.meta.inst50||{})[f.id];const s=!m?'<div class="s">아직 Claude에 설치하지 않은 양식이에요. 고친 내용은 자동으로 저장돼요.</div>':m===hash50(f)?'<div class="s ok">✅ 설치를 시작한 양식과 같아요</div>':'<div class="s chg">● 고친 내용이 아직 Claude에 반영되지 않았어요. 위의 설치 버튼을 누르면 반영돼요.</div>';
+ return `<div class="st-stat">${s}<div class="r"><button class="btn s" onclick="undo50()" ${U50.length?'':'disabled'}>↶ 방금 것 되돌리기${U50.length?' ('+U50.length+')':''}</button><button class="btn s" onclick="reset50()" ${FORMATS0.some(x=>x.id===f.id)?'':'disabled'}>↺ 처음 값으로</button></div></div>`}
+/* 설정 칸 접기, 펴기 */
+const OPEN50=()=>{const m=S.meta;if(!m.stOpen)m.stOpen={'글자':1};return m.stOpen};
+function acc50(el){const sec=el.parentElement,k=sec.dataset.sec,o=OPEN50();if(sec.classList.toggle('shut'))delete o[k];else o[k]=1;save()}
+function open50(name){const sec=[...document.querySelectorAll('.st-pan .st-sec.acc')].find(s=>s.dataset.sec===name);if(!sec){if(name==='표'&&PICK.tblHead)pick('tblHead');return}sec.classList.remove('shut');OPEN50()[name]=1;save();sec.scrollIntoView({block:'center',behavior:'smooth'});sec.classList.remove('flash');void sec.offsetWidth;sec.classList.add('flash')}
+const SUM50={'글자':f=>[String(f.docFont||'').split(/[,/]/)[0],f.bodySize].filter(Boolean).join(', '),'쪽':f=>String(f.margins||'').split('/')[0].trim(),'색':f=>[f.colorMain,f.colorAccent].filter(Boolean).join(', '),'표':f=>'테두리 '+(f.tblBorder||''),'표기':f=>f.dateFmt||'','슬라이드':f=>f.pptRatio||''};
+const _vStudio50=vStudio;vStudio=function(){let x=_vStudio50.apply(this,arguments);try{const f=fmtBy(fmtSel);if(!f)return x;const o=OPEN50();
+ /* 가져오기 칸을 아래 접는 칸으로 */
+ const a=x.indexOf('<div class="st-ds">'),b0=x.indexOf('<div class="st-imp"');let imp='';
+ if(b0>=0){const s=a>=0&&a<b0?a:b0,e=x.indexOf('</div>',b0)+6;imp=x.slice(s,e);x=x.slice(0,s)+x.slice(e)}
+ x=x.replace(/(<div class="st-act">[\s\S]*?<\/div>)/,'$1'+stat50(f));
+ if(imp)x=x.replace(/(<div class="st-row"><span>양식<\/span><select[\s\S]*?<\/select><\/div>)/,'$1<div class="st-sec"><b>양식 가져오기</b>'+imp+'</div>');
+ x=x.replace(/<div class="st-sec"><b>([^<]+)<\/b>/g,(m,t)=>{const sm=SUM50[t]?h(SUM50[t](f)||''):'';return `<div class="st-sec acc${o[t]?'':' shut'}" data-sec="${h(t)}"><b onclick="acc50(this)">${t}${sm?`<small>${sm}</small>`:''}</b>`});
+ x=x.replace('내용은 예시예요. 모양만 보세요.','문서에서 고칠 곳을 누르면 그 설정이 열려요');
+ }catch(e){}return x};
+/* 문서를 눌러 바로 고치기 */
+document.addEventListener('click',ev=>{try{if(view!=='studio')return;const t=ev.target,pp=t.closest&&t.closest('#st-paper');if(!pp||!fmtBy(fmtSel))return;
+ const ppt=stS().doc==='ppt',has=k=>PICK[k]&&FF.some(x=>x[0]===k);
+ if(ppt){if(t.closest('table'))return open50('표');if(t.closest('.sld-bar'))return pick('pptBar');if(t.closest('.sld-f'))return pick('pageNum');if(t.closest('.sld>b'))return pick('pptFont');if(t.closest('.sld.cv'))return pick('colorMain');if(t.closest('.sld-b'))return pick('docFont');if(t.closest('.sld'))return pick('pptBg');return}
+ if(t.closest('table'))return open50('표');
+ if(t.closest('.ftp'))return pick('pageNum');
+ if(t.closest('div[style*="display:grid"]'))return open50('표');
+ if(t.closest('h1,h2,h3'))return pick('headSize');
+ if(t.closest('.fnp'))return has('fnStyle')?pick('fnStyle'):open50('글자');
+ if(t.closest('p,div[style*="text-indent"]'))return pick('bodySize');
+ open50('쪽')}catch(e){}});
 
 /* ---------- 시작 ---------- */
 load();
