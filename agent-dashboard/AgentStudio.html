@@ -4959,7 +4959,7 @@ const _srItems36=srItems;srItems=function(){const L=_srItems36();L.push(['화면
 const _aiCfg36=aiCfg;aiCfg=function(t){if(/(원 ?클릭|한 ?번에|한꺼번에|일괄|전부|모두).{0,10}(설치|적용|넣|실행)|붙여 ?넣기 (없이|싫)|바로 실행/.test(t))return {text:'🚀 한 번에 설치에서 에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요. ▶ 원클릭 실행을 한 번 켜 두면 그다음부터는 붙여 넣기 없이 버튼만 누르면 돼요.',acts:[['🚀 한 번에 설치','oaDlg()'],['▶ 원클릭 실행 켜기','ocDlg()'],['📦 플러그인으로 묶기','plugDlg()']]};return _aiCfg36(t)};
 if(typeof NEW_LIST!=='undefined'&&!NEW_LIST.some(x=>x[1]==='원클릭 실행'))NEW_LIST.splice(0,0,['▶','원클릭 실행','한 번만 켜 두면 줄을 복사해 붙여 넣지 않고 버튼 한 번으로 바로 실행돼요.','ocDlg()'],['🚀','한 번에 설치','에이전트, 스킬, 명령어, ChatGPT 자동 검토, PPT Master를 한꺼번에 넣어요.','oaDlg()']);
 /* 리비전 표시: 빌드마다 bump.py 가 숫자를 올려요 */
-const APP_REV='Rev41';
+const APP_REV='Rev42';
 (function(){const b=document.querySelector('.brand');if(b&&!b.querySelector('.rev')){const s=document.createElement('small');s.className='rev';s.textContent=' '+APP_REV;s.style.cssText='position:absolute;right:14px;bottom:6px;font-size:10px;opacity:.75;font-weight:600';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s)}document.title=document.title.replace(/^Agent Studio(?: Rev\d+)?/,'Agent Studio '+APP_REV)})();
 
 /* ---------- ext37: 결과 자동 돌려받기 (PC 실행 결과가 대시보드로 바로 돌아옴) ---------- */
@@ -5243,7 +5243,7 @@ const _slidesHtml44=slidesHtml;slidesHtml=function(slides,sp){let x=_slidesHtml4
  return x.replace(/<div class="sld"( style="[^"]*")?><div class="sld-bar" style="background:#([0-9A-Fa-f]{6})"><\/div><b style="/g,(m,st,c)=>{n++;
   return `<div class="sld"${st||''}><div class="sld-bar" style="background:#${c};height:7.4%;display:flex;align-items:center;gap:.5em;padding-left:3.2%;box-sizing:border-box"><span style="background:#${sp.accent};color:#${onBg(sp.accent,sp)};font-weight:700;width:1.25em;height:1.25em;display:inline-flex;align-items:center;justify-content:center;font-size:.8em">${n}</span><span style="color:#${onBg(sp.main,sp)};font-weight:700;font-size:.8em">${t}</span></div><b style="display:block;margin-top:5%;`})};
 /* 작업실: 문서 종류에 맞는 기본 양식으로 자동 전환, 글자색과 문체 */
-const _vStudio44=vStudio;vStudio=function(){try{const o=stS();if(o.last!==o.doc){o.last=o.doc;const want=o.doc==='ppt'?'f-ifps':(fmtSel==='f-ifps'?'f-info':null);if(want&&fmtBy(want))fmtSel=want}}catch(e){}
+const _vStudio44=vStudio;vStudio=function(){try{const o=stS();if(o.last!==o.doc){o.last=o.doc;const want=o.doc==='ppt'?'f-ifps':(fmtSel==='f-ifps'?(fmtBy('f-my')?'f-my':'f-info'):null);if(want&&fmtBy(want))fmtSel=want}}catch(e){}
  let x=_vStudio44.apply(this,arguments);const f=fmtBy(fmtSel);if(!f)return x;
  const add=`${stPick('textColor','글자 색')}${stPick('tone','문체')}<div class="st-fn" id="st-tone">예: ${h(toneEx(f.tone))}</div>`;
  x=x.replace(/(<div class="st-sec"><b>글자<\/b>[\s\S]*?)(<\/div>\s*<div class="st-sec"><b>쪽)/,'$1'+add+'$2');
@@ -5484,6 +5484,123 @@ document.addEventListener('click',ev=>{try{if(view!=='studio')return;const t=ev.
  if(t.closest('.fnp'))return has('fnStyle')?pick('fnStyle'):open50('글자');
  if(t.closest('p,div[style*="text-indent"]'))return pick('bodySize');
  open50('쪽')}catch(e){}});
+
+/* ---------- ext51: 내 Word 기준 (사용자가 올린 기술 검토 보고서의 모양을 Word 기본 양식으로) ---------- */
+const MY51=Object.assign(clone(FORMATS0.find(x=>x.id==='f-info')||FORMATS0[0]),{id:'f-my',name:'기본 문서 (내 Word 기준)',wStyle:'gb',
+ tone:'개조식 보고체 (~함, ~임), 한 문장은 두 줄 이내',docFont:'맑은 고딕',bodySize:'11pt',headSize:'제목 14pt / 중제목 14pt / 소제목 12pt',spacing:'줄간격 130%, 문단 뒤 3pt',align:'양쪽 정렬',
+ margins:'위 25mm / 아래 25mm / 왼쪽 25mm / 오른쪽 25mm',numbering:'1. → 가. → □ → ○',header:'문서 제목 (Rev00) (오른쪽, 11pt)',footer:'쪽 번호 (가운데)',pageNum:'##',footLine:'없음',
+ colorMain:'#000000',colorAccent:'#FF0000',textColor:'#000000',fnColor:'#000000',tblHead:'#D9D9D9',tblHeadText:'#000000 검정',tblBorder:'#808080',tblBorderW:'0.5pt 가늘게',tblStripe:'없음',tblAlign:'머리 가운데, 첫 열 가운데, 내용 왼쪽',
+ writeRule:'긴 줄표(—, ―) 쓰지 않음 / 가운뎃점(·) 쓰지 않음 / 끝에 덧붙이는 제안이나 조언 없이 본문만 작성',
+ bulletRule:'장 제목, 절 제목, 표 제목, 그림 제목 앞에는 글머리 기호를 넣지 않음. 본문 항목에만 □(첫 단계), ○(둘째 단계)를 씀. Word 자동 글머리 기호 목록은 쓰지 않고 기호를 글자로 직접 넣음',
+ extra:'기본 문서 구성: 첫 쪽은 표지. 가운데에 제목(14pt 굵게, 두 줄까지), 그 아래 문서 정보 표(구분, 내용 두 칸. 대상 자료, 문서 번호, 작성일, 검토 방법)와 결재 표(작성, 검토, 승인, 각 칸에 (서명)). 표지 다음 쪽부터 본문. 장 제목 "1. 검토 개요"는 14pt 굵게, 절 제목 "가. 목적"은 12pt 굵게, 본문 항목은 □, 그 아래 단계는 ○로 시작하고 내어쓰기. 본문 11pt, 장평 95%, 줄간격 130%, 양쪽 정렬, 글자는 모두 검정. 표 위 왼쪽에 "표 1. 제목", 그림 위 왼쪽에 "그림 1. 제목"을 11pt 굵게. 표는 테두리 회색 #808080 0.5pt, 머리 행만 #D9D9D9 바탕에 굵은 가운데 글씨, 첫 열은 가운데, 내용은 왼쪽, 칸 위아래 여백 2pt. 판정 칸의 "적합"은 파랑 #0000FF, "부적합"은 빨강 #FF0000, "주의"는 검정. 장 하나와 그 장의 표는 쪽 사이에서 갈라지지 않게 함. 머리글은 오른쪽에 "문서 제목 (Rev00)", 바닥글은 가운데에 쪽 번호만'});
+const TR51=Object.assign(clone(FORMATS0.find(x=>x.id==='f-info')||FORMATS0[0]),{id:'f-tr',name:'기술 검토 보고 (남색 띠)',wStyle:'tr',bannerLabel:'TECHNICAL REVIEW REPORT',
+ tone:'개조식 보고체 (~함, ~임), 한 문장은 두 줄 이내',docFont:'맑은 고딕',bodySize:'9pt',headSize:'제목 15.5pt / 중제목 12pt / 소제목 10.5pt',spacing:'줄간격 118%, 문단 뒤 6pt',align:'왼쪽 정렬',
+ margins:'위 20mm / 아래 20mm / 왼쪽 20mm / 오른쪽 20mm',numbering:'1. → 1.1 → ▪ → •',header:'문서 제목 (오른쪽, 회색 8.5pt)',footer:'쪽 번호 (가운데)',pageNum:'- ## -',footLine:'없음',
+ colorMain:'#1B365D',colorAccent:'#B03A2E',textColor:'#000000',fnColor:'#B03A2E',tblHead:'#1B365D',tblHeadText:'#FFFFFF 흰색',tblBorder:'#CBD5E1',tblBorderW:'0.5pt 가늘게',tblStripe:'#F7F9FB 연회색',
+ writeRule:'긴 줄표(—, ―) 쓰지 않음 / 끝에 덧붙이는 제안이나 조언 없이 본문만 작성',
+ extra:'기술 검토 보고 구성: 맨 위에 남색(#1B365D) 제목 띠(작은 영문 구분 글자, 흰색 굵은 제목 15.5pt, 연한 하늘색 부제 9pt). 그 아래 문서 정보 표(사업명, 작성일, 검토 대상, 수행기관, 참조 문서, 협업기관. 이름 칸은 #EBF1F6 바탕에 남색 굵은 글씨 8.5pt). 그 아래 검토 요약 상자(바탕 #FDF2F2, 왼쪽 빨강 #B03A2E 굵은 줄, 번호 붙인 요약 3개 안팎). 본문은 검토 배경, 분석, 이슈, 대응 방안 비교, 결론 순서. 장 제목은 남색 굵은 12pt에 아래 남색 줄, 절 제목은 #2C3E50 굵은 10.5pt. 본문 9pt, 표 안 8.5pt. 글머리 항목은 "▪ 핵심 말: 설명" 형태로 쓰고 핵심 말은 남색 굵게. 표 머리 행은 남색 바탕에 흰 굵은 글씨, 테두리 #CBD5E1 0.5pt, 한 줄 걸러 #F7F9FB, 첫 열은 굵게, 기준에 못 미치는 값과 위험 문구는 빨강 #B03A2E 굵게. 그림 설명은 회색 #666666 8.5pt 가운데. 최종 의견은 상자(바탕 #F4F7FA, 왼쪽 남색 굵은 줄)에 넣음. 머리글은 문서 제목을 오른쪽에 회색으로, 바닥글은 가운데 "- 쪽 -"'});
+{const i=FORMATS0.findIndex(x=>x.id==='f-info');FORMATS0.splice(i<0?0:i,0,MY51,TR51)}
+TEMPLATES.forEach(t=>{if(t.formatId==='f-info')t.formatId='f-my'});
+setTimeout(()=>{try{if(S.meta.my51)return;if(!S.formats.some(f=>f.id==='f-tr'))S.formats.unshift(clone(TR51));if(!S.formats.some(f=>f.id==='f-my'))S.formats.unshift(clone(MY51));[MY51,TR51].forEach(d=>{const m=S.formats.find(f=>f.id===d.id);if(m){m.bodySize=d.bodySize;m.headSize=d.headSize}});
+ S.agents.forEach(a=>{if(!a.raw&&(!a.formatId||a.formatId==='f-info'||a.formatId==='f-std'))a.formatId='f-my'});if(fmtSel!=='f-ifps')fmtSel='f-my';S.meta.my51=1;save();try{render()}catch(e){}}catch(e){}},0);
+const hx51=c=>((String(c||'').match(/#?([0-9a-f]{6})/i)||[])[1]||'').toUpperCase();
+const _fmtSpec51=fmtSpec;fmtSpec=function(f){const sp=_fmtSpec51.apply(this,arguments);if(f&&f.wStyle==='gb'){sp.gb=1;sp.wBlack=0;sp.text='000000';sp.textDark='000000';sp.tbSz=sp.body;sp.h2=numsOf(f.headSize)[1]||14;sp.h3=numsOf(f.headSize)[2]||12;if(sp.tb){sp.tb.head=hx51(f.tblHead)||'D9D9D9';sp.tb.headTxt='000000';sp.tb.stripe=null;sp.tb.bd=hx51(f.tblBorder)||'808080'}return sp}if(!f||f.wStyle!=='tr')return sp;
+ sp.tr={label:f.bannerLabel||'',sub:'2C3E50',cap:'666666',lab:'EBF1F6',soft:'D6E4F0',warn:'FDF2F2',info:'F4F7FA'};sp.wBlack=0;sp.text=hx51(f.textColor)||'000000';sp.textDark='FFFFFF';sp.tbSz=Math.max(7,sp.body-.5);
+ if(sp.fn)sp.fn.color=hx51(f.fnColor)||sp.accent;if(sp.tb){sp.tb.head=hx51(f.tblHead)||sp.main;sp.tb.headTxt=isDark(sp.tb.head)?'FFFFFF':'000000';sp.tb.stripe=hx51(f.tblStripe)||null;sp.tb.bd=hx51(f.tblBorder)||'CBD5E1'}return sp};
+/* Word XML 조각 */
+const r51=(sp,t,o={})=>{const z=Math.round((o.sz||sp.body)*2);return `<w:r><w:rPr><w:rFonts w:ascii="${xe(sp.font)}" w:hAnsi="${xe(sp.font)}" w:eastAsia="${xe(sp.font)}" w:cs="${xe(sp.font)}"/>${o.b&&!sp.R.noBold?'<w:b/>':''}<w:color w:val="${o.c||sp.text}"/><w:sz w:val="${z}"/><w:szCs w:val="${z}"/></w:rPr><w:t xml:space="preserve">${o.raw?xe(t):xe(cleanTxt(String(t==null?'':t).replace(/\{\{fn:[\s\S]*?\}\}/g,''),sp.R))}</w:t></w:r>`};
+const p51=(sp,inner,o={})=>`<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.bot?`<w:pBdr><w:bottom w:val="single" w:sz="12" w:space="3" w:color="${o.bot}"/></w:pBdr>`:''}<w:wordWrap w:val="0"/><w:spacing w:before="${Math.round((o.before||0)*20)}" w:after="${Math.round((o.after||0)*20)}" w:line="${o.line||Math.round(sp.line*2.4)}" w:lineRule="auto"/>${o.ind?`<w:ind w:left="${o.ind}" w:hanging="${o.hang||0}"/>`:''}${o.jc?`<w:jc w:val="${o.jc}"/>`:''}</w:pPr>${inner}</w:p>`;
+const gap51=sp=>`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${Math.round((sp.gap51||8)*20)}" w:lineRule="exact"/></w:pPr></w:p>`;
+const box51=(sp,fill,left,inner,pad)=>{const n='<w:top w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/>';
+ return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${left?`<w:left w:val="single" w:sz="24" w:space="0" w:color="${left}"/>`:'<w:left w:val="nil"/>'}${n}</w:tblBorders><w:tblCellMar><w:top w:w="${pad||110}" w:type="dxa"/><w:left w:w="170" w:type="dxa"/><w:bottom w:w="${pad||110}" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${bw51(sp)}"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="5000" w:type="pct"/><w:shd w:val="clear" w:color="auto" w:fill="${fill}"/></w:tcPr>${inner}</w:tc></w:tr></w:tbl>`+gap51(sp)};
+const bw51=sp=>Math.round((210-sp.ml-sp.mr)/25.4*1440);
+const lead51=t=>{t=li47(t).replace(/^[▪■□○•]\s*/,'');const m=t.match(/^([^:：]{1,40})[:：]\s+([\s\S]+)$/);return m?[m[1],m[2]]:['',t]};
+function meta51(sp,rows){const bd=['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="4" w:space="0" w:color="${sp.tb.bd}"/>`).join(''),cols=Math.max(...rows.map(r=>r.length)),lw=1100,vw=Math.floor((bw51(sp)-lw*cols/2)/(cols/2)),gw=Array.from({length:cols},(_,j)=>j%2?vw:lw);
+ return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${bd}</w:tblBorders><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${gw.map(v=>`<w:gridCol w:w="${v}"/>`).join('')}</w:tblGrid>${rows.map(r=>`<w:tr>${gw.map((v,j)=>`<w:tc><w:tcPr><w:tcW w:w="${v}" w:type="dxa"/>${j%2?'':`<w:shd w:val="clear" w:color="auto" w:fill="${sp.tr.lab}"/>`}<w:vAlign w:val="center"/></w:tcPr>${p51(sp,r51(sp,r[j]||'',{sz:sp.tbSz,b:j%2===0,c:j%2?null:sp.main}),{jc:j%2?null:'center',line:240})}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`+gap51(sp)}
+function tr51(blocks,sp){const out=[];for(let i=0;i<blocks.length;i++){const b=blocks[i];
+ if(b.t==='title'){const s=blocks[i+1]&&blocks[i+1].t==='sub'?blocks[++i]:null,lb=b.label||sp.tr.label;
+  out.push({t:'raw',xml:box51(sp,sp.main,null,(lb?p51(sp,r51(sp,lb,{sz:7.5,b:1,c:sp.tr.soft}),{after:3,line:240}):'')+p51(sp,r51(sp,b.text,{sz:sp.h1,b:1,c:'FFFFFF'}),{after:s?4:0,line:264})+(s?p51(sp,r51(sp,s.text,{sz:sp.body,c:sp.tr.soft}),{line:240}):''),170)})}
+ else if(b.t==='meta')out.push({t:'raw',xml:meta51(sp,b.rows)});
+ else if(b.t==='h1')out.push({t:'raw',xml:p51(sp,r51(sp,b.text,{sz:sp.h2,b:1,c:sp.main}),{before:14,after:6,keep:1,bot:sp.main,line:240})});
+ else if(b.t==='h2')out.push({t:'raw',xml:p51(sp,r51(sp,b.text,{sz:sp.h3,b:1,c:sp.tr.sub}),{before:9,after:3,keep:1,line:240})});
+ else if(b.t==='li'){const [a,c]=lead51(b.text),lv=b.lv||0;out.push({t:'raw',xml:p51(sp,r51(sp,lv?'• ':'▪ ',{raw:1,c:sp.main})+(a?r51(sp,a+': ',{b:1,c:sp.main}):'')+r51(sp,c),{before:1,after:3,ind:283+lv*283,hang:198})})}
+ else if(b.t==='note'){const w=b.kind==='warn',c=w?sp.accent:sp.main,ls=String(b.text||'').split(/\n+/).filter(Boolean);
+  out.push({t:'raw',xml:box51(sp,w?sp.tr.warn:sp.tr.info,c,(b.title?p51(sp,r51(sp,b.title,{sz:sp.body+1,b:1,c}),{after:3,line:240}):'')+ls.map((l,k)=>p51(sp,r51(sp,l),{before:1,after:k<ls.length-1?2:0})).join(''))})}
+ else if(b.t==='sub')out.push({t:'raw',xml:p51(sp,r51(sp,b.text,{c:sp.tr.cap}),{after:8})});
+ else out.push(b)}return out}
+/* 기본 문서: 표지, 결재 표, □ ○ 항목, 표 제목, 회색 머리 표 */
+function gtbl51(sp,rows,o={}){const cols=Math.max(...rows.map(r=>r.length),1),W=bw51(sp),T=x=>String(x==null?'':x).replace(/\{\{fn:[\s\S]*?\}\}/g,''),wl=Array.from({length:cols},(_,j)=>Math.min(34,Math.max(4,...rows.map(r=>T(r[j]).length)))),wt=wl.reduce((a,b)=>a+b,0),gw=o.eq?wl.map(()=>Math.floor(W/cols)):wl.map(v=>Math.floor(W*v/wt)),
+  bd=['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="${sp.tb.sz||4}" w:space="0" w:color="${sp.tb.bd}"/>`).join('');
+ return `<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>${bd}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${gw.map(v=>`<w:gridCol w:w="${v}"/>`).join('')}</w:tblGrid>${rows.map((r,i)=>{const hd=i===0&&o.header!==false;return `<w:tr><w:trPr><w:cantSplit/>${hd?'<w:tblHeader/>':''}</w:trPr>${gw.map((v,j)=>{const t=T(r[j]).trim(),c=t==='적합'?'0000FF':t==='부적합'?'FF0000':null,ctr=hd||j===0||o.center||!o.left&&(t.length<=6||/^[\d,.\-+%▲▼\s]+[가-힣A-Za-z%]{0,3}$/.test(t));
+  return `<w:tc><w:tcPr><w:tcW w:w="${v}" w:type="dxa"/>${hd?`<w:shd w:val="clear" w:color="auto" w:fill="${sp.tb.head}"/>`:''}<w:vAlign w:val="center"/></w:tcPr>${p51(sp,r51(sp,t,{sz:sp.tbSz,b:hd,c}),{jc:ctr?'center':'left'})}</w:tc>`}).join('')}</w:tr>`}).join('')}</w:tbl>`}
+function gb51(blocks,sp){const out=[],raw=x=>out.push({t:'raw',xml:x});for(let i=0;i<blocks.length;i++){const b=blocks[i];
+ if(b.t==='title'){if(blocks[i+1]&&blocks[i+1].t==='sub')i++;const ls=String(b.text||'').split(/\n/).filter(Boolean);
+  raw(ls.map((l,k)=>p51(sp,r51(sp,l,{sz:sp.h1,b:1}),{jc:'center',before:k?6:120,after:k===ls.length-1?60:3})).join(''));
+  while(blocks[i+1]&&(blocks[i+1].t==='meta'||blocks[i+1].t==='sign')){const m=blocks[++i];raw(gtbl51(sp,m.rows,{eq:m.t==='sign',center:m.t==='sign',left:m.t==='meta'})+gap51(sp))}
+  out.push({t:'pb'})}
+ else if(b.t==='meta'||b.t==='sign')raw(gtbl51(sp,b.rows,{eq:b.t==='sign',center:b.t==='sign',left:b.t==='meta'})+gap51(sp));
+ else if(b.t==='h1')raw(p51(sp,r51(sp,b.text,{sz:sp.h2,b:1}),{before:18,after:6,keep:1}));
+ else if(b.t==='h2')raw(p51(sp,r51(sp,b.text,{sz:sp.h3,b:1}),{before:9,after:3,keep:1}));
+ else if(b.t==='cap')raw(p51(sp,r51(sp,b.text,{b:1}),{before:6,after:3,keep:1}));
+ else if(b.t==='li'||b.t==='note'){const lv=b.t==='li'?(b.lv||0):0,t=lead51(b.text).filter(Boolean).join(': ');raw(p51(sp,r51(sp,lv?'○ ':'□ ',{raw:1})+r51(sp,(b.title?b.title+': ':'')+t.replace(/\n+/g,' ')),{after:3,ind:360+lv*360,hang:360,jc:sp.alignJc}))}
+ else if(b.t==='table')raw(gtbl51(sp,b.rows||[],{header:b.header})+gap51(sp));
+ else out.push(b)}return out}
+/* 머리글: 문서 제목을 오른쪽에 */
+let H51=null;const _zip51=zip;zip=function(files){try{if(H51){const sp=H51.sp,W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+ const d=files.find(x=>x.name==='word/document.xml'),rl=files.find(x=>x.name==='word/_rels/document.xml.rels'),ct=files.find(x=>x.name==='[Content_Types].xml');
+ if(d&&rl&&ct&&typeof d.data==='string'){files.push({name:'word/header1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${W}>${p51(sp,r51(sp,H51.text,sp.gb?{}:{sz:sp.tbSz,c:sp.tr.cap}),{jc:'right',line:240})}</w:hdr>`});
+  d.data=d.data.replace('<w:sectPr>','<w:sectPr><w:headerReference w:type="default" r:id="rHd51"/>');rl.data=rl.data.replace('</Relationships>','<Relationship Id="rHd51" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/></Relationships>');
+  if(sp.gb){[d,files.find(x=>x.name==='word/styles.xml'),files.find(x=>x.name==='word/header1.xml'),files.find(x=>x.name==='word/footer1.xml')].forEach(x=>{if(x&&typeof x.data==='string')x.data=x.data.replace(/<w:sz w:val="/g,'<w:w w:val="95"/><w:sz w:val="')})}
+  ct.data=ct.data.replace('</Types>','<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/></Types>')}}}catch(e){}finally{H51=null}return _zip51.apply(this,arguments)};
+const _docxBuild51=docxBuild;docxBuild=function(blocks,f){if(!f||!/^(tr|gb)$/.test(f.wStyle||''))return _docxBuild51.apply(this,arguments);const sp=fmtSpec(f),t=(blocks||[]).find(b=>b.t==='title'),tt=t?String(t.text).replace(/\n/g,' '):'';
+ H51=t&&/없음/.test(String(f.header||''))?null:(t?{sp,text:sp.gb?tt+' (Rev00)':tt}:null);try{return _docxBuild47.call(this,(sp.gb?gb51:tr51)(blocks||[],sp),f)}finally{H51=null}};
+/* 미리보기 */
+const _blocksHtml51=blocksHtml;blocksHtml=function(blocks,sp){if(sp&&sp.gb)return gbHtml51(blocks,sp);if(!sp||!sp.tr)return _blocksHtml51.apply(this,arguments);const X=[],keep=['p','table','img','pb','cover','raw'];
+ const B=[];for(let i=0;i<(blocks||[]).length;i++){const b=blocks[i];if(keep.includes(b.t)){B.push(b);continue}const o={b};if(b.t==='title'&&blocks[i+1]&&blocks[i+1].t==='sub')o.s=blocks[++i];X.push(o);B.push({t:'p',text:'§T51_'+(X.length-1)+'§'})}
+ const H=t=>h(cleanTxt(String(t==null?'':t).replace(/\{\{fn:[\s\S]*?\}\}/g,''),sp.R)),bw=sp.R.noBold?'':'font-weight:700;',ln=sp.line/100;
+ return _blocksHtml47.call(this,B,sp).replace(/<p[^>]*>§T51_(\d+)§<\/p>/g,(m,n)=>{const {b,s}=X[+n];
+  if(b.t==='title')return `<div data-ed="banner" style="background:#${sp.main};padding:9pt 9pt 10pt;margin:0 0 6pt">${(b.label||sp.tr.label)?`<div style="font-size:7.5pt;${bw}color:#${sp.tr.soft};margin-bottom:3pt">${H(b.label||sp.tr.label)}</div>`:''}<h1 style="font-size:${sp.h1}pt;${bw}color:#fff;margin:0;line-height:1.15">${H(b.text)}</h1>${s?`<div style="font-size:${sp.body}pt;color:#${sp.tr.soft};margin-top:4pt">${H(s.text)}</div>`:''}</div>`;
+  if(b.t==='meta')return `<table data-ed="meta" style="border-collapse:collapse;width:100%;margin:0 0 6pt;font-size:${sp.tbSz}pt">${b.rows.map(r=>`<tr>${r.map((c,j)=>`<td style="border:1px solid #${sp.tb.bd};padding:3pt 5pt;${j%2?'':`background:#${sp.tr.lab};color:#${sp.main};${bw}text-align:center;width:12%`}">${H(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+  if(b.t==='h1')return `<h2 style="font-size:${sp.h2}pt;${bw}color:#${sp.main};border-bottom:1.5pt solid #${sp.main};padding-bottom:2pt;margin:14pt 0 6pt;line-height:1.2">${H(b.text)}</h2>`;
+  if(b.t==='h2')return `<h3 style="font-size:${sp.h3}pt;${bw}color:#${sp.tr.sub};margin:9pt 0 3pt;line-height:1.2">${H(b.text)}</h3>`;
+  if(b.t==='li'){const [a,c]=lead51(b.text),lv=b.lv||0;return `<div style="text-indent:-10pt;padding-left:${14+lv*14}pt;margin:1pt 0 3pt;font-size:${sp.body}pt;line-height:${ln};color:#${sp.text}">${lv?'• ':'▪ '}${a?`<span style="${bw}color:#${sp.main}">${H(a)}: </span>`:''}${H(c)}</div>`}
+  if(b.t==='note'){const w=b.kind==='warn',c=w?sp.accent:sp.main;return `<div data-ed="box" style="background:#${w?sp.tr.warn:sp.tr.info};border-left:3pt solid #${c};padding:6pt 9pt;margin:0 0 6pt;font-size:${sp.body}pt;line-height:${ln};color:#${sp.text}">${b.title?`<div style="font-size:${sp.body+1}pt;${bw}color:#${c};margin-bottom:3pt">${H(b.title)}</div>`:''}${String(b.text||'').split(/\n+/).filter(Boolean).map(l=>`<div style="margin:1pt 0 2pt">${H(l)}</div>`).join('')}</div>`}
+  if(b.t==='sub')return `<div style="font-size:${sp.body}pt;color:#${sp.tr.cap};margin:0 0 8pt">${H(b.text)}</div>`;
+  return ''})};
+function gbHtml51(blocks,sp){const X=[],B=[],keep=['p','img','pb','cover','raw'];
+ for(let i=0;i<(blocks||[]).length;i++){const b=blocks[i];if(keep.includes(b.t)){B.push(b);continue}const o={b,m:[]};
+  if(b.t==='title'){if(blocks[i+1]&&blocks[i+1].t==='sub')i++;while(blocks[i+1]&&(blocks[i+1].t==='meta'||blocks[i+1].t==='sign'))o.m.push(blocks[++i])}
+  X.push(o);B.push({t:'p',text:'§T51_'+(X.length-1)+'§'});if(b.t==='title')B.push({t:'pb'})}
+ const H=t=>h(cleanTxt(String(t==null?'':t).replace(/\{\{fn:[\s\S]*?\}\}/g,''),sp.R)),bw=sp.R.noBold?'':'font-weight:700;',ln=sp.line/100,fs=`font-size:${sp.body}pt;line-height:${ln};color:#000;`,
+  T=(rows,o={})=>`<table data-ed="tbl" style="border-collapse:collapse;width:100%;margin:0 0 6pt;font-size:${sp.tbSz}pt;line-height:${ln};color:#000;table-layout:${o.eq?'fixed':'auto'}">${(rows||[]).map((r,i)=>{const hd=i===0&&o.header!==false;return `<tr>${r.map((c,j)=>{const t=String(c==null?'':c).replace(/\{\{fn:[\s\S]*?\}\}/g,'').trim(),col=t==='적합'?'#0000FF':t==='부적합'?'#FF0000':'#000',ctr=hd||j===0||o.center||!o.left&&(t.length<=6||/^[\d,.\-+%▲▼\s]+[가-힣A-Za-z%]{0,3}$/.test(t));return `<td style="border:1px solid #${sp.tb.bd};padding:2pt 4pt;color:${col};text-align:${ctr?'center':'left'};${hd?`background:#${sp.tb.head};${bw}`:''}">${H(t)}</td>`}).join('')}</tr>`}).join('')}</table>`;
+ return _blocksHtml47.call(this,B,sp).replace(/<p[^>]*>§T51_(\d+)§<\/p>/g,(m,n)=>{const {b,m:ms}=X[+n];
+  if(b.t==='title')return `<div data-ed="cover" style="padding-top:120pt"><h1 style="font-size:${sp.h1}pt;${bw}color:#000;text-align:center;margin:0 0 60pt;line-height:1.7">${String(b.text||'').split(/\n/).map(H).join('<br>')}</h1>${ms.map(x=>T(x.rows,{eq:x.t==='sign',center:x.t==='sign',left:x.t==='meta'})).join('')}</div>`;
+  if(b.t==='meta'||b.t==='sign')return T(b.rows,{eq:b.t==='sign',center:b.t==='sign',left:b.t==='meta'});
+  if(b.t==='h1')return `<h2 style="font-size:${sp.h2}pt;${bw}color:#000;margin:18pt 0 6pt;line-height:${ln}">${H(b.text)}</h2>`;
+  if(b.t==='h2')return `<h3 style="font-size:${sp.h3}pt;${bw}color:#000;margin:9pt 0 3pt;line-height:${ln}">${H(b.text)}</h3>`;
+  if(b.t==='cap')return `<h3 style="${fs}${bw}margin:6pt 0 3pt">${H(b.text)}</h3>`;
+  if(b.t==='table')return T(b.rows,{header:b.header});
+  if(b.t==='li'||b.t==='note'){const lv=b.t==='li'?(b.lv||0):0,t=lead51(b.text).filter(Boolean).join(': ');return `<div style="${fs}text-indent:-18pt;padding-left:${18+lv*18}pt;margin:0 0 3pt;text-align:justify">${lv?'○ ':'□ '}${H((b.title?b.title+': ':'')+t)}</div>`}
+  return ''})}
+/* 샘플 */
+const _sampleSpec51=sampleSpec;sampleSpec=function(a){const r=_sampleSpec51.apply(this,arguments);try{const f=r.f||fmtBy(a.formatId);if(r.kind!=='docx'||!f)return r;if(f.wStyle==='gb')return gbSample51(r,a,f);if(f.wStyle!=='tr')return r;const sp=fmtSpec(f),bl=r.blocks,min=/^meeting-minutes/.test(a.name||'');
+ const ti=bl.findIndex(b=>b.t==='title');if(ti<0)return r;const t=bl[ti];t.label=min?'MEETING MINUTES':(f.bannerLabel||'');let at=ti+1;if(bl[at]&&bl[at].t==='sub'){bl[at].text=min?'주간 업무 회의 결과와 할 일 정리':'도입 범위, 일정, 기대 효과 검토';at++}
+ const add=min?[{t:'meta',rows:[['회의명','주간 업무 회의','작성일',fmtDate(sp.dateFmt)],['장소','3층 회의실','작성자','박 대리']]},{t:'note',kind:'warn',title:'회의 요약',text:'1. 신규 고객 관리 시스템 시범 운영을 1월에 시작함.\n2. 고객지원팀부터 적용하고 결과를 보고 확대함.\n3. 예산 승인 일정은 다음 회의에서 확정함.'}]
+  :[{t:'meta',rows:[['사업명','신규 고객 관리 시스템 도입','작성일',fmtDate(sp.dateFmt)],['검토 대상','고객 문의 처리 절차','작성 부서','정보팀']]},{t:'note',kind:'warn',title:'검토 요약',text:'1. 월 고객 문의 1,240건의 평균 처리 시간이 58시간으로 길어 개선이 필요함.\n2. 고객 기록 양식을 통일하고 관리 시스템을 3단계로 도입함.\n3. 도입 예산 3,200만 원의 승인 일정은 확인이 필요함.'}];
+ bl.splice(at,0,...add);
+ if(!min){const e=bl.findIndex(b=>b.t==='h1'&&/참고: 이 에이전트/.test(b.text||''));bl.splice(e<0?bl.length:e,0,{t:'note',kind:'info',title:'최종 검토 의견',text:'고객지원팀 시범 운영 결과를 확인한 뒤 전 부서로 확대하는 방안이 타당함.'})}}catch(e){}return r};
+function gbSample51(r,a,f){const sp=fmtSpec(f),bl=r.blocks,min=/^meeting-minutes/.test(a.name||''),ti=bl.findIndex(b=>b.t==='title');if(ti<0)return r;
+ if(bl[ti+1]&&bl[ti+1].t==='sub')bl.splice(ti+1,1);
+ bl.splice(ti+1,0,{t:'meta',rows:min?[['구분','내용'],['회의명','주간 업무 회의'],['일시','2026. 12. 8.(화) 10:00'],['장소','3층 회의실'],['참석자','김 팀장, 이 과장, 박 대리']]:[['구분','내용'],['대상','고객 문의 처리 절차'],['문서 번호','CRM-Rev00'],['작성일',fmtDate(sp.dateFmt)],['검토 방법','처리 기록 전수 점검, 부서 면담']]},{t:'sign',rows:[['작성','검토','승인'],['(서명)','(서명)','(서명)']]});
+ let n=0,last='';for(let i=0;i<bl.length;i++){const b=bl[i];if(b.t==='h1')last=String(b.text||'').replace(/^\d+\.\s*/,'');if(b.t==='table'&&!(bl[i-1]&&bl[i-1].t==='cap')){bl.splice(i,0,{t:'cap',text:'표 '+(++n)+'. '+(last||'요약')});i++}}
+ if(!min){const e=bl.findIndex(b=>b.t==='table'&&b.rows&&b.rows[0]&&b.rows[0].join('|')==='항목|현재|목표|개선');if(e>=0)bl[e].rows=[['항목','현재','목표','판정'],['문의 처리 시간','2.4일','1일','부적합'],['인수인계 시간','3일','0.5일','주의'],['기록 양식 통일','3종','1종','적합']]}
+ return r}
+/* 에이전트 지침, 작업실 표시 */
+const _fmtBlock51=fmtBlock;fmtBlock=function(f){let s=_fmtBlock51.apply(this,arguments);if(!f||!/^(tr|gb)$/.test(f.wStyle||''))return s;
+ s=s.split('\n').filter(l=>!/^- Word 글자색:|^- Word 수치 상자, 카드:/.test(l)).join('\n');
+ if(f.wStyle==='gb')return s+`\n- Word 모양(내 Word 기준, 기본 문서): 첫 쪽은 표지(가운데 제목 14pt 굵게, 문서 정보 표, 작성/검토/승인 결재 표), 본문은 다음 쪽부터. 장 제목 "1." 14pt 굵게, 절 제목 "가." 12pt 굵게, 항목은 □, 그 아래는 ○. 본문 11pt, 장평 95%, 줄간격 130%, 양쪽 정렬, 글자는 검정. 표 위 왼쪽에 "표 N. 제목"을 굵게, 표 머리 행만 #D9D9D9 바탕, 테두리 #808080 0.5pt, 첫 열 가운데. 판정의 "적합"은 파랑 #0000FF, "부적합"은 빨강 #FF0000. 수치 상자와 카드는 쓰지 않고 표로 씀. 머리글 오른쪽에 "문서 제목 (Rev00)", 바닥글 가운데에 쪽 번호만`;
+ return s+`\n- Word 모양(내 Word 기준): 제목은 남색 ${f.colorMain} 띠 안에 흰 굵은 글씨로 넣고, 그 아래 문서 정보 표와 요약 상자(연분홍 바탕, 왼쪽 ${f.colorAccent} 굵은 줄)를 둠. 장 제목은 남색 굵은 글씨에 아래 줄, 절 제목은 #2C3E50 굵은 글씨. 글머리 항목은 "▪ 핵심 말: 설명"으로 쓰고 핵심 말만 남색 굵게. 표 머리 행은 남색 바탕에 흰 굵은 글씨, 한 줄 걸러 #F7F9FB. 위험 문구와 기준 미달 값만 ${f.colorAccent} 굵게. 최종 의견은 연회색 상자(왼쪽 남색 굵은 줄). 머리글 오른쪽에 문서 제목(회색), 바닥글 가운데 쪽 번호`};
+const _vStudio51=vStudio;vStudio=function(){let x=_vStudio51.apply(this,arguments);try{const f=fmtBy(fmtSel);if(f&&f.wStyle==='tr'&&stS().doc!=='ppt')x=x.replace('검정 (Word는 검정만 써요)',h(f.textColor||'#000000')+' (제목과 강조는 "색" 칸에서)');if(f&&f.wStyle==='gb'&&stS().doc!=='ppt')x=x.replace('검정 (Word는 검정만 써요)','검정 (판정만 파랑, 빨강)')}catch(e){}return x};
 
 /* ---------- 시작 ---------- */
 load();
