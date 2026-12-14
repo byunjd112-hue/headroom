@@ -44,7 +44,13 @@
   {"k": "kW / kWh", "re": "kWh?\\b", "en": "kilowatt / kilowatt-hour", "ko": "전력(출력) 단위 / 전력량(저장 용량) 단위", "g": 4},
   {"k": "kWp", "en": "kilowatt peak", "ko": "태양광 표준 시험 조건의 정격 출력", "g": 4},
   {"k": "ms", "re": "\\d ?ms\\b", "en": "millisecond", "ko": "1/1,000초", "g": 4},
-  {"k": "① ~ ⑥", "re": "[①②③④⑤⑥]", "en": "해당 없음", "ko": "IFPS 체계 번호(⑤ = 전술전력통제체계)", "g": 4}
+  {"k": "① ~ ⑥", "re": "[①②③④⑤⑥]", "en": "해당 없음", "ko": "IFPS 체계 번호(⑤ = 전술전력통제체계)", "g": 4},
+  {"k": "USACE", "en": "U.S. Army Corps of Engineers", "ko": "미 육군 공병단. 미군 시설 공사의 발주 기관", "g": 3, "fn": 1},
+  {"k": "RFQ", "en": "Request for Quotation", "ko": "견적 요청서. 발주 기관이 공개하는 정식 제출 요청", "g": 3, "fn": 1},
+  {"k": "CMMC", "en": "Cybersecurity Maturity Model Certification", "ko": "미 국방부 협력업체 사이버보안 성숙도 인증", "g": 3, "fn": 1},
+  {"k": "GMP", "en": "Guaranteed Maximum Price", "ko": "공사 상한가격. 시공사가 보장하는 최대 공사비", "g": 3, "fn": 1},
+  {"k": "SAM", "re": "(?<![A-Za-z0-9])SAM(?=\\.gov|[^A-Za-z0-9]|$)", "en": "System for Award Management", "ko": "미 연방 조달 등록 및 공고 시스템(SAM.gov)", "g": 3},
+  {"k": "KST", "en": "Korea Standard Time", "ko": "한국 표준시", "g": 4}
  ],
  "groups": {"1": "체계와 장비", "2": "운용, 제어 및 시험", "3": "규격, 기관 및 사업", "4": "단위와 기호"}
 }
