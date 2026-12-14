@@ -46,11 +46,20 @@
   {"k": "ms", "re": "\\d ?ms\\b", "en": "millisecond", "ko": "1/1,000초", "g": 4},
   {"k": "① ~ ⑥", "re": "[①②③④⑤⑥]", "en": "해당 없음", "ko": "IFPS 체계 번호(⑤ = 전술전력통제체계)", "g": 4},
   {"k": "USACE", "en": "U.S. Army Corps of Engineers", "ko": "미 육군 공병단. 미군 시설 공사의 발주 기관", "g": 3, "fn": 1},
-  {"k": "RFQ", "en": "Request for Quotation", "ko": "견적 요청서. 발주 기관이 공개하는 정식 제출 요청", "g": 3, "fn": 1},
+  {"k": "RFQ", "en": "Request for Qualifications", "ko": "자격 심사 요청서. 발주 기관이 공개하는 정식 제출 요청", "g": 3, "fn": 1},
   {"k": "CMMC", "en": "Cybersecurity Maturity Model Certification", "ko": "미 국방부 협력업체 사이버보안 성숙도 인증", "g": 3, "fn": 1},
   {"k": "GMP", "en": "Guaranteed Maximum Price", "ko": "공사 상한가격. 시공사가 보장하는 최대 공사비", "g": 3, "fn": 1},
   {"k": "SAM", "re": "(?<![A-Za-z0-9])SAM(?=\\.gov|[^A-Za-z0-9]|$)", "en": "System for Award Management", "ko": "미 연방 조달 등록 및 공고 시스템(SAM.gov)", "g": 3},
-  {"k": "KST", "en": "Korea Standard Time", "ko": "한국 표준시", "g": 4}
+  {"k": "KST", "en": "Korea Standard Time", "ko": "한국 표준시", "g": 4},
+  {"k": "PDB", "en": "Progressive Design-Build", "ko": "단계적 설계시공. 가격 확정 전에 설계시공사를 먼저 선정하는 방식", "g": 3, "fn": 1},
+  {"k": "OTA", "en": "Other Transaction Authority", "ko": "기타 거래 권한. 연방 조달 규정(FAR) 밖에서 협약을 맺는 권한", "g": 3, "fn": 1},
+  {"k": "FAR", "en": "Federal Acquisition Regulation", "ko": "미 연방 조달 규정", "g": 3},
+  {"k": "BESS", "en": "Battery Energy Storage System", "ko": "배터리 에너지 저장 장치", "g": 3},
+  {"k": "PIEE", "en": "Procurement Integrated Enterprise Environment", "ko": "미 국방부 조달 통합 시스템(제출 창구)", "g": 3},
+  {"k": "RFI", "en": "Request for Information", "ko": "질의서", "g": 3},
+  {"k": "ROM", "en": "Rough Order of Magnitude", "ko": "개략 견적", "g": 3},
+  {"k": "DSCC", "en": "Defense Supply Center Columbus", "ko": "미 국방군수국(DLA) 콜럼버스 보급 기지", "g": 3},
+  {"k": "MCAAP", "en": "McAlester Army Ammunition Plant", "ko": "미 육군 매캘리스터 탄약창", "g": 3}
  ],
  "groups": {"1": "체계와 장비", "2": "운용, 제어 및 시험", "3": "규격, 기관 및 사업", "4": "단위와 기호"}
 }
